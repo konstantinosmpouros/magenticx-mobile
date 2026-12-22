@@ -75,3 +75,5 @@ The interactive prototype these screens come from is outside the repository, in 
 ## Icon files
 
 `assets/images/` is exported from the logo's master drawing. Android cuts icons into its own shape, so its foreground image keeps a wide empty margin.
+
+The pet's two soft lights (`pet-glow.png`, `pet-floor.png`) are drawn by `node scripts/pet-lights.mjs`. They carry a fine grain on purpose: without it a light that fades into black shows rings.

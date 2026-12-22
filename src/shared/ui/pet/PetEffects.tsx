@@ -1,24 +1,19 @@
 /**
  * What is around the body, in the pet's own 100x100 box: the halo and the floor
- * shadow behind it, the happy sparkles and the muted mic in front. Soft edges are
- * gradients, never blurs: a blur is drawn again on every frame.
+ * shadow behind it, the happy sparkles and the muted mic in front. The two lights
+ * are pictures (scripts/pet-lights.mjs): a gradient into black shows rings, and a blur is
+ * drawn again on every frame.
  */
-import { useAnimatedStyle } from "react-native-reanimated";
-import { Circle, Defs, Ellipse, Path, RadialGradient, Rect, Stop } from "react-native-svg";
+import Animated, { useAnimatedStyle } from "react-native-reanimated";
+import { Path, Rect } from "react-native-svg";
 
 import { degrees } from "../degrees";
 import { PET_COLORS } from "./petColors";
 import { hopHeight, keyframes, loopAt, wave } from "./petMotion";
-import { PetPart } from "./PetPart";
+import { boxOf, PetPart } from "./PetPart";
 import type { PetMotion } from "./usePetMotion";
 
 type EffectProps = { unit: number; motion: PetMotion };
-
-const GLOWS = [
-  { color: PET_COLORS.violet, x: 0, y: 0 },
-  { color: PET_COLORS.royal, x: 5, y: -2 },
-  { color: PET_COLORS.pink, x: -5, y: 2 },
-];
 
 /** The artwork's three colours, soft lights behind the body that turn slowly together. */
 export function PetHalo({ unit, motion: { time, pose } }: EffectProps) {
@@ -34,20 +29,11 @@ export function PetHalo({ unit, motion: { time, pose } }: EffectProps) {
     };
   });
   return (
-    <PetPart unit={unit} x={50} y={49} width={98} height={98} style={style}>
-      <Defs>
-        {GLOWS.map(({ color }) => (
-          <RadialGradient key={color} id={`pet-glow-${color.slice(1)}`}>
-            <Stop offset="0.6" stopColor={color} stopOpacity={0.42} />
-            <Stop offset="0.8" stopColor={color} stopOpacity={0.15} />
-            <Stop offset="1" stopColor={color} stopOpacity={0} />
-          </RadialGradient>
-        ))}
-      </Defs>
-      {GLOWS.map(({ color, x, y }) => (
-        <Circle key={color} cx={x} cy={y} r={43} fill={`url(#pet-glow-${color.slice(1)})`} />
-      ))}
-    </PetPart>
+    <Animated.Image
+      source={require("@/assets/images/pet-glow.png")}
+      fadeDuration={0}
+      style={[boxOf({ unit, x: 50, y: 49, width: 120, height: 120 }), style]}
+    />
   );
 }
 
@@ -62,16 +48,11 @@ export function PetShadow({ unit, motion: { time, pose } }: EffectProps) {
     };
   });
   return (
-    <PetPart unit={unit} x={50} y={88.5} width={44} height={7} style={style}>
-      <Defs>
-        <RadialGradient id="pet-shadow">
-          <Stop offset="0" stopColor={PET_COLORS.violet} stopOpacity={0.45} />
-          <Stop offset="0.6" stopColor={PET_COLORS.royal} stopOpacity={0.18} />
-          <Stop offset="1" stopColor={PET_COLORS.royal} stopOpacity={0} />
-        </RadialGradient>
-      </Defs>
-      <Ellipse rx={22} ry={3.5} fill="url(#pet-shadow)" />
-    </PetPart>
+    <Animated.Image
+      source={require("@/assets/images/pet-floor.png")}
+      fadeDuration={0}
+      style={[boxOf({ unit, x: 50, y: 88.5, width: 50, height: 10 }), style]}
+    />
   );
 }
 

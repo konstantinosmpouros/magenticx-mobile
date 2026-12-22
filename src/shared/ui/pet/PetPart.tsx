@@ -6,7 +6,7 @@ import type { ComponentProps, ReactNode } from "react";
 import Animated from "react-native-reanimated";
 import Svg from "react-native-svg";
 
-type PetPartProps = {
+type PetBox = {
   /** Points per unit of the 100-wide space it is placed in. */
   unit: number;
   /** Its centre and size in that space. The drawing's own (0, 0) is the centre. */
@@ -14,20 +14,28 @@ type PetPartProps = {
   y: number;
   width: number;
   height: number;
+};
+
+type PetPartProps = PetBox & {
   style?: ComponentProps<typeof Animated.View>["style"];
   children: ReactNode;
 };
 
-export function PetPart({ unit, x, y, width, height, style, children }: PetPartProps) {
-  const box = {
+/** Where a part goes on the screen. */
+export function boxOf({ unit, x, y, width, height }: PetBox) {
+  return {
     position: "absolute",
     left: (x - width / 2) * unit,
     top: (y - height / 2) * unit,
     width: width * unit,
     height: height * unit,
   } as const;
+}
+
+export function PetPart({ style, children, ...box }: PetPartProps) {
+  const { unit, width, height } = box;
   return (
-    <Animated.View style={[box, style]}>
+    <Animated.View style={[boxOf(box), style]}>
       <Svg
         width={width * unit}
         height={height * unit}
