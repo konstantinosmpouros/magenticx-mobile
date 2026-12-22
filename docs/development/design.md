@@ -24,8 +24,8 @@ The app has its own look. It shares the platform's name, logo and pet, not its s
 | --- | --- | --- |
 | `bar` | Home, approval | Two actions, the pet in the middle opens voice |
 | `composer` | Chat, new chat | The pet slides right and the bar is the text field |
-| `open` | Voice | The magnet opens into two pills, mute and end, and the pet is free and large. **Nothing sits over the pet** |
-| `away` | After an approval | Only the pet, glad |
+| `open` | Sign-in, voice | The magnet opens into two pills, the two ways in, or mute and end, and the pet is free and large. **Nothing sits over the pet** |
+| `away` | Waiting for the browser, after an approval | Only the pet |
 
 A screen says what the dock shows with `useDock(...)`. The dock is drawn once, above the navigation (`src/shared/ui/dock`). Its shape is one set of numbers, so a change of screen is a change of numbers and the shape flows.
 
@@ -33,6 +33,7 @@ A screen says what the dock shows with `useDock(...)`. The dock is drawn once, a
 
 | Screen | Leads with |
 | --- | --- |
+| Sign-in | The pet, asleep until you sign in. It wakes while the browser works, and the magnet closes around it on the way home. The providers' marks keep their own colours, as their brand rules ask |
 | Home | What waits for you, in full. Then what is running, then the last conversations |
 | Chat | Your message in a bubble, the answer as a page. What the agent did is one quiet line that opens |
 | Approval | Exactly what will be sent. **Yes takes a press and hold**, so a slip cannot approve. A screen reader's double tap counts as deliberate |
@@ -40,7 +41,7 @@ A screen says what the dock shows with `useDock(...)`. The dock is drawn once, a
 
 ## Open
 
-- Sign-in, settings, the full conversation list, attachments
+- Settings, the full conversation list, attachments
 - Tablets and landscape
 
 The interactive prototype these screens come from is outside the repository, in the design previews on port 5796 (`#mobile`).

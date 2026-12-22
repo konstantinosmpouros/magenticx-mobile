@@ -1,7 +1,7 @@
 magenticX mobile: pending work only. Delete a task when it is done and confirmed.
 
 Design
-- Design sign-in, settings, the full conversation list and attachments
+- Design settings, the full conversation list and attachments
 
 Platform (work in the magenticx repo)
 - Add sign-in for the app to the bridge (docs/architecture/platform-contract.md § Sign-in)
@@ -10,7 +10,8 @@ Platform (work in the magenticx repo)
 App
 - Try the screens on a real iPhone and a real Android phone
 - Build the network layer: base address, access token, one refresh at a time
-- Build sign-in
+- Connect the sign-in screen to the bridge: browser, code, tokens, the list of providers from /auth/config (one, or more than two)
+- Link the terms and the privacy policy from the sign-in screen
 - Replace the sample work with the bridge's: conversations, chat, approvals, voice (src/shared/workspace)
 - Draw the rest of an answer's blocks: files, sub-agents, plans, questions
 - Build the full conversation list and attachments

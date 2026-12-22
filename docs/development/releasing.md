@@ -34,5 +34,6 @@ npx eas-cli@latest build --profile preview --platform android
 ## Good to know
 
 - **The id `com.magenticx.app` is permanent** once the app is published.
+- **Apple may ask for another way to sign in.** An app that signs people in with a third party must also offer one that keeps their email private, such as Sign in with Apple. Business apps that need an existing company account are excused (App Store guideline 4.8). To settle before the first submission.
 - Both stores ask for a privacy policy and for account deletion from inside the app. The platform already supports deletion.
 - The stores review the app, and people update late. The platform must keep supporting the versions already on phones.
