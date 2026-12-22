@@ -35,6 +35,10 @@
     "failed": {
       "title": "Sign-in was not completed",
       "body": "Try again."
+    },
+    "closing": {
+      "title": "This account is being deleted",
+      "body": "To keep it, sign in to magenticX on a computer."
     }
   },
   "chat": {
@@ -97,7 +101,6 @@
   },
   "settings": {
     "title": "Settings",
-    "account": "Your account",
     "signedInWith": "Signed in with {{name}}",
     "general": "General",
     "theme": "Theme",

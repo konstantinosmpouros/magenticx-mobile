@@ -3,18 +3,20 @@ import { act, render, screen } from "@testing-library/react-native";
 
 import { signInWith } from "@/features/auth/api";
 import { SignInScreen } from "@/features/auth/components/SignInScreen";
-import { useSession } from "@/features/auth/hooks/useSession";
 import { startI18n } from "@/shared/i18n";
+import { useSession } from "@/shared/session";
 import { useDockStore } from "@/shared/ui/dock/dockStore";
 
 jest.mock("expo-router", () => ({ useIsFocused: () => true }));
-jest.mock("@/features/auth/api", () => ({ signInWith: jest.fn() }));
+jest.mock("@/features/auth/api", () => ({ signInWith: jest.fn(), resumeSignIn: () => null }));
+const open = jest.fn();
 const answer = jest.mocked(signInWith);
 
 beforeEach(() => {
   jest.useFakeTimers();
   startI18n();
-  useSession.getState().leave();
+  open.mockClear();
+  useSession.setState({ status: "signedOut", open });
 });
 afterEach(() => jest.useRealTimers());
 
@@ -33,7 +35,7 @@ it("plays until someone signs in, then lets them in", async () => {
   expect(answer).toHaveBeenLastCalledWith("oracle");
   expect(dock()?.pet.state).toBe("happy");
   await act(async () => jest.advanceTimersByTime(1500));
-  expect(useSession.getState().signedIn).toBe(true);
+  expect(open).toHaveBeenCalledTimes(1);
 });
 
 it("asks nobody twice while the browser is open", async () => {
@@ -50,6 +52,8 @@ it("goes back quietly when the browser is closed", async () => {
 
 it.each([
   ["denied", "This account has no access"],
+  ["closing", "This account is being deleted"],
+  ["failed", "Sign-in was not completed"],
   ["offline", "No internet connection"],
 ] as const)("explains %s and offers both ways again", async (result, title) => {
   answer.mockResolvedValue(result);
@@ -58,12 +62,5 @@ it.each([
   expect(dock()?.actions).toBeDefined();
   expect(dock()?.pet.state).toBe("sad");
   await act(async () => jest.advanceTimersByTime(5000));
-  expect(useSession.getState().signedIn).toBe(false);
-});
-
-it("treats a crash on the way as a failure, never as a yes", async () => {
-  answer.mockRejectedValue(new Error("boom"));
-  await signIn();
-  expect(screen.getByRole("header", { name: "Sign-in was not completed" })).toBeTruthy();
-  expect(useSession.getState().signedIn).toBe(false);
+  expect(open).not.toHaveBeenCalled();
 });

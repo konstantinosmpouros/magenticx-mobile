@@ -1,0 +1,125 @@
+/**
+ * Who is signed in, and the tokens that prove it.
+ *
+ * The access token lasts hours and goes with every request. The refresh token
+ * lasts days and only buys the next pair, once: showing an old one again looks
+ * like theft to the bridge, which then ends the session. So there is never more
+ * than one renewal at a time, and a new pair is kept before it is used.
+ */
+import { create } from "zustand";
+
+import { AUTH_BASE_PATH } from "@/core";
+
+import { ApiError, ask, OfflineError, send } from "./http";
+import { SessionAnswerSchema, type KeptSession, type SessionAnswer, type User } from "./schemas";
+import { clearVault, readVault, writeVault } from "./vault";
+
+type SessionState = {
+  /** `restoring` until the vault has been read, at the start. */
+  status: "restoring" | "signedOut" | "signedIn";
+  user: User | null;
+  provider: string | null;
+  /** Bring back the session of the last time. */
+  restore: () => Promise<void>;
+  /** Keep the session of a sign-in that just ended. The app opens for it with `open`. */
+  admit: (answer: SessionAnswer, provider: string) => Promise<void>;
+  /** Let in whoever was admitted, once they have seen the welcome. */
+  open: () => void;
+  /** Sign out: here at once, on the platform as soon as it hears of it. */
+  leave: () => Promise<void>;
+};
+
+const NOBODY = { status: "signedOut", user: null, provider: null } as const;
+/** A token this close to its end is as good as over. */
+const MARGIN_MS = 60_000;
+
+let kept: KeptSession | null = null;
+let renewing: Promise<string> | null = null;
+
+export const useSession = create<SessionState>()((set, get) => ({
+  status: "restoring",
+  user: null,
+  provider: null,
+  restore: async () => {
+    kept = await readVault();
+    if (!kept) return set(NOBODY);
+    get().open();
+    // It may have been ended from another device. Without a network the person stays in.
+    await authorized(`${AUTH_BASE_PATH}/session`).catch(() => undefined);
+  },
+  admit: keep,
+  open: () => {
+    if (kept) set({ status: "signedIn", user: kept.user, provider: kept.provider });
+  },
+  leave: async () => {
+    const token = kept?.refresh;
+    await forget();
+    if (token) await send(`${AUTH_BASE_PATH}/logout`, { method: "POST", token }).catch(() => {});
+  },
+}));
+
+async function keep(answer: SessionAnswer, provider: string): Promise<void> {
+  kept = {
+    provider,
+    user: answer.user,
+    access: answer.access_token,
+    accessUntil: Date.now() + answer.expires_in * 1000,
+    refresh: answer.refresh_token,
+  };
+  await writeVault(kept);
+}
+
+async function forget(): Promise<void> {
+  kept = null;
+  useSession.setState(NOBODY);
+  await clearVault();
+}
+
+/** A request as the person who is signed in. Renews the session when it has to, and ends it when it is over. */
+export async function authorized(
+  path: string,
+  options: { method?: "GET" | "POST"; body?: unknown } = {},
+) {
+  if (!kept) throw new ApiError(401);
+  const fresh = kept.accessUntil - MARGIN_MS > Date.now();
+  const token = fresh ? kept.access : await renew();
+  try {
+    return await send(path, { ...options, token });
+  } catch (error) {
+    if (!(error instanceof ApiError) || error.status !== 401) throw error;
+    return send(path, { ...options, token: await renew() });
+  }
+}
+
+/** The next access token. Requests that need it at the same moment share one renewal. */
+function renew(): Promise<string> {
+  renewing ??= renewOnce().finally(() => {
+    renewing = null;
+  });
+  return renewing;
+}
+
+async function renewOnce(): Promise<string> {
+  const session = kept;
+  if (!session) throw new ApiError(401);
+  const next = () =>
+    ask(SessionAnswerSchema, `${AUTH_BASE_PATH}/app/refresh`, {
+      method: "POST",
+      token: session.refresh,
+    });
+  try {
+    const answer = await next().catch((error: unknown) => {
+      // The answer may have been lost on its way back. The old token still counts for half a minute.
+      if (error instanceof OfflineError) return next();
+      throw error;
+    });
+    // Signed out while it was on its way: the new pair is nobody's.
+    if (kept !== session) throw new ApiError(401);
+    await keep(answer, session.provider);
+    useSession.setState({ user: answer.user });
+    return answer.access_token;
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 401 && kept === session) await forget();
+    throw error;
+  }
+}

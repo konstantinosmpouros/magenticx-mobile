@@ -4,13 +4,13 @@ Design
 - Design attachments
 
 Platform (work in the magenticx repo)
-- Add sign-in for the app to the bridge (docs/architecture/platform-contract.md § Sign-in)
+- Turn on the app's sign-in in production: a verified https link that opens the app, APP_SIGN_IN_RETURNS on Dennis, and the names of the preview and store builds in src/features/auth/api.ts
 - Add phone push as a channel of the notification plan (plans/04-notifications-and-pwa.md)
 
 App
 - Try the screens on a real iPhone and a real Android phone: the pet's smoothness, the dock's place on Android 14 and older, the hold to approve with reduced motion on, the panels, the keyboard on home
-- Build the network layer: base address, access token, one refresh at a time
-- Connect the sign-in screen to the bridge: browser, code, tokens, the list of providers from /auth/config (one, or more than two)
+- Try the sign-in on a real Android phone and in the emulator: Expo Go, the way back from the browser, staying signed in after a restart
+- Draw the sign-in screen for one provider, and for more than two
 - Link the terms and the privacy policy from the sign-in screen
 - Replace the sample work with the bridge's: conversations, chat, approvals, voice (src/shared/workspace)
 - Draw the rest of an answer's blocks: files, sub-agents, plans, questions

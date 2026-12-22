@@ -19,7 +19,7 @@ export function BrandMark({ size, label }: BrandMarkProps) {
       width={size}
       height={size}
       viewBox="0 0 80 80"
-      accessible={label !== undefined}
+      accessible={label ? true : undefined}
       accessibilityRole="image"
       accessibilityLabel={label}
     >

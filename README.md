@@ -4,7 +4,7 @@ The iPhone and Android app of [magenticX](https://github.com/konstantinosmpouros
 
 It is its own product with its own design. It talks to the same platform and follows the same rules for conversations, answers and approvals.
 
-**Status:** the first screens (sign-in, home, chat, approval, voice) work with sample content. Connecting them to the platform comes next.
+**Status:** the first screens work with sample content. Sign-in is real, against the local platform.
 
 ## Start
 

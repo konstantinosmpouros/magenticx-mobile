@@ -20,9 +20,10 @@ it("changes the theme at once, keeps it on the phone, and signs out", async () =
   await render(
     <>
       <Mode />
-      <SettingsSheet provider="Oracle" onSignOut={onSignOut} />
+      <SettingsSheet account={{ name: "Maria Lekka", provider: "Oracle" }} onSignOut={onSignOut} />
     </>,
   );
+  expect(screen.getByText("Maria Lekka")).toBeTruthy();
   expect(screen.getByText("Signed in with Oracle")).toBeTruthy();
   await fireEvent.press(screen.getByRole("radio", { name: "Dark" }));
   expect(screen.getByTestId("mode", { includeHiddenElements: true })).toHaveTextContent("dark");

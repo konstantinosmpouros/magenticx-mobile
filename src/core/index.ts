@@ -17,6 +17,7 @@ export type {
   TimelineHitlApproval,
 } from "./platform/shared/lib/types";
 
+export { AUTH_BASE_PATH } from "./platform/shared/lib/api/paths";
 export { readSseStream, type SseEvent } from "./platform/shared/lib/api/sse";
 export { prepareStreamingMarkdown } from "./platform/shared/lib/streaming-markdown";
 export { settledTimeline } from "./platform/features/inference/settledTimeline";

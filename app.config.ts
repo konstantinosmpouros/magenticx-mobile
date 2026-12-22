@@ -65,6 +65,8 @@ export default ({ config }: ConfigContext): ExpoConfig => {
       "expo-font",
       "expo-status-bar",
       "expo-localization",
+      "expo-secure-store",
+      "expo-web-browser",
       [
         "expo-splash-screen",
         {

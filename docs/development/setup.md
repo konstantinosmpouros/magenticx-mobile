@@ -11,20 +11,20 @@
 | Way | Good for | Needs |
 | --- | --- | --- |
 | **Expo Go** on your phone | Screens and design, from day one | The Expo Go app. `npm start`, scan the code, same Wi-Fi |
-| **Browser** | A quick look | `npm start`, then `w` |
-| **Development build** | Sign-in, notifications, voice | An Expo account and a cloud build ([releasing.md](releasing.md)), or Android Studio |
+| **Browser** | A quick look, and sign-in with the local platform | `npm run web:local`, then open `http://localhost:8081` |
+| **Development build** | Notifications, voice | An Expo account and a cloud build ([releasing.md](releasing.md)), or Android Studio |
 | **Android emulator** | Working without a phone | Android Studio |
 | **iPhone simulator** | | A Mac |
 
-Expo Go holds only Expo's own native parts. Sign-in and push on Android do not work in it, so a development build comes with the first feature that needs one.
+Expo Go holds only Expo's own native parts. Push on Android does not work in it, so a development build comes with the first feature that needs one.
 
 ## With the local platform
 
 Start the platform's Docker stack (`http://localhost:8050`). On a phone, `localhost` is the phone itself:
 
-- **Android on USB:** `adb reverse tcp:8050 tcp:8050`, and `localhost:8050` on the phone reaches the computer. Sign-in needs this too, because the identity provider allows plain http only for `localhost`.
-- **Android emulator:** the same command.
-- **iPhone:** use the preview build against `agents.magenticx.com`.
+- **Android on USB, or the emulator:** `adb reverse tcp:8050 tcp:8050` and `adb reverse tcp:8081 tcp:8081`, then `npx expo start --localhost --android`. `localhost` on the phone then reaches the computer. Sign-in needs exactly this, because the identity provider allows plain http only for `localhost`, and the bridge returns to Expo Go only at `127.0.0.1:8081`.
+- **iPhone:** the screens work in Expo Go. Sign-in does not reach the local platform; it needs a build against `agents.magenticx.com`.
+- **Browser:** nothing to set up. The page itself goes to sign in and comes back, and a reload asks for a sign-in again, because a browser has no safe place for the tokens.
 
 ## Before you say it is done
 

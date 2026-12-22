@@ -1,4 +1,5 @@
 /** Stand-ins for the native parts a test cannot run. Reanimated brings its own, through the resolver. */
+process.env.EXPO_PUBLIC_API_URL = "http://localhost:8050";
 require("react-native-gesture-handler/jestSetup");
 require("react-native-reanimated").setUpTests();
 

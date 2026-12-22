@@ -12,6 +12,11 @@ export const PROVIDER_NAMES: Record<Provider, string> = {
   oracle: "Oracle",
 };
 
+/** The name of the way a kept session was started with, which an older app may have written. */
+export function providerName(id: string | null): string {
+  return id !== null && id in PROVIDER_NAMES ? PROVIDER_NAMES[id as Provider] : "magenticX";
+}
+
 const SIZE = 20;
 
 export function ProviderMark({ provider }: { provider: Provider }) {

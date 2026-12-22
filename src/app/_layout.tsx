@@ -6,8 +6,7 @@ import i18n from "i18next";
 import { useEffect } from "react";
 import { KeyboardProvider } from "react-native-keyboard-controller";
 
-import { PROVIDER_NAMES } from "@/features/auth/components/ProviderMark";
-import { useSession } from "@/features/auth/hooks/useSession";
+import { providerName } from "@/features/auth/components/ProviderMark";
 import { ConversationsPanel } from "@/features/conversations/components/ConversationsPanel";
 import { AgentsSheet } from "@/features/home/components/AgentsSheet";
 import { NotificationsSheet } from "@/features/notifications/components/NotificationsSheet";
@@ -15,6 +14,7 @@ import { SettingsSheet } from "@/features/settings/components/SettingsSheet";
 import { readEnv } from "@/shared/config/env";
 import { languageFor, showLanguage, startI18n } from "@/shared/i18n";
 import { usePreferences, usePreferencesReady } from "@/shared/preferences";
+import { useSession } from "@/shared/session";
 import { useAppFonts } from "@/shared/theme/useAppFonts";
 import { useTheme } from "@/shared/theme/useTheme";
 import { Dock } from "@/shared/ui/dock";
@@ -24,14 +24,16 @@ import { useWorkspace } from "@/shared/workspace";
 readEnv();
 startI18n();
 useWorkspace.getState().loadSample(i18n.language);
+void useSession.getState().restore();
 void SplashScreen.preventAutoHideAsync();
 
 export default function RootLayout() {
   const { mode, colors } = useTheme();
   const fonts = useAppFonts();
   const remembered = usePreferencesReady();
-  const ready = fonts && remembered;
-  const { signedIn, provider, leave } = useSession();
+  const { status, user, provider, leave } = useSession();
+  const signedIn = status === "signedIn";
+  const ready = fonts && remembered && status !== "restoring";
   const language = usePreferences((preferences) => preferences.language);
   const closeAll = usePanels((panels) => panels.closeAll);
 
@@ -83,10 +85,13 @@ export default function RootLayout() {
         <AgentsSheet />
         <NotificationsSheet />
         <SettingsSheet
-          provider={PROVIDER_NAMES[provider]}
+          account={{
+            name: user?.displayName ?? user?.username ?? "",
+            provider: providerName(provider),
+          }}
           onSignOut={() => {
             closeAll();
-            leave();
+            void leave();
           }}
         />
       </ThemeProvider>

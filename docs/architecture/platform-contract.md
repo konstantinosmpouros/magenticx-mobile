@@ -1,22 +1,22 @@
 # Platform contract
 
-What the app uses of the platform, checked against `magenticx` at `3bb79388`. Work listed as missing happens in that repo.
+What the app uses of the platform, first checked against `magenticx` at `3bb79388`; the sign-in needs dialogue_bridge v2.21.29 or newer. Work listed as missing happens in that repo.
 
 | Need | Today | For the app |
 | --- | --- | --- |
 | Reaching it | The app calls the same public address as the web, `https://agents.magenticx.com`. Checked on 2026-12-22 with an app's user agent: Cloudflare lets it through and the bridge answers in JSON. **Nothing new opens on the server** | Ready |
-| Calling the API | The bridge accepts `Authorization: Bearer`, and asks no CSRF token of a request with a bearer and no session cookie | Ready, except that the request budget reads only the cookie, so phones behind one carrier address would share one budget |
+| Calling the API | The bridge accepts `Authorization: Bearer`, and asks no CSRF token of a request with a bearer and no session cookie. The request budget is per person, read from the same header | Ready |
 | Live answers | Server-sent events, resumable from the last event | Ready. To be tried on real phones |
 | Approvals | A normal API call resumes the run | Ready |
 | Files, avatars, site icons | Normal calls that need the header | Ready when the app fetches them itself. A plain image address without the header fails |
 | Voice | Dictation upload, spoken replies, WebRTC speaker | API ready. WebRTC needs a native package |
-| **Sign-in** | Ends in browser cookies | **Missing** |
-| **Refreshing a session** | Reads the refresh token only from a cookie | **Missing** |
+| Sign-in | A one-time code for the app, below | Works with the local stack. **In production it is off** until there is a verified link |
+| Refreshing a session | `POST /auth/app/refresh`, the refresh token as a bearer | Ready |
 | **Notifications** | None (platform plan 04, not started) | **Missing** |
 
 ## Sign-in
 
-The identity provider refuses embedded web views, and the phone's browser does not share its cookies with the app. The bridge therefore needs a way to hand its tokens to the app safely. Proposal, following RFC 8252 (native apps) and PKCE:
+The identity provider refuses embedded web views, and the phone's browser does not share its cookies with the app. So the sign-in runs in the browser and ends with a one-time code for the app (RFC 8252 and PKCE). The bridge's side is documented there: `magenticx/docs/flows/authentication-and-session.md` § Phase 11.
 
 ```mermaid
 sequenceDiagram
@@ -36,25 +36,29 @@ sequenceDiagram
     A->>A: store in Keychain / Keystore
 ```
 
-### What changes on the bridge
+### The app's side
 
-A proposal, checked against the code, waiting for the owner's yes. It adds to what exists: no migration, no new host, and the web keeps its cookies.
+| Part | Where |
+| --- | --- |
+| Opening the browser, the verifier, the code | `src/features/auth/api.ts` |
+| Tokens: kept, renewed one at a time, forgotten | `src/shared/session` (Keychain / Keystore; the web build keeps nothing) |
+| Requests as the signed-in person | `authorized()` of `src/shared/session` |
 
-| Endpoint (`/api/v1/auth`) | Change | Result |
+The bridge opens the app only on an address from its own list, `APP_SIGN_IN_RETURNS`. The app names its entry:
+
+| Name | Address | For |
 | --- | --- | --- |
-| `GET /oidc/login` | Takes the app's name from a fixed list and the hash of the verifier | The same sign-in as on the web |
-| `GET /oidc/callback` | For an app sign-in, ends before any session cookie is set | Opens the app with a one-time code |
-| `POST /app/token` | New: code + verifier | Access and refresh token |
-| `POST /app/refresh` | New: the refresh token as a bearer | A new pair, no cookies |
-| `POST /logout` | Also accepts a refresh token | The session ends even when the access token has expired |
+| `dev` | `magenticx-dev://sign-in` | The development build |
+| `expo-go` | `exp://127.0.0.1:8081/--/sign-in` | Expo Go, started with `--localhost` |
+| `web` | `http://localhost:8081/sign-in` | The app in a browser on the computer |
 
-### What it must guarantee
+### What it guarantees
 
 - The code is single use, lives 60 seconds, and is worthless without the verifier. Redis keeps its hash, never a token.
 - The address that opens the app is fixed on the server, never read from the request. In production it is a verified `https` link: PKCE protects a caught code, but only a verified link stops another app from starting the sign-in itself. A custom scheme is for development only.
 - Tokens never appear in a URL.
 - Rotation and reuse detection stay as they are. The app refreshes one at a time and retries at once: a retry later than 30 seconds counts as theft and ends the session.
-- "Log out everywhere" and account deletion work on app sessions exactly as on web ones. Records of ended sessions are pruned after 20 days today, so a longer app session needs them kept as long as itself.
+- "Log out everywhere" and account deletion work on app sessions exactly as on web ones. App sessions last as long as web ones (12 idle days, 20 at most). Records of ended sessions are pruned after 20 days, so a longer app session needs them kept as long as itself.
 
 Stays on the web: signing in again for the secrets window, and linking another way to sign in.
 

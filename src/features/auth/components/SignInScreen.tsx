@@ -24,6 +24,7 @@ const MOOD: Record<SignInPhase, CompanionState> = {
   waiting: "thinking",
   signedIn: "happy",
   denied: "sad",
+  closing: "sad",
   offline: "sad",
   failed: "sad",
 };

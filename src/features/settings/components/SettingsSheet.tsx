@@ -27,12 +27,12 @@ const VOICES = [
 ];
 
 type SettingsSheetProps = {
-  /** How the person signed in, by the provider's own name. */
-  provider: string;
+  /** Who is signed in, and the way they did it, by its own name. */
+  account: { name: string; provider: string };
   onSignOut: () => void;
 };
 
-export function SettingsSheet({ provider, onSignOut }: SettingsSheetProps) {
+export function SettingsSheet({ account, onSignOut }: SettingsSheetProps) {
   const { t, i18n } = useTranslation();
   const { colors } = useTheme();
   const open = usePanels((panels) => panels.sheet === "settings");
@@ -50,9 +50,11 @@ export function SettingsSheet({ provider, onSignOut }: SettingsSheetProps) {
           <Icon name="person" color={colors.onInk} />
         </View>
         <View style={styles.words}>
-          <Txt variant="label">{t("settings.account")}</Txt>
+          <Txt variant="label" numberOfLines={1}>
+            {account.name}
+          </Txt>
           <Txt variant="small" color="muted">
-            {t("settings.signedInWith", { name: provider })}
+            {t("settings.signedInWith", { name: account.provider })}
           </Txt>
         </View>
       </View>

@@ -1,9 +1,10 @@
 /** The steps of signing in: ready, waiting for the browser, in, or what went wrong. */
 import { useEffect, useState } from "react";
 
-import { signInWith, type SignInResult } from "../api";
+import { useSession } from "@/shared/session";
+
+import { resumeSignIn, signInWith, type SignInResult } from "../api";
 import type { Provider } from "../components/ProviderMark";
-import { useSession } from "./useSession";
 
 export type SignInPhase = "ready" | "waiting" | Exclude<SignInResult, "cancelled">;
 
@@ -11,26 +12,26 @@ export type SignInPhase = "ready" | "waiting" | Exclude<SignInResult, "cancelled
 const WELCOME_MS = 1100;
 
 export function useSignIn() {
-  const [phase, setPhase] = useState<SignInPhase>("ready");
-  const [provider, setProvider] = useState<Provider>("microsoft");
-  const enter = useSession((session) => session.enter);
+  // The web build comes back from the browser as a new page, in the middle of a sign-in.
+  const [resumed] = useState(resumeSignIn);
+  const [phase, setPhase] = useState<SignInPhase>(resumed ? "waiting" : "ready");
+  const open = useSession((session) => session.open);
+
+  // Closing the browser is a choice, not an error: back to where it was.
+  const settle = (result: SignInResult) => setPhase(result === "cancelled" ? "ready" : result);
 
   useEffect(() => {
+    void resumed?.then(settle);
+  }, [resumed]);
+  useEffect(() => {
     if (phase !== "signedIn") return;
-    const timer = setTimeout(() => enter(provider), WELCOME_MS);
+    const timer = setTimeout(open, WELCOME_MS);
     return () => clearTimeout(timer);
-  }, [phase, provider, enter]);
+  }, [phase, open]);
 
-  const start = async (chosen: Provider) => {
-    setProvider(chosen);
+  const start = async (provider: Provider) => {
     setPhase("waiting");
-    try {
-      const result = await signInWith(chosen);
-      // Closing the browser is a choice, not an error: back to where it was.
-      setPhase(result === "cancelled" ? "ready" : result);
-    } catch {
-      setPhase("failed");
-    }
+    settle(await signInWith(provider));
   };
   return { phase, start };
 }
