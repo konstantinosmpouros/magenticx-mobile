@@ -31,6 +31,8 @@ export type DockFrame = {
   petSize: number;
   /** 0 the pet stays in its place, 1 it moves as its game says (play.ts). */
   play: number;
+  /** From the pills up to the middle of the free screen, where the playing pet is at home. */
+  climb: number;
 };
 
 export type Screen = { width: number; height: number; insetTop: number; insetBottom: number };
@@ -53,7 +55,7 @@ const PET_IN_DOCK = 82;
 /** The pet's body takes this much of its box. */
 export const BODY_SHARE = 0.7;
 
-/** The body's width while it plays: small enough to have room, large enough to be the star. */
+/** The body's width down on the pills: small enough to have room to play. */
 export function playBody(width: number): number {
   return Math.min(150, width * 0.385);
 }
@@ -80,19 +82,28 @@ export function frameFor(shape: DockShape, screen: Screen): DockFrame {
     petY: bottom - 30,
     petSize: PET_IN_DOCK,
     play: 0,
+    climb: 0,
   };
   if (shape === "bar") return bar;
   if (shape === "composer") {
     const cx = width - MARGIN - OUTER;
     return { ...bar, cx, topR: cy, petX: cx };
   }
-  if (shape === "play") {
-    const body = playBody(width);
-    return { ...bar, open: 1, petY: top - body / 2 + 4, petSize: body / BODY_SHARE, play: 1 };
-  }
-  // The pet is free: as large as the room between the words above and the pills below.
   const words = insetTop + (height < 720 ? 172 : 196);
   const room = top - words;
+  if (shape === "play") {
+    const body = playBody(width);
+    const petY = top - body / 2 + 4;
+    return {
+      ...bar,
+      open: 1,
+      petY,
+      petSize: body / BODY_SHARE,
+      play: 1,
+      climb: petY - (words + room * 0.5),
+    };
+  }
+  // The pet is free: as large as the room between the words above and the pills below.
   return {
     ...bar,
     open: 1,
@@ -122,6 +133,7 @@ export function mixFrames(from: DockFrame, to: DockFrame, progress: number): Doc
     petY: mix(from.petY, to.petY),
     petSize: mix(from.petSize, to.petSize),
     play: mix(from.play, to.play),
+    climb: mix(from.climb, to.climb),
   };
 }
 

@@ -39,6 +39,7 @@ import {
   playBody,
   type DockShape,
 } from "./geometry";
+import { sizeAt } from "./play";
 import { usePlay } from "./usePlay";
 
 const AnimatedPath = Animated.createAnimatedComponent(Path);
@@ -112,15 +113,15 @@ function DockView({ config }: { config: DockConfig }) {
   const reach = width / 4;
   const body = playBody(width);
   const pet = useAnimatedStyle(() => {
-    const { petX, petY, petSize, play } = frame.value;
-    const { x, y, turn, stretch } = pose.value;
+    const { petX, petY, petSize, play, climb } = frame.value;
+    const { x, y, rise, turn, stretch } = pose.value;
     // Flattened or stretched, it keeps its feet where they are.
     const lift = (y + stretch / 2) * body;
     return {
       transform: [
         { translateX: petX - PET_SIZE / 2 + x * reach * play },
-        { translateY: petY - PET_SIZE / 2 - lift * play },
-        { scale: petSize / PET_SIZE },
+        { translateY: petY - PET_SIZE / 2 - (lift + rise * climb) * play },
+        { scale: (petSize / PET_SIZE) * (1 + (sizeAt(rise) - 1) * play) },
         { scaleX: 1 - stretch * 0.7 * play },
         { scaleY: 1 + stretch * play },
         { rotate: `${turn * play}deg` },

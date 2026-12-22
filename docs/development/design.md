@@ -24,7 +24,7 @@ The app has its own look. It shares the platform's name, logo and pet, not its s
 | --- | --- | --- |
 | `bar` | Home, approval | Two actions, the pet in the middle opens voice |
 | `composer` | Chat, new chat | The pet slides right and the bar is the text field |
-| `play` | Sign-in | The magnet is open, its two pills are the two ways in, and the pet plays on them: hops, turns over, rolls, hides and peeks out (`play.ts`). A tap makes it jump. **It never sleeps here**: a sleeping pet does not welcome |
+| `play` | Sign-in | The magnet is open, its two pills are the two ways in, and the pet plays (`play.ts`). Its home is the middle of the screen, where it floats, circles and turns over. Now and then it drops onto the pills, hops, rolls, hides and springs back up. A tap makes it turn over. **It never sleeps here**: a sleeping pet does not welcome |
 | `open` | Voice | The magnet opens into two pills, mute and end, and the pet is free and large. **Nothing sits over the pet** |
 | `away` | Waiting for the browser, after an approval | Only the pet |
 

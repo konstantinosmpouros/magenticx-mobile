@@ -1,19 +1,21 @@
 /**
- * What the pet gets up to while it waits at sign-in: it plays on the two pills.
+ * What the pet gets up to while it waits at sign-in.
  *
- * It hops from one to the other, turns over in the air, rolls to the edges of the
- * screen, hides behind the pills and peeks out. The pills give under it, so the
- * game keeps pointing at the two things to press. One score, read by a clock on
- * the UI thread; the design preview plays the same file.
+ * Its home is the middle of the screen, where it floats, circles and turns over.
+ * Now and then it drops onto the two pills, hops from one to the other, rolls to
+ * the edges, hides behind them, and springs back up. The pills give under it, so
+ * the game keeps pointing at the two things to press. One score, read by a clock
+ * on the UI thread; the design preview plays the same file.
  */
 import type { CompanionState } from "@/core";
 
 type Step = {
-  kind: "rest" | "hop" | "roll" | "hide" | "peek" | "pop";
+  /** In the middle: `float`, `circle`, `twirl`. Down on the pills: `rest`, `hop`, `roll`, `hide`, `peek`. Between: `drop`, `leap`. */
+  kind: "float" | "circle" | "twirl" | "drop" | "rest" | "hop" | "roll" | "hide" | "peek" | "leap";
   seconds: number;
   /** Where it ends: -1 on the left pill, 0 in the middle, 1 on the right pill. */
   x: number;
-  /** How high it goes, in bodies. */
+  /** How high a hop goes, in bodies, and how hard it lands. */
   up?: number;
   /** Full turns in the air. */
   spin?: number;
@@ -21,23 +23,28 @@ type Step = {
 };
 
 const SCORE: Step[] = [
-  { kind: "rest", seconds: 0.9, x: 0, mood: "idle" },
-  { kind: "hop", seconds: 0.62, x: -1, up: 0.75, mood: "happy" },
-  { kind: "hop", seconds: 0.4, x: -1, up: 0.3, mood: "happy" },
-  { kind: "hop", seconds: 0.78, x: 1, up: 1.15, mood: "surprised" },
-  { kind: "hop", seconds: 0.4, x: 1, up: 0.3, mood: "happy" },
-  { kind: "hop", seconds: 0.6, x: 0, up: 0.7, mood: "happy" },
-  { kind: "rest", seconds: 1.3, x: 0, mood: "listening" },
-  { kind: "hop", seconds: 1.05, x: 0, up: 1.7, spin: 1, mood: "surprised" },
-  { kind: "rest", seconds: 0.9, x: 0, mood: "happy" },
+  { kind: "float", seconds: 2.4, x: 0, mood: "idle" },
+  { kind: "circle", seconds: 1.9, x: 0, mood: "happy" },
+  { kind: "float", seconds: 1.4, x: 0, mood: "listening" },
+  { kind: "twirl", seconds: 1.1, x: 0, spin: 1, mood: "surprised" },
+  { kind: "float", seconds: 1.5, x: 0, mood: "happy" },
+  { kind: "drop", seconds: 0.6, x: -1, up: 1, mood: "surprised" },
+  { kind: "hop", seconds: 0.42, x: -1, up: 0.3, mood: "happy" },
+  { kind: "hop", seconds: 0.78, x: 1, up: 1.15, mood: "happy" },
+  { kind: "hop", seconds: 0.42, x: 1, up: 0.3, mood: "happy" },
+  { kind: "leap", seconds: 0.95, x: 0, spin: -1, mood: "surprised" },
+  { kind: "float", seconds: 2.6, x: 0, mood: "idle" },
+  { kind: "circle", seconds: 1.9, x: 0, mood: "happy" },
+  { kind: "float", seconds: 1.2, x: 0, mood: "idle" },
+  { kind: "drop", seconds: 0.6, x: 0, up: 1, mood: "surprised" },
+  { kind: "rest", seconds: 0.5, x: 0, mood: "happy" },
   { kind: "roll", seconds: 0.9, x: -1.5, mood: "idle" },
   { kind: "roll", seconds: 1.5, x: 1.5, mood: "happy" },
   { kind: "roll", seconds: 0.9, x: 0, mood: "idle" },
-  { kind: "rest", seconds: 0.7, x: 0, mood: "idle" },
   { kind: "hide", seconds: 0.45, x: 0, mood: "idle" },
-  { kind: "peek", seconds: 1.6, x: 0, mood: "listening" },
-  { kind: "pop", seconds: 0.7, x: 0, up: 0.9, mood: "happy" },
-  { kind: "rest", seconds: 1, x: 0, mood: "happy" },
+  { kind: "peek", seconds: 1.5, x: 0, mood: "listening" },
+  { kind: "leap", seconds: 0.95, x: 0, mood: "happy" },
+  { kind: "float", seconds: 1.2, x: 0, mood: "happy" },
 ];
 
 const STARTS = SCORE.map((_, index) =>
@@ -45,20 +52,20 @@ const STARTS = SCORE.map((_, index) =>
 );
 export const PLAY_SECONDS = SCORE.reduce((sum, step) => sum + step.seconds, 0);
 export const PLAY_MOODS = SCORE.map((step) => step.mood);
-/** The big jump: what a tap on the pet asks for. */
-const JUMP = SCORE.findIndex((step) => step.spin);
+/** What a tap on the pet asks for. */
+const TWIRL = SCORE.findIndex((step) => step.kind === "twirl");
 
 /** How far it sinks behind the pills, in bodies: only the eyes stay out. */
 const HIDDEN = 0.45;
 /** Degrees it turns while rolling one pill further. */
 const ROLL = 75;
-/** Seconds of crouching before a jump. */
-const CROUCH = 0.2;
 
 export type PlayPose = {
   /** From the middle, in the distance to a pill's centre. */
   x: number;
-  /** Above the pills, in bodies. */
+  /** 0 down on the pills, 1 at home in the middle of the screen, where it is also larger. */
+  rise: number;
+  /** On top of that, in bodies. */
   y: number;
   turn: number;
   /** Taller (above 0) or flatter (below 0) than itself. */
@@ -69,8 +76,10 @@ export type PlayPose = {
   step: number;
 };
 
+/** At home in the middle: also where it stays with reduced motion. */
 export const PLAY_START: PlayPose = {
   x: 0,
+  rise: 1,
   y: 0,
   turn: 0,
   stretch: 0,
@@ -98,19 +107,47 @@ export function playAt(time: number): PlayPose {
   const { index, age } = stepAt(time);
   const step = SCORE[index];
   const before = SCORE[(index + SCORE.length - 1) % SCORE.length];
-  const after = SCORE[(index + 1) % SCORE.length];
   const p = Math.min(1, age / step.seconds);
   const up = step.up ?? 0;
-  const arc = up * 4 * p * (1 - p);
+  const arc = 4 * p * (1 - p);
+  const spun = (step.spin ?? 0) * 360 * smooth(p);
 
   let x = step.x;
+  let rise = 0;
   let y = 0;
   let turn = 0;
   let stretch = 0;
-  if (step.kind === "hop") {
+  if (step.kind === "float") {
+    rise = 1;
+    // Whole swells only, so it enters and leaves at rest.
+    const swells = Math.max(1, Math.round(step.seconds / 2));
+    y = 0.045 * Math.sin(p * Math.PI * 2 * swells);
+    turn = 5 * Math.sin(p * Math.PI * 2);
+  } else if (step.kind === "circle") {
+    rise = 1;
+    const angle = smooth(p) * Math.PI * 2;
+    x = 0.55 * Math.sin(angle);
+    y = 0.22 * (1 - Math.cos(angle));
+    turn = 16 * Math.sin(angle);
+  } else if (step.kind === "twirl") {
+    rise = 1;
+    y = 0.25 * arc;
+    turn = spun;
+  } else if (step.kind === "drop") {
     x = before.x + (step.x - before.x) * p;
-    y = arc;
-    turn = (step.spin ?? 0) * 360 * smooth(p) + (step.x - before.x) * 9 * Math.sin(p * Math.PI);
+    rise = 1 - p * p;
+    stretch = 0.12 * p;
+  } else if (step.kind === "leap") {
+    // Up fast, a little too far, and down into its place.
+    x = before.x + (step.x - before.x) * smooth(p);
+    rise = 1 - (1 - p) * (1 - p);
+    y = (before.kind === "peek" ? -HIDDEN * (1 - p) * (1 - p) : 0) + 0.25 * p * arc;
+    turn = spun;
+    stretch = 0.14 * (1 - p) * (1 - p);
+  } else if (step.kind === "hop") {
+    x = before.x + (step.x - before.x) * p;
+    y = up * arc;
+    turn = (step.x - before.x) * 9 * Math.sin(p * Math.PI);
     // Longest where it is fastest: leaving and landing.
     stretch = 0.1 * Math.min(1, up) * Math.abs(1 - 2 * p);
   } else if (step.kind === "roll") {
@@ -122,31 +159,29 @@ export function playAt(time: number): PlayPose {
     // Up a little, a look to each side, and down again.
     y = -HIDDEN + 0.08 * Math.sin(p * Math.PI);
     turn = 9 * Math.sin(p * Math.PI * 2);
-  } else if (step.kind === "pop") {
-    y = -HIDDEN * (1 - p) + arc;
-    stretch = 0.12 * Math.abs(1 - 2 * p);
-  } else {
-    turn = 4 * Math.sin(p * Math.PI * 2);
-    const left = step.seconds - age;
-    if (after.kind === "hop" && left < CROUCH) stretch = -0.16 * smooth(1 - left / CROUCH);
   }
 
   let dipLeft = 0;
   let dipRight = 0;
-  const landed = before.kind === "hop" || before.kind === "pop";
-  if (landed) {
+  if (before.kind === "hop" || before.kind === "drop") {
     const force = Math.min(1, before.up ?? 0);
     stretch -= 0.2 * force * Math.exp(-9 * age) * Math.cos(24 * age);
     const dip = 9 * force * Math.exp(-7 * age) * Math.cos(18 * age);
     dipLeft = before.x < 0 ? dip : before.x === 0 ? dip * 0.6 : 0;
     dipRight = before.x > 0 ? dip : before.x === 0 ? dip * 0.6 : 0;
   }
-  return { x, y, turn, stretch, dipLeft, dipRight, step: index };
+  return { x, rise, y, turn, stretch, dipLeft, dipRight, step: index };
 }
 
-/** Tapped while it sits in the middle, it jumps at once. Anywhere else the game goes on. */
+/** How much larger it is at home than on the pills. */
+export function sizeAt(rise: number): number {
+  "worklet";
+  return 1 + 0.4 * rise;
+}
+
+/** Tapped while it floats, it turns over at once. Anywhere else the game goes on. */
 export function pokedAt(time: number): number {
   "worklet";
   const { index } = stepAt(time);
-  return SCORE[index].kind === "rest" ? STARTS[JUMP] : time;
+  return SCORE[index].kind === "float" ? STARTS[TWIRL] : time;
 }
