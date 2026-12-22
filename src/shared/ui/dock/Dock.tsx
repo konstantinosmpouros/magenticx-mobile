@@ -1,0 +1,197 @@
+/**
+ * The dock: the magnet at the bottom of every screen, and the app's one pet.
+ *
+ * It is drawn once, above the navigation, so the pet is never remounted: moving
+ * between screens carries it from place to place, and in voice the magnet opens
+ * and lets it out. What it shows comes from the screen in front (`useDock`).
+ */
+import { useEffect } from "react";
+import { Pressable, StyleSheet, useWindowDimensions, View } from "react-native";
+import { useReanimatedKeyboardAnimation } from "react-native-keyboard-controller";
+import Animated, {
+  Easing,
+  FadeIn,
+  FadeOut,
+  ReduceMotion,
+  useAnimatedProps,
+  useAnimatedStyle,
+  useDerivedValue,
+  useSharedValue,
+  withTiming,
+} from "react-native-reanimated";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import Svg, { Defs, LinearGradient, Path, Rect, Stop } from "react-native-svg";
+
+import { useTheme } from "@/shared/theme/useTheme";
+import { Pet } from "@/shared/ui/pet";
+import { Txt } from "@/shared/ui/Txt";
+
+import { DockActionButton } from "./DockActionButton";
+import { DockComposerField } from "./DockComposerField";
+import { useDockStore, type DockConfig } from "./dockStore";
+import {
+  actionRects,
+  DOCK_CLEARANCE,
+  frameFor,
+  halfPath,
+  mixFrames,
+  type DockShape,
+} from "./geometry";
+
+const AnimatedPath = Animated.createAnimatedComponent(Path);
+
+/** The pet is drawn at one size and scaled, so its liquid never restarts. */
+const PET_SIZE = 360;
+const EASE = Easing.bezier(0.22, 1, 0.36, 1);
+const FADE_HEIGHT = 56;
+/** Room for the one line above the dock, so the page has faded out before it. */
+export const HINT_HEIGHT = 72;
+
+/** The dock's frame, easing to each new shape from wherever it is. */
+function useFrame(shape: DockShape) {
+  const { width, height } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
+  const target = frameFor(shape, {
+    width,
+    height,
+    insetTop: insets.top,
+    insetBottom: insets.bottom,
+  });
+  const key = `${shape} ${width} ${height} ${insets.top} ${insets.bottom}`;
+  const from = useSharedValue(target);
+  const to = useSharedValue(target);
+  const progress = useSharedValue(1);
+  const frame = useDerivedValue(() => mixFrames(from.get(), to.get(), progress.get()));
+  useEffect(() => {
+    const opening = to.get().open !== target.open;
+    from.set(mixFrames(from.get(), to.get(), progress.get()));
+    to.set(target);
+    progress.set(0);
+    progress.set(
+      withTiming(1, {
+        duration: opening ? 750 : 500,
+        easing: EASE,
+        reduceMotion: ReduceMotion.System,
+      }),
+    );
+    // `target` follows from the key; the shared values never change identity.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key]);
+  return { frame, target, width, height };
+}
+
+export function Dock() {
+  const config = useDockStore((store) => store.config);
+  return config ? <DockView config={config} /> : null;
+}
+
+function DockView({ config }: { config: DockConfig }) {
+  const { colors } = useTheme();
+  const { frame, target, width, height } = useFrame(config.shape);
+  const keyboard = useReanimatedKeyboardAnimation();
+  const insets = useSafeAreaInsets();
+
+  const left = useAnimatedProps(() => ({ d: halfPath(frame.value, "left") }));
+  const right = useAnimatedProps(() => ({ d: halfPath(frame.value, "right") }));
+  const sunk = useAnimatedStyle(() => ({ transform: [{ translateY: frame.value.drop }] }));
+  // Above the keyboard the bottom safe area is already covered, so it is given back.
+  const lifted = useAnimatedStyle(() => ({
+    transform: [{ translateY: keyboard.height.value + insets.bottom * keyboard.progress.value }],
+  }));
+  // The page's fade belongs to the dock: it leaves as the magnet opens.
+  const faded = useAnimatedStyle(() => ({ opacity: Math.max(0, 1 - frame.value.open * 2) }));
+  const pet = useAnimatedStyle(() => ({
+    transform: [
+      { translateX: frame.value.petX - PET_SIZE / 2 },
+      { translateY: frame.value.petY - PET_SIZE / 2 },
+      { scale: frame.value.petSize / PET_SIZE },
+    ],
+  }));
+
+  const rects = actionRects(target);
+  const free = target.open === 1;
+  // Where the page starts to fade, a line higher when a hint sits above the dock.
+  const floor = target.bottom - DOCK_CLEARANCE - (config.hint ? HINT_HEIGHT : 0);
+
+  return (
+    <Animated.View pointerEvents="box-none" style={[StyleSheet.absoluteFill, lifted]}>
+      <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, faded]}>
+        {/* The page fades out before it reaches the dock. Taller than the screen, for the keyboard. */}
+        <Svg width={width} height={height * 2} pointerEvents="none">
+          <Defs>
+            <LinearGradient id="floor" x1="0" y1="0" x2="0" y2="1">
+              <Stop offset="0" stopColor={colors.background} stopOpacity={0} />
+              <Stop offset="1" stopColor={colors.background} stopOpacity={1} />
+            </LinearGradient>
+          </Defs>
+          <Rect x={0} y={floor} width={width} height={FADE_HEIGHT} fill="url(#floor)" />
+          <Rect
+            x={0}
+            y={floor + FADE_HEIGHT - 0.5}
+            width={width}
+            height={height}
+            fill={colors.background}
+          />
+        </Svg>
+      </Animated.View>
+
+      <Animated.View pointerEvents="box-none" style={[StyleSheet.absoluteFill, sunk]}>
+        <Svg width={width} height={height} pointerEvents="none">
+          {/* A hair of stroke closes the seam where the two halves meet. */}
+          <AnimatedPath
+            animatedProps={left}
+            fill={colors.ink}
+            stroke={colors.ink}
+            strokeWidth={0.6}
+          />
+          <AnimatedPath
+            animatedProps={right}
+            fill={colors.ink}
+            stroke={colors.ink}
+            strokeWidth={0.6}
+          />
+        </Svg>
+      </Animated.View>
+
+      <Animated.View pointerEvents="box-none" style={[styles.pet, pet]}>
+        <Pressable
+          accessibilityRole={config.pet.onPress ? "button" : "image"}
+          accessibilityLabel={config.pet.label}
+          disabled={!config.pet.onPress}
+          onPress={config.pet.onPress}
+        >
+          <Pet size={PET_SIZE} state={config.pet.state} glow={free} />
+        </Pressable>
+      </Animated.View>
+
+      {config.actions ? (
+        // Keyed by what they say: new actions are new buttons, fading in where the dock comes to rest.
+        <View
+          key={`${config.shape} ${config.actions.left.icon}`}
+          pointerEvents="box-none"
+          style={StyleSheet.absoluteFill}
+        >
+          <DockActionButton action={config.actions.left} rect={rects.left} />
+          <DockActionButton action={config.actions.right} rect={rects.right} />
+        </View>
+      ) : null}
+      {config.composer ? <DockComposerField composer={config.composer} rect={rects.left} /> : null}
+
+      {config.hint ? (
+        <Animated.View
+          entering={FadeIn.delay(300)}
+          exiting={FadeOut.duration(80)}
+          pointerEvents="box-none"
+          style={[styles.hint, { top: floor + HINT_HEIGHT - 14 }]}
+        >
+          <Txt variant="small">{config.hint}</Txt>
+        </Animated.View>
+      ) : null}
+    </Animated.View>
+  );
+}
+
+const styles = StyleSheet.create({
+  pet: { position: "absolute", left: 0, top: 0, width: PET_SIZE, height: PET_SIZE },
+  hint: { position: "absolute", left: 0, right: 0, alignItems: "center" },
+});

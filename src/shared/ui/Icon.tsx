@@ -1,0 +1,33 @@
+/** The app's icons: one line weight, drawn on a 22-point grid. Always beside a label or on a labelled button. */
+import Svg, { Path } from "react-native-svg";
+
+const PATHS = {
+  back: "M13.5 4.5L7 11l6.5 6.5",
+  chats: "M4 6h14M4 11h14M4 16h8",
+  check: "M4.5 11.500l4.5 4.500L17.5 6.5",
+  chevron: "M5.5 8.500L11 14l5.5-5.5",
+  close: "M6 6l10 10M16 6L6 16",
+  file: "M6 3h7l4 4v12H6zM13 3v4h4",
+  mic: "M11 3a2.5 2.5 0 0 1 2.5 2.500v5a2.5 2.5 0 0 1-5 0v-5A2.5 2.5 0 0 1 11 3zM5.5 10.500a5.5 5.5 0 0 0 11 0M11 16v3",
+  micOff:
+    "M8.5 8v2.500a2.5 2.5 0 0 0 4 2M13.5 8.500v-3a2.5 2.5 0 0 0-4.9-.700M5.5 10.500a5.5 5.5 0 0 0 9 4.200M11 16v3M4 4l14 14",
+  pen: "M4 18l1-4L14.5 4.500l3 3L8 17z",
+  plus: "M11 5v12M5 11h12",
+  send: "M11 18V5M5.5 10L11 4.500l5.5 5.5",
+} as const;
+
+export type IconName = keyof typeof PATHS;
+
+export function Icon({ name, size = 22, color }: { name: IconName; size?: number; color: string }) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 22 22" fill="none">
+      <Path
+        d={PATHS[name]}
+        stroke={color}
+        strokeWidth={1.9}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </Svg>
+  );
+}

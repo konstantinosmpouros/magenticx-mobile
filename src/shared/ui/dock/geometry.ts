@@ -1,0 +1,173 @@
+/**
+ * The shape of the dock: the logo's magnet laid along the bottom of the screen,
+ * with the pet as its ball.
+ *
+ * One set of numbers describes every form it takes, so going from one screen to
+ * the next is a change of numbers and the shape flows between them. Everything
+ * here is a worklet: it runs on the UI thread, once per frame while it moves.
+ */
+
+/** `bar` two actions, `composer` a text field, `open` two separate pills with the pet free, `away` only the pet. */
+export type DockShape = "bar" | "composer" | "open" | "away";
+
+export type DockFrame = {
+  left: number;
+  right: number;
+  bottom: number;
+  /** Top edge of each side. Level with the arch's centre, that side is only the arch's leg. */
+  topL: number;
+  topR: number;
+  /** The arch: centre, outer and inner radius. */
+  cx: number;
+  cy: number;
+  outer: number;
+  inner: number;
+  /** 0 one magnet, 1 two pills. */
+  open: number;
+  /** How far the controls have sunk below their place. */
+  drop: number;
+  petX: number;
+  petY: number;
+  petSize: number;
+};
+
+export type Screen = { width: number; height: number; insetTop: number; insetBottom: number };
+
+export const DOCK_HEIGHT = 62;
+/** From the bottom safe area to the top of the arch: what a scrolling screen must leave free. */
+export const DOCK_CLEARANCE = 100;
+
+const MARGIN = 12;
+const OUTER = 50;
+const INNER = 32;
+const CORNER = 26;
+/** The inner corner of each leg, beside the pet. */
+const HEEL = 8;
+const FILLET = 12;
+/** Half the space between the two pills. */
+const HALF_GAP = 5;
+const PET_IN_DOCK = 82;
+
+/** Where everything sits for a shape on this screen. */
+export function frameFor(shape: DockShape, screen: Screen): DockFrame {
+  const { width, height, insetTop, insetBottom } = screen;
+  const bottom = height - Math.max(insetBottom, MARGIN) - 2;
+  const top = bottom - DOCK_HEIGHT;
+  const cy = bottom - 36;
+  const bar: DockFrame = {
+    left: MARGIN,
+    right: width - MARGIN,
+    bottom,
+    topL: top,
+    topR: top,
+    cx: width / 2,
+    cy,
+    outer: OUTER,
+    inner: INNER,
+    open: 0,
+    drop: 0,
+    petX: width / 2,
+    petY: bottom - 30,
+    petSize: PET_IN_DOCK,
+  };
+  if (shape === "bar") return bar;
+  if (shape === "composer") {
+    const cx = width - MARGIN - OUTER;
+    return { ...bar, cx, topR: cy, petX: cx };
+  }
+  // The pet is free: as large as the room between the words above and the pills below.
+  const words = insetTop + (height < 720 ? 172 : 196);
+  const room = top - words;
+  return {
+    ...bar,
+    open: 1,
+    drop: shape === "away" ? DOCK_HEIGHT * 2 + insetBottom : 0,
+    petY: words + room * 0.52,
+    petSize: Math.min(width * 0.98, room * 1.2, 400),
+  };
+}
+
+/** The frame `progress` of the way from one to another. */
+export function mixFrames(from: DockFrame, to: DockFrame, progress: number): DockFrame {
+  "worklet";
+  const mix = (a: number, b: number) => a + (b - a) * progress;
+  return {
+    left: mix(from.left, to.left),
+    right: mix(from.right, to.right),
+    bottom: mix(from.bottom, to.bottom),
+    topL: mix(from.topL, to.topL),
+    topR: mix(from.topR, to.topR),
+    cx: mix(from.cx, to.cx),
+    cy: mix(from.cy, to.cy),
+    outer: mix(from.outer, to.outer),
+    inner: mix(from.inner, to.inner),
+    open: mix(from.open, to.open),
+    drop: mix(from.drop, to.drop),
+    petX: mix(from.petX, to.petX),
+    petY: mix(from.petY, to.petY),
+    petSize: mix(from.petSize, to.petSize),
+  };
+}
+
+/**
+ * One half of the magnet as an SVG path, from its outer end to the middle.
+ *
+ * It opens in two steps: first the arch draws back into the bar, then the cut end
+ * rounds off into a pill.
+ */
+export function halfPath(frame: DockFrame, side: "left" | "right"): string {
+  "worklet";
+  const { cx, cy, outer, bottom, open } = frame;
+  const retract = Math.min(1, open * 2);
+  const round = Math.max(0, open * 2 - 1);
+  const inner = frame.inner + (HALF_GAP - frame.inner) * round;
+  const sign = side === "left" ? -1 : 1;
+  const top = side === "left" ? frame.topL : frame.topR;
+  const end = side === "left" ? cx - frame.left : frame.right - cx;
+
+  // Distances are measured outwards from the middle, so both sides share the same steps.
+  const at = (out: number, y: number) => `${(cx + sign * out).toFixed(2)} ${y.toFixed(2)}`;
+  const mix = (a: number, b: number) => a + (b - a) * round;
+
+  // Corners shrink with the room beside the arch, so the outline stays smooth on the way.
+  const beside = Math.max(0, end - outer);
+  const corner = round > 0 ? CORNER : Math.min(CORNER, beside);
+  const fillet = Math.min(FILLET, beside / 2) * (1 - retract);
+  const foot = Math.min(CORNER, (end - inner) / 2);
+  const heel = HEEL + (CORNER - HEEL) * round;
+
+  const joint = Math.asin(Math.min(Math.max(cy - top, 0), outer) / outer);
+  const start = joint + fillet / outer;
+  const tip = start + (Math.PI / 2 - start) * (1 - retract);
+  const jointX = outer * Math.cos(joint);
+  const sweepOut = side === "left" ? 1 : 0;
+
+  const shoulder =
+    round > 0
+      ? `L${at(mix(jointX, inner + CORNER), mix(cy - outer * Math.sin(joint), top))}` +
+        `Q${at(mix(inner * Math.cos(joint), inner), mix(cy - inner * Math.sin(joint), top))} ${at(inner, mix(cy, top + CORNER))}`
+      : `L${at(jointX + fillet, top)}Q${at(jointX, top)} ${at(outer * Math.cos(start), cy - outer * Math.sin(start))}` +
+        `A${outer} ${outer} 0 0 ${sweepOut} ${at(outer * Math.cos(tip), cy - outer * Math.sin(tip))}` +
+        `L${at(inner * Math.cos(tip), cy - inner * Math.sin(tip))}` +
+        `A${inner} ${inner} 0 0 ${1 - sweepOut} ${at(inner, cy)}`;
+
+  return (
+    `M${at(end, bottom - foot)}L${at(end, top + corner)}Q${at(end, top)} ${at(end - corner, top)}` +
+    shoulder +
+    `L${at(inner, bottom - heel)}Q${at(inner, bottom)} ${at(inner + heel, bottom)}` +
+    `L${at(end - foot, bottom)}Q${at(end, bottom)} ${at(end, bottom - foot)}Z`
+  );
+}
+
+/** The rectangle of each action, at rest. */
+export function actionRects(frame: DockFrame) {
+  const edge = frame.open === 1 ? HALF_GAP : frame.outer - 2;
+  return {
+    left: { left: frame.left, width: Math.max(0, frame.cx - edge - frame.left), top: frame.topL },
+    right: {
+      left: frame.cx + edge,
+      width: Math.max(0, frame.right - frame.cx - edge),
+      top: frame.topR,
+    },
+  };
+}

@@ -6,7 +6,9 @@
  */
 export type {
   AsyncTask,
+  ChartBlock,
   CitationSource,
+  CompanionState,
   InferenceRun,
   InferenceRunEvent,
   MessageOut,

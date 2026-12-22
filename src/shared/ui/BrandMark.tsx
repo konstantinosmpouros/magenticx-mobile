@@ -24,10 +24,10 @@ export function BrandMark({ size, label }: BrandMarkProps) {
       accessibilityLabel={label}
     >
       <Path
-        fill={colors.text}
+        fill={colors.ink}
         d="M14 41a26 26 0 0 1 52 0V57a3 3 0 0 1 -3 3H54a3 3 0 0 1 -3 -3V41a11 11 0 0 0 -22 0V57a3 3 0 0 1 -3 3H17a3 3 0 0 1 -3 -3Z"
       />
-      <Circle fill={colors.text} cx={40} cy={56.9} r={8.1} />
+      <Circle fill={colors.ink} cx={40} cy={56.9} r={8.1} />
     </Svg>
   );
 }

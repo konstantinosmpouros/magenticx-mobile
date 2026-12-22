@@ -32,3 +32,6 @@ GoogleService-Info.plist
 coverage/
 npm-debug.*
 .DS_Store
+
+# caches of the design tools
+.impeccable/
