@@ -42,7 +42,11 @@ The platform is looked for in `../magenticx`; set `MAGENTICX_PLATFORM_DIR` for a
 2. Run the sync. If it names a browser module, write an adapter in `src/core/adapters/` that exports the same names, and map it under `adapters`.
 3. Export what the app needs from `src/core/index.ts`.
 
-**Next in line:** the platform's typed API modules (`shared/lib/api/*`). They all sit on one file, `shared/lib/http.ts`. An adapter for it that sends the phone's token makes them usable without a change.
+### The platform's calls
+
+Its typed API modules (`shared/lib/api/*`) are copied too, as each is needed. They all ask through one file, `shared/lib/http.ts`, and the adapter in its place hands every request to whoever carries it: `shared/session` says so once at start (`carryRequestsWith`), with the person's token. That way the core still knows nothing of the app.
+
+`inference-stream.ts` is not copied: it lives on the browser's own events. `shared/workspace/follow.ts` does its work for a phone, with the same frames and the same reader.
 
 ## Sharp edges
 
