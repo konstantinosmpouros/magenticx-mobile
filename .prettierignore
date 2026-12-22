@@ -1,0 +1,9 @@
+# Copied from the platform byte for byte (npm run core:sync).
+src/core/platform/
+tests/core/platform/
+core.manifest.json
+
+package-lock.json
+dist/
+.expo/
+*.md
