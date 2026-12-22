@@ -13,7 +13,7 @@
 | **Expo Go** on your phone | Screens and design, from day one | The Expo Go app. `npm start`, scan the code, same Wi-Fi |
 | **Browser** | A quick look, and sign-in with the local platform | `npm run web:local`, then open `http://localhost:8081` |
 | **Development build** | Notifications, voice | An Expo account and a cloud build ([releasing.md](releasing.md)), or Android Studio |
-| **Android emulator** | Working without a phone | Android Studio |
+| **Android emulator** | Working without a phone | The Android SDK's emulator, with or without Android Studio |
 | **iPhone simulator** | | A Mac |
 
 Expo Go holds only Expo's own native parts. Push on Android does not work in it, so a development build comes with the first feature that needs one.
