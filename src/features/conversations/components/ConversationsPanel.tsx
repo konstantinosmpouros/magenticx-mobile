@@ -1,8 +1,15 @@
 /** Past conversations by day, with a search, a new one at the top and the settings at the bottom. */
 import { useRouter } from "expo-router";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Pressable, SectionList, StyleSheet, TextInput, View } from "react-native";
+import {
+  Pressable,
+  SectionList,
+  StyleSheet,
+  TextInput,
+  View,
+  type TextInputInstance,
+} from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { radius, spacing, typography } from "@/shared/theme/tokens";
@@ -29,6 +36,7 @@ export function ConversationsPanel() {
   const opened = usePanels((panels) => panels.menu);
   const { closeAll, openSheet } = usePanels.getState();
   const [query, setQuery] = useState("");
+  const field = useRef<TextInputInstance>(null);
   const searching = query.trim() !== "";
 
   // Work goes on elsewhere too: on the computer, or by itself.
@@ -41,6 +49,7 @@ export function ConversationsPanel() {
   }, [searching, more, loadMore]);
 
   const leave = () => {
+    field.current?.clear();
     setQuery("");
     closeAll();
   };
@@ -62,8 +71,9 @@ export function ConversationsPanel() {
           selectionColor={colors.muted}
           cursorColor={colors.ink}
           keyboardAppearance={mode}
-          value={query}
+          // It keeps its own text: written back into it at every letter, fast typing loses some.
           onChangeText={setQuery}
+          ref={field}
           autoCorrect={false}
           returnKeyType="search"
           clearButtonMode="while-editing"
