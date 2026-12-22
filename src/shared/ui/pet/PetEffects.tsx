@@ -6,6 +6,7 @@
 import { useAnimatedStyle } from "react-native-reanimated";
 import { Circle, Defs, Ellipse, Path, RadialGradient, Rect, Stop } from "react-native-svg";
 
+import { degrees } from "../degrees";
 import { PET_COLORS } from "./petColors";
 import { hopHeight, keyframes, loopAt, wave } from "./petMotion";
 import { PetPart } from "./PetPart";
@@ -26,7 +27,10 @@ export function PetHalo({ unit, motion: { time, pose } }: EffectProps) {
     const beat = keyframes(loopAt(time.get(), 1.6), [0, 0.4, 1], [0, 1, 0]);
     return {
       opacity: glow,
-      transform: [{ rotate: `${loopAt(time.get(), 16) * 360}deg` }, { scale: 1 + glowBeat * beat }],
+      transform: [
+        { rotate: degrees(loopAt(time.get(), 16) * 360) },
+        { scale: 1 + glowBeat * beat },
+      ],
     };
   });
   return (
@@ -103,7 +107,7 @@ function Sparkle({
       opacity: shown * keyframes(at, stops, [0, 1, 0, 0]),
       transform: [
         { scale: keyframes(at, stops, [0.2, 1, 0.4, 0.2]) },
-        { rotate: `${keyframes(at, stops, [0, 45, 90, 90])}deg` },
+        { rotate: degrees(keyframes(at, stops, [0, 45, 90, 90])) },
       ],
     };
   });

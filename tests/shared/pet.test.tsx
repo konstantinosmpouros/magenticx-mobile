@@ -3,6 +3,7 @@ import { render, screen } from "@testing-library/react-native";
 import CanvasKitInit from "canvaskit-wasm";
 
 import type { CompanionState } from "@/core";
+import { degrees } from "@/shared/ui/degrees";
 import { Pet } from "@/shared/ui/pet";
 import { LIQUID_SHADER } from "@/shared/ui/pet/liquidShader";
 import { AT_REST, easePose, POSES } from "@/shared/ui/pet/petMotion";
@@ -27,6 +28,18 @@ it("eases from one state to the next without a jump and arrives", () => {
   }
   expect(now.pose.tilt).toBeCloseTo(POSES.sad.tilt, 2);
   expect(now.pose.flow).toBeCloseTo(POSES.sad.flow, 2);
+});
+
+it("turns the pet by angles the native side can read, however long it rests", () => {
+  let now = { pose: POSES.listening, velocity: AT_REST };
+  let smallest = 1;
+  for (let frame = 0; frame < 60 * 90; frame++) {
+    now = easePose(now.pose, now.velocity, POSES.idle, 1 / 60);
+    if (now.pose.tilt !== 0) smallest = Math.min(smallest, Math.abs(now.pose.tilt));
+    expect(degrees(now.pose.tilt)).toMatch(/^-?\d+\.\d{3}deg$/);
+  }
+  // Smaller than any normal double: written out as it is, this closed the app on Android.
+  expect(smallest).toBeLessThan(2.3e-308);
 });
 
 it("has a liquid shader that compiles", async () => {

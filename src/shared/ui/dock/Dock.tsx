@@ -26,6 +26,7 @@ import { useTheme } from "@/shared/theme/useTheme";
 import { usePanels } from "@/shared/ui/panels";
 import { Pet } from "@/shared/ui/pet";
 import { Txt } from "@/shared/ui/Txt";
+import { degrees } from "../degrees";
 import { useScreenSize } from "../useScreenSize";
 
 import { DockActionButton } from "./DockActionButton";
@@ -146,7 +147,7 @@ function DockView({ config }: { config: DockConfig }) {
         { scale: smaller * (petSize / PET_SIZE) * (1 + (sizeAt(rise) - 1) * play) },
         { scaleX: 1 - stretch * 0.7 * play },
         { scaleY: 1 + stretch * play },
-        { rotate: `${turn * play}deg` },
+        { rotate: degrees(turn * play) },
       ],
     };
   });

@@ -17,6 +17,7 @@ import type { CompanionState } from "@/core";
 import { LiquidBody } from "./LiquidBody";
 import { PetHalo, PetMutedMic, PetShadow, PetSparkles } from "./PetEffects";
 import { PetFace } from "./PetFace";
+import { degrees } from "../degrees";
 import { bodyAt } from "./petMotion";
 import { useGaze } from "./useGaze";
 import { useAppInFront, usePetMotion } from "./usePetMotion";
@@ -46,7 +47,7 @@ export function Pet({ state = "idle", size, glow = false, carried = false }: Pet
       transform: [
         { translateX: (x * body) / 100 },
         { translateY: (y * body) / 100 },
-        { rotate: `${tilt}deg` },
+        { rotate: degrees(tilt) },
         { scaleX },
         { scaleY },
       ],
