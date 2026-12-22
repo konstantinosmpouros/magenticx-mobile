@@ -1,13 +1,21 @@
 /** Who it is, and what it wears. */
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { Image, Pressable, StyleSheet, View, type ImageSourcePropType } from "react-native";
+import {
+  Image,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  View,
+  type ImageSourcePropType,
+} from "react-native";
 
 import { usePreferences, type AvatarLook } from "@/shared/preferences";
 import { radius } from "@/shared/theme/tokens";
 import { useTheme } from "@/shared/theme/useTheme";
 import { Sheet } from "@/shared/ui/panels";
 import { Txt } from "@/shared/ui/Txt";
+import { useScreenSize } from "@/shared/ui/useScreenSize";
 
 import { characterOf, CHARACTERS, PLAIN } from "../characters";
 
@@ -36,49 +44,20 @@ export function CharacterSheet({ open, onClose, onHeight }: SheetProps) {
     change({ avatarLooks: { ...avatarLooks, [character.id]: { ...look, ...part } } });
   return (
     <Sheet clear open={open} title={t("avatar.title")} onClose={onClose} onHeight={onHeight}>
+      <Faces chosen={character.id} onChoose={(id) => change({ avatar: id })} />
+      <Title text={t("avatar.hat")} />
       <View style={styles.row}>
-        {CHARACTERS.map(({ id, name, picture }) => (
+        {(Object.keys(HATS) as AvatarLook["hat"][]).map((hat) => (
           <Choice
-            key={id}
-            label={name}
-            chosen={id === character.id}
-            onPress={() => change({ avatar: id })}
+            key={hat}
+            label={t(`avatar.hats.${hat}`)}
+            chosen={look.hat === hat}
+            onPress={() => wear({ hat })}
           >
-            <Image source={picture} style={styles.face} />
-            <Txt variant="small">{name}</Txt>
+            <Thing picture={HATS[hat]} ground={ground} />
           </Choice>
         ))}
       </View>
-      <Title text={t("avatar.color")} />
-      <View style={styles.row}>
-        {character.colors.map((color, index) => (
-          <Choice
-            key={color}
-            label={t("avatar.colorNumber", { number: index + 1 })}
-            chosen={look.color === index}
-            onPress={() => wear({ color: index })}
-          >
-            <View style={[styles.swatch, { backgroundColor: color }]} />
-          </Choice>
-        ))}
-      </View>
-      {character.hats ? (
-        <>
-          <Title text={t("avatar.hat")} />
-          <View style={styles.row}>
-            {(Object.keys(HATS) as AvatarLook["hat"][]).map((hat) => (
-              <Choice
-                key={hat}
-                label={t(`avatar.hats.${hat}`)}
-                chosen={look.hat === hat}
-                onPress={() => wear({ hat })}
-              >
-                <Thing picture={HATS[hat]} ground={ground} />
-              </Choice>
-            ))}
-          </View>
-        </>
-      ) : null}
       <Title text={t("avatar.glasses")} />
       <View style={styles.row}>
         {(Object.keys(GLASSES) as AvatarLook["glasses"][]).map((glasses) => (
@@ -93,6 +72,42 @@ export function CharacterSheet({ open, onClose, onHeight }: SheetProps) {
         ))}
       </View>
     </Sheet>
+  );
+}
+
+/** One above the other, column by column. */
+const PAIRS = CHARACTERS.flatMap((one, i) => (i % 2 ? [] : [[one, CHARACTERS[i + 1]!]]));
+
+type FacesProps = { chosen: string; onChoose: (id: string) => void };
+
+/** All of them in two rows that slide sideways: the sheet stays low, and the one being chosen in view above it. */
+function Faces({ chosen, onChoose }: FacesProps) {
+  const { width } = useScreenSize();
+  // the next column peeks in, to say there are more
+  const wide = width / 5;
+  const at = CHARACTERS.findIndex(({ id }) => id === chosen);
+  const [start] = useState({ x: Math.max(0, (Math.floor(at / 2) - 1.3) * wide), y: 0 });
+  return (
+    <ScrollView
+      horizontal
+      showsHorizontalScrollIndicator={false}
+      contentOffset={start}
+      style={styles.faces}
+      contentContainerStyle={styles.columns}
+    >
+      {PAIRS.map((pair) => (
+        <View key={pair[0]!.id} style={[styles.pair, { width: wide }]}>
+          {pair.map(({ id, name, picture }) => (
+            <View key={id} style={styles.one}>
+              <Choice label={name} chosen={id === chosen} onPress={() => onChoose(id)}>
+                <Image source={picture} style={styles.face} />
+                <Txt variant="small">{name}</Txt>
+              </Choice>
+            </View>
+          ))}
+        </View>
+      ))}
+    </ScrollView>
   );
 }
 
@@ -148,8 +163,11 @@ const styles = StyleSheet.create({
     borderWidth: 2,
     borderRadius: radius.inner,
   },
-  face: { width: 56, height: 56, borderRadius: 28 },
-  swatch: { width: 34, height: 34, borderRadius: 17 },
+  faces: { marginHorizontal: -8 },
+  columns: { gap: 8, paddingHorizontal: 8 },
+  pair: { gap: 8 },
+  one: { flexDirection: "row", height: 96 },
+  face: { width: 58, height: 58 },
   thing: {
     width: 50,
     height: 50,

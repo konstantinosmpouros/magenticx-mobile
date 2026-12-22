@@ -11,11 +11,10 @@ import { createJSONStorage, persist } from "zustand/middleware";
 
 export type ThemeChoice = "system" | "light" | "dark";
 
-/** What a character wears; `color` is its place in the character's own list. */
+/** What a character wears. */
 export type AvatarLook = {
   hat: "none" | "cap" | "beanie" | "top";
   glasses: "none" | "round" | "sun";
-  color: number;
 };
 
 export type Preferences = {
@@ -60,7 +59,7 @@ export const usePreferences = create<Store>()(
       notifyAnswers: true,
       agentMemory: true,
       chatHistory: false,
-      avatar: "nubo",
+      avatar: "auri",
       avatarLooks: {},
       change: (next) => set(next),
     }),

@@ -167,8 +167,6 @@
     "title": "Character",
     "current": "Character: {{name}}",
     "change": "Opens the characters and what they wear",
-    "color": "Color",
-    "colorNumber": "Color {{number}}",
     "hat": "Hat",
     "glasses": "Glasses",
     "without": "None",

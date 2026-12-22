@@ -101,15 +101,13 @@ it("gives voice and avatar the same two controls, which say how things are", asy
 
 it("keeps the character and what each one wears", async () => {
   await render(<AvatarScreen />);
-  await fireEvent.press(screen.getByRole("button", { name: "Character: Nubo" }));
+  await fireEvent.press(screen.getByRole("button", { name: "Character: Auri" }));
   await fireEvent.press(screen.getByRole("radio", { name: "Cap" }));
-  await fireEvent.press(screen.getByRole("radio", { name: "Umbro" }));
-  // It wears a hood already.
-  expect(screen.queryByRole("radio", { name: "Cap" })).toBeNull();
+  await fireEvent.press(screen.getByRole("radio", { name: "Gala" }));
   await fireEvent.press(screen.getByRole("radio", { name: "Sunglasses" }));
   expect(usePreferences.getState()).toMatchObject({
-    avatar: "umbro",
-    avatarLooks: { nubo: { hat: "cap", glasses: "none" }, umbro: { hat: "none", glasses: "sun" } },
+    avatar: "gala",
+    avatarLooks: { auri: { hat: "cap", glasses: "none" }, gala: { hat: "none", glasses: "sun" } },
   });
 });
 

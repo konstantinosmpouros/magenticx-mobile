@@ -22,8 +22,8 @@ import { CharacterSheet } from "./CharacterSheet";
 const ABOVE = 224;
 /** Without the words, while the person dresses it. */
 const ABOVE_CHOOSING = 118;
-/** The orb a character carries: how high, and how wide, as shares of its height. */
-const ORB = { up: 0.27, size: 0.16 };
+/** Its tummy, where the pet flies in: how high, and how wide, as shares of its height. */
+const TUMMY = { up: 0.3, size: 0.2 };
 
 export function AvatarScreen() {
   const { t } = useTranslation();
@@ -43,7 +43,7 @@ export function AvatarScreen() {
   const tall = Math.min(width * 0.85, height - top - bottom);
   const call = useCall({
     name: character.name,
-    spot: { x: width / 2, y: height - bottom - tall * ORB.up, size: tall * ORB.size },
+    spot: { x: width / 2, y: height - bottom - tall * TUMMY.up, size: tall * TUMMY.size },
   });
 
   return (

@@ -1,16 +1,14 @@
 /** The app's list of characters and the stage's own must agree: they live in two bundles. */
-import { CHARACTERS } from "@/features/avatar/characters";
+import { CHARACTERS, characterOf } from "@/features/avatar/characters";
 
-// The stage is type-checked by itself, with the browser's own types.
-const { readFileSync } = jest.requireActual("node:fs");
+import { CHARACTERS as onStage, FLUFFS } from "../../stage/engine/fluffs";
 
-it("offers the same characters and colours as the stage paints", () => {
-  const code = readFileSync("stage/engine/materials.ts", "utf8");
-  const [, list] = /BODY_COLORS = \{([^}]+)\}/.exec(code)!;
-  const painted = Object.fromEntries(
-    [...list.matchAll(/(\w+): \[([^\]]+)\]/g)].map(([, id, colors]) => [id, colors.match(/#\w+/g)]),
+it("offers the same characters and coats, in the same order, as the stage paints", () => {
+  expect(CHARACTERS.map(({ id, coat }) => [id, coat])).toEqual(
+    onStage.map((id) => [id, FLUFFS[id].coat]),
   );
-  expect(Object.fromEntries(CHARACTERS.map(({ id, colors }) => [id, [...colors]]))).toEqual(
-    painted,
-  );
+});
+
+it("shows the first one where an earlier version kept another", () => {
+  expect(characterOf("nubo")).toBe(CHARACTERS[0]);
 });

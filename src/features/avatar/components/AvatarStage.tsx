@@ -11,8 +11,8 @@ import type { CompanionState } from "@/core";
 import type { AvatarLook } from "@/shared/preferences";
 import { onVoiceLevel } from "@/shared/voice";
 
-import { characterOf, type Character } from "../characters";
-import { readModel, readPage } from "../stageFiles";
+import type { Character } from "../characters";
+import { readPage } from "../stageFiles";
 
 type StageProps = {
   character: Character;
@@ -27,7 +27,7 @@ type StageProps = {
   onTap: () => void;
 };
 
-type Said = { type: "ready" | "tap" | "failed" | "needs" | "shown"; id?: string };
+type Said = { type: "ready" | "tap" | "shown" | "failed" };
 
 export function AvatarStage(props: StageProps) {
   const { character, look, state, dark, top, bottom, running, onTap } = props;
@@ -63,15 +63,8 @@ export function AvatarStage(props: StageProps) {
   const listen = (said: Said) => {
     if (said.type === "ready") setReady(true);
     else if (said.type === "tap") onTap();
-    else if (said.type === "failed") setFailed(true);
     else if (said.type === "shown") setShown(true);
-    else {
-      const { id, model } = characterOf(said.id ?? "");
-      readModel(model).then(
-        (data) => call(`model("${id}","${data}")`),
-        () => setFailed(true),
-      );
-    }
+    else setFailed(true);
   };
 
   if (failed)
@@ -107,5 +100,5 @@ export function AvatarStage(props: StageProps) {
 const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: "transparent" },
   still: { alignItems: "center", justifyContent: "flex-end" },
-  face: { width: 220, height: 220, borderRadius: 110 },
+  face: { width: 220, height: 220 },
 });

@@ -2,8 +2,7 @@
  * The page the app shows: it takes the app's words, moves the character, and says
  * what the app cannot know by itself. The app's half is `AvatarStage.tsx`.
  */
-import orb from "../assets/images/pet.webp";
-import type { CharacterId } from "./engine/avatar";
+import type { CharacterId } from "./engine/fluffs";
 import type { AvatarState } from "./engine/poses";
 import type { Look } from "./engine/wardrobe";
 import { Solo, type Frame } from "./solo";
@@ -23,26 +22,15 @@ type Wish = Partial<{
 declare global {
   interface Window {
     ReactNativeWebView?: { postMessage: (message: string) => void };
-    stage: {
-      wish: (wish: Wish) => void;
-      model: (id: CharacterId, base64: string) => void;
-    };
+    stage: { wish: (wish: Wish) => void };
   }
 }
 
-const say = (
-  message: { type: "ready" | "tap" | "failed" } | { type: "needs" | "shown"; id: string },
-) => window.ReactNativeWebView?.postMessage(JSON.stringify(message));
+const say = (type: "ready" | "tap" | "shown" | "failed") =>
+  window.ReactNativeWebView?.postMessage(JSON.stringify({ type }));
 
 let solo: Solo | null = null;
 let character: CharacterId | null = null;
-const looks: Partial<Record<CharacterId, Look>> = {};
-const PLAIN: Look = { hat: "none", glasses: "none", color: 0 };
-
-const appear = async (id: CharacterId) => {
-  await solo?.show(id);
-  if (character === id) say({ type: "shown", id });
-};
 
 window.stage = {
   wish: (wish) => {
@@ -53,32 +41,19 @@ window.stage = {
     if (wish.heard !== undefined) solo.heard = wish.heard;
     if (wish.state) solo.setState(wish.state);
     if (wish.running !== undefined) solo.run(wish.running);
+    character = wish.character ?? character;
+    if (wish.look && character) solo.wear(character, wish.look);
     if (wish.character) {
-      character = wish.character;
-      if (solo.has(character)) void appear(character);
-      else say({ type: "needs", id: character });
+      solo.show(wish.character);
+      say("shown");
     }
-    if (wish.look && character) {
-      looks[character] = wish.look;
-      solo.wear(character, wish.look);
-    }
-  },
-  model: (id, base64) => {
-    if (!solo || solo.has(id)) return;
-    const bytes = Uint8Array.from(atob(base64), (letter) => letter.charCodeAt(0));
-    const url = URL.createObjectURL(new Blob([bytes], { type: "model/gltf-binary" }));
-    solo
-      .add(id, url, looks[id] ?? PLAIN)
-      .then(() => (character === id ? appear(id) : undefined))
-      .catch(() => say({ type: "failed" }))
-      .finally(() => URL.revokeObjectURL(url));
   },
 };
 
 try {
-  solo = new Solo(document.querySelector("canvas")!, orb, () => say({ type: "tap" }));
-  say({ type: "ready" });
+  solo = new Solo(document.querySelector("canvas")!, () => say("tap"));
+  say("ready");
 } catch {
   // No WebGL on this phone: the app shows a picture instead.
-  say({ type: "failed" });
+  say("failed");
 }

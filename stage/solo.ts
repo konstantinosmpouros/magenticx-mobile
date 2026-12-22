@@ -6,21 +6,25 @@
 import * as THREE from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 
-import { Avatar, type CharacterId } from "./engine/avatar";
+import { Avatar } from "./engine/avatar";
 import type { EffectColors } from "./engine/effects";
+import { SHAPES, type CharacterId } from "./engine/fluffs";
 import { accent, accentPale, accentSoft } from "./engine/kit";
-import { artwork, type OrbArt } from "./engine/materials";
 import { clamp, EMOTE_SECONDS, type AvatarState, type Emote } from "./engine/poses";
-import type { Look } from "./engine/wardrobe";
+import { skinOf } from "./engine/shapes";
+import { PLAIN, type Look } from "./engine/wardrobe";
 
 const { damp, degToRad } = THREE.MathUtils;
 /** Seconds alone before it falls asleep. */
 const NAP_AFTER = 60;
 /** A phone's share of the fur's layers. */
 const LAYERS = 20;
-/** The character's height and width with its ears and signs, in its own units. */
+/** Under about 40 frames a second it draws fewer pixels, down to this many per point. */
+const SLOW_FRAME = 1 / 40;
+const LEAST_SHARP = 0.8;
+/** The character's height and width with its arms and signs, in its own units. */
 const TALL = 1.72;
-const WIDE = 2.02;
+const WIDE = 2.4;
 /** The camera looks down on it a little. */
 const TILT = 0.09;
 
@@ -51,10 +55,10 @@ export class Solo {
   private key = new THREE.DirectionalLight();
   private fill = new THREE.HemisphereLight();
   private timer = new THREE.Timer();
-  private cast = new Map<CharacterId, Promise<Avatar>>();
+  private cast = new Map<CharacterId, Avatar>();
   private avatar: Avatar | null = null;
-  private wanted: CharacterId | null = null;
-  private art: OrbArt;
+  private looks: Partial<Record<CharacterId, Look>> = {};
+  private paces: number[] = [];
   private colors: EffectColors = signs("#000000");
 
   private asked: AvatarState = "idle";
@@ -76,7 +80,6 @@ export class Solo {
 
   constructor(
     private canvas: HTMLCanvasElement,
-    orb: string,
     private onTap: () => void,
   ) {
     const options = { canvas, antialias: true, alpha: true };
@@ -102,29 +105,18 @@ export class Solo {
     this.scene.add(key, this.fill, rim, ground());
 
     Avatar.layers = LAYERS;
-    this.art = { texture: artwork(orb) };
     this.night(false);
     this.listen();
   }
 
   // -- what the app asks for
-  /** A character's model, the first time it is needed. */
-  add(id: CharacterId, model: string, look: Look) {
-    const loading = new Avatar(id, this.colors).load(model, this.art).then((avatar) => {
-      avatar.wear(look);
-      return avatar;
-    });
-    this.cast.set(id, loading);
-    return loading;
-  }
-  has(id: CharacterId) {
-    return this.cast.has(id);
-  }
-  async show(id: CharacterId) {
-    this.wanted = id;
-    const next = await this.cast.get(id);
-    if (!next || this.wanted !== id || this.avatar === next) return;
-    if (this.avatar) this.scene.remove(this.avatar.group, this.avatar.fx.group);
+  show(id: CharacterId) {
+    const next = this.cast.get(id) ?? new Avatar(id, this.colors);
+    if (this.avatar === next) return;
+    if (!this.cast.has(id)) next.wear(this.looks[id] ?? PLAIN);
+    if (!this.avatar) this.warm();
+    else this.scene.remove(this.avatar.group, this.avatar.fx.group);
+    this.cast.set(id, next);
     next.fx.group.scale.setScalar(0.8);
     next.spin = 0;
     this.scene.add(next.group, next.fx.group);
@@ -132,8 +124,13 @@ export class Solo {
     this.grow = 0;
     if (this.asked === "idle") this.emote("wave");
   }
+  /** The other shapes, one by one a little later: choosing one is then immediate. */
+  private warm() {
+    SHAPES.forEach((shape, i) => setTimeout(() => skinOf(shape), 1500 + 400 * i));
+  }
   wear(id: CharacterId, look: Look) {
-    void this.cast.get(id)?.then((avatar) => avatar.wear(look));
+    this.looks[id] = look;
+    this.cast.get(id)?.wear(look);
   }
   setState(state: AvatarState) {
     if (state === this.asked) return;
@@ -158,7 +155,7 @@ export class Solo {
     accentSoft.color.copy(base).lerp(strong, 0.27);
     accentPale.color.copy(base).lerp(strong, 0.07);
     this.colors = signs(ink);
-    for (const one of this.cast.values()) void one.then(({ fx }) => fx.recolor(this.colors));
+    for (const { fx } of this.cast.values()) fx.recolor(this.colors);
   }
   /** Nothing is drawn while nobody looks. */
   run(on: boolean) {
@@ -207,6 +204,7 @@ export class Solo {
   // -- one frame
   private draw() {
     this.timer.update();
+    this.keepPace(this.timer.getDelta());
     const dt = Math.min(this.timer.getDelta(), 1 / 20);
     this.now += dt;
     this.resize();
@@ -226,6 +224,22 @@ export class Solo {
     }
     this.look(dt);
     this.renderer.render(this.scene, this.camera);
+  }
+  /**
+   * A phone that can't keep up draws fewer pixels, fewer still the further behind
+   * it is. It goes by the middle frame of a second, so one hiccup changes nothing.
+   */
+  private keepPace(took: number) {
+    if (!this.avatar || took <= 0) return;
+    this.paces.push(Math.min(took, 0.5));
+    if (this.paces.length < 5 || this.paces.reduce((a, b) => a + b, 0) < 1) return;
+    const middle = this.paces.sort((a, b) => a - b)[this.paces.length >> 1]!;
+    const sharp = this.renderer.getPixelRatio();
+    this.paces = [];
+    if (middle > SLOW_FRAME && sharp > LEAST_SHARP) {
+      const less = sharp * clamp(Math.sqrt(1 / 50 / middle), 0.5, 0.85);
+      this.renderer.setPixelRatio(Math.max(LEAST_SHARP, less));
+    }
   }
   /** As large as the free middle of the screen lets it, with its feet on the same line. */
   private look(dt: number) {
