@@ -1,0 +1,23 @@
+magenticX mobile: pending work only. Delete a task when it is done and confirmed.
+
+Design
+- Design the first screens: home, chat, voice, approvals
+- Choose the typeface and the final tokens
+
+Platform (work in the magenticx repo)
+- Add sign-in for the app to the bridge (docs/architecture/platform-contract.md § Sign-in)
+- Add phone push as a channel of the notification plan (plans/04-notifications-and-pwa.md)
+
+App
+- Build the network layer: base address, access token, one refresh at a time
+- Build sign-in
+- Build the conversation list and chat
+- Build approvals
+- Build voice
+- Build notifications
+- Translate the interface into German, Spanish, French, Italian and Portuguese
+
+Release
+- Create the GitHub repository
+- Create the Expo account and link the project
+- Open the Google Play and Apple Developer accounts

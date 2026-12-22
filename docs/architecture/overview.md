@@ -1,0 +1,59 @@
+# Overview
+
+The app is a second front end for the platform. It has no server of its own: every conversation, agent, file and key stays where it is today, behind the bridge.
+
+```mermaid
+flowchart TB
+    subgraph App["magenticX mobile"]
+      direction TB
+      app["app<br/>routes, navigation"]
+      features["features<br/>auth · chat · conversations · approvals<br/>voice · notifications · settings"]
+      shared["shared<br/>config · theme · ui · i18n"]
+      core["core<br/>platform (copies) + adapters"]
+      app --> features --> shared --> core
+    end
+    App -->|"HTTPS + SSE, Bearer token"| nginx["agentic_ui nginx<br/>agents.magenticx.com"] --> bridge["dialogue_bridge"] --> agents["agents"]
+```
+
+## The four layers
+
+| Layer | Holds | Never holds |
+| --- | --- | --- |
+| `app` | One thin file per route | Logic, API calls |
+| `features` | One folder per thing a person does | Another feature's insides |
+| `shared` | Design system, language, settings, later the network layer | Knowledge of a feature |
+| `core` | The platform's rules and contracts | React, screens, words |
+
+`eslint.config.js` enforces the direction, so the shape does not depend on anyone remembering it.
+
+## What the first version covers
+
+| In the app | Stays on the platform |
+| --- | --- |
+| Sign-in, conversations, chat with live answers | Agent builder, workflow builder |
+| Voice, dictation, read-aloud | Canvas editing |
+| Approvals and agents' questions | Plugins and MCP management |
+| Notifications | Provider keys, usage pages |
+
+This scope is a proposal, not yet confirmed.
+
+## State
+
+| Kind | Where |
+| --- | --- |
+| Tokens | Keychain / Keystore, through `expo-secure-store` |
+| What the server owns (conversations, messages) | Fetched, cached in memory |
+| A running answer | Rebuilt by the core's reducer from the live stream, resumed from the last event after a drop |
+| Interface choices | On the device |
+
+Packages for these are added with the feature that first needs them.
+
+## Three apps from one codebase
+
+`APP_VARIANT` picks the identity, so all three can be installed side by side.
+
+| Variant | Name | Id | Talks to |
+| --- | --- | --- | --- |
+| `development` | MX Dev | `com.magenticx.app.dev` | the local stack |
+| `preview` | MX Preview | `com.magenticx.app.preview` | agents.magenticx.com |
+| `production` | MX | `com.magenticx.app` | agents.magenticx.com |
