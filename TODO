@@ -8,7 +8,7 @@ Platform (work in the magenticx repo)
 - Add phone push as a channel of the notification plan (plans/04-notifications-and-pwa.md)
 
 App
-- Try the screens on a real iPhone and a real Android phone
+- Try the screens on a real iPhone and a real Android phone: the pet's smoothness, the dock's place on Android 14 and older, the hold to approve with reduced motion on
 - Build the network layer: base address, access token, one refresh at a time
 - Connect the sign-in screen to the bridge: browser, code, tokens, the list of providers from /auth/config (one, or more than two)
 - Link the terms and the privacy policy from the sign-in screen

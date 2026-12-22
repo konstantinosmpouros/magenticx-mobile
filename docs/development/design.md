@@ -36,7 +36,7 @@ A screen says what the dock shows with `useDock(...)`. The dock is drawn once, a
 | Sign-in | The pet, asleep until you sign in. It wakes while the browser works, and the magnet closes around it on the way home. The providers' marks keep their own colours, as their brand rules ask |
 | Home | What waits for you, in full. Then what is running, then the last conversations |
 | Chat | Your message in a bubble, the answer as a page. What the agent did is one quiet line that opens |
-| Approval | Exactly what will be sent. **Yes takes a press and hold**, so a slip cannot approve. A screen reader's double tap counts as deliberate |
+| Approval | Exactly what will be sent. **Yes takes a press and hold**, so a slip cannot approve. The hold runs its full time with reduced motion too. A screen reader's double tap counts as deliberate |
 | Voice | The words above, the pet below |
 
 ## Open
