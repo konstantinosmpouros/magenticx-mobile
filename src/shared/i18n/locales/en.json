@@ -8,6 +8,34 @@
   "dock": {
     "hold": "Press and hold"
   },
+  "signIn": {
+    "with": "Sign in with {{name}}",
+    "pet": "Omni",
+    "asleep": {
+      "title": "Sign in to wake it up",
+      "body": "Use the account you already have on magenticX."
+    },
+    "waiting": {
+      "title": "Waking up",
+      "body": "Finish signing in in your browser."
+    },
+    "signedIn": {
+      "title": "Good to see you",
+      "body": "You are signed in."
+    },
+    "denied": {
+      "title": "This account has no access",
+      "body": "Ask an administrator to add you, or use another account."
+    },
+    "offline": {
+      "title": "No internet connection",
+      "body": "Connect and try again."
+    },
+    "failed": {
+      "title": "That didn't work",
+      "body": "You were not signed in. Try again."
+    }
+  },
   "home": {
     "waitingNone": "Nothing needs you",
     "waitingOne": "One thing needs you",

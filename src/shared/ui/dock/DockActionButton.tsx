@@ -61,7 +61,7 @@ export function DockActionButton({ action, rect }: { action: DockAction; rect: R
       ) : null}
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={action.label}
+        accessibilityLabel={action.spoken ?? action.label}
         accessibilityHint={action.hold ? t("dock.hold") : undefined}
         // A screen reader's double tap is already deliberate, so it does not have to hold.
         accessibilityActions={action.hold ? [{ name: "activate" }] : undefined}
@@ -74,7 +74,11 @@ export function DockActionButton({ action, rect }: { action: DockAction; rect: R
           { opacity: pressed && action.hold !== true ? 0.6 : 1 },
         ]}
       >
-        <Icon name={action.icon} color={colors.onInk} />
+        {typeof action.icon === "string" ? (
+          <Icon name={action.icon} color={colors.onInk} />
+        ) : (
+          action.icon
+        )}
         <Txt
           variant="label"
           color="onInk"

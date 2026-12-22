@@ -1,4 +1,5 @@
 /** What the one dock shows now. Screens say it through `useDock`; only the dock reads it. */
+import type { ReactElement } from "react";
 import { create } from "zustand";
 
 import type { CompanionState } from "@/core";
@@ -8,7 +9,10 @@ import type { DockShape } from "./geometry";
 
 export type DockAction = {
   label: string;
-  icon: IconName;
+  /** What a screen reader says, when the label alone is too short. */
+  spoken?: string;
+  /** One of the app's icons, or a mark with its own colours. */
+  icon: IconName | ReactElement;
   onPress: () => void;
   /** The action goes out into the world: it takes a press and hold, never a tap. */
   hold?: boolean;

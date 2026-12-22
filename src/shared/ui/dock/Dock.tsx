@@ -167,7 +167,7 @@ function DockView({ config }: { config: DockConfig }) {
       {config.actions ? (
         // Keyed by what they say: new actions are new buttons, fading in where the dock comes to rest.
         <View
-          key={`${config.shape} ${config.actions.left.icon}`}
+          key={`${config.shape} ${config.actions.left.label}`}
           pointerEvents="box-none"
           style={StyleSheet.absoluteFill}
         >
