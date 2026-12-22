@@ -1,0 +1,112 @@
+/** One conversation: the messages, the agent's next step, and the dock as its composer. */
+import { useRouter } from "expo-router";
+import { useRef } from "react";
+import { useTranslation } from "react-i18next";
+import { FlatList, Pressable, StyleSheet, View, type FlatListInstance } from "react-native";
+import { KeyboardAvoidingView } from "react-native-keyboard-controller";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+
+import { spacing } from "@/shared/theme/tokens";
+import { useTheme } from "@/shared/theme/useTheme";
+import { BackBar } from "@/shared/ui/BackBar";
+import { useDock } from "@/shared/ui/dock";
+import { useDockSpace } from "@/shared/ui/Screen";
+import { Txt } from "@/shared/ui/Txt";
+import { useWorkspace, type ChatMessage } from "@/shared/workspace";
+
+import { useAnswerMood } from "../hooks/useAnswerMood";
+import { MessageRow } from "./MessageRow";
+
+const NONE: ChatMessage[] = [];
+/** Closer to the end than this, the list keeps following the answer. */
+const FOLLOW_DISTANCE = 120;
+
+export function ChatScreen({ conversationId }: { conversationId: string }) {
+  const { t } = useTranslation();
+  const { colors } = useTheme();
+  const router = useRouter();
+  const insets = useSafeAreaInsets();
+  const paddingBottom = useDockSpace();
+  const conversation = useWorkspace((work) => work.conversations[conversationId]);
+  const sendTo = useWorkspace((work) => work.send);
+  const messages = conversation?.messages ?? NONE;
+  const mood = useAnswerMood(messages);
+  const list = useRef<FlatListInstance>(null);
+  const following = useRef(true);
+  const opened = useRef(false);
+
+  const send = (text: string) => {
+    following.current = true;
+    sendTo(conversationId, text);
+  };
+  const follow = () => {
+    if (!following.current || messages.length === 0) return;
+    list.current?.scrollToEnd({ animated: opened.current });
+    opened.current = true;
+  };
+
+  useDock({
+    shape: "composer",
+    composer: conversation
+      ? { placeholder: t("chat.writeTo", { agent: conversation.agent }), onSend: send }
+      : undefined,
+    pet: { state: mood, label: t("voice.talk"), onPress: () => router.push("/voice") },
+  });
+
+  const suggestion = conversation?.suggestion;
+  return (
+    <View style={[styles.fill, { backgroundColor: colors.background, paddingTop: insets.top }]}>
+      <BackBar title={conversation?.agent} />
+      <KeyboardAvoidingView behavior="padding" style={styles.fill}>
+        <FlatList
+          ref={list}
+          data={messages}
+          keyExtractor={(message) => message.id}
+          renderItem={({ item }) => <MessageRow message={item} />}
+          contentContainerStyle={[styles.content, { paddingBottom }]}
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="interactive"
+          onContentSizeChange={follow}
+          onLayout={follow}
+          onScroll={({ nativeEvent: { contentOffset, contentSize, layoutMeasurement } }) => {
+            const left = contentSize.height - contentOffset.y - layoutMeasurement.height;
+            following.current = left < FOLLOW_DISTANCE;
+          }}
+          scrollEventThrottle={32}
+          ListEmptyComponent={
+            <Txt variant="title" accessibilityRole="header">
+              {conversation ? t("chat.empty") : t("chat.missing")}
+            </Txt>
+          }
+          ListFooterComponent={
+            suggestion ? (
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => send(suggestion)}
+                style={({ pressed }) => [
+                  styles.next,
+                  { borderColor: colors.ink, backgroundColor: pressed ? colors.soft : undefined },
+                ]}
+              >
+                <Txt variant="label">{suggestion}</Txt>
+              </Pressable>
+            ) : undefined
+          }
+        />
+      </KeyboardAvoidingView>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  fill: { flex: 1 },
+  content: { paddingHorizontal: spacing.gutter, paddingTop: spacing.md, gap: 20 },
+  next: {
+    alignSelf: "flex-start",
+    minHeight: 46,
+    justifyContent: "center",
+    paddingHorizontal: 18,
+    borderRadius: 23,
+    borderWidth: 1.5,
+  },
+});

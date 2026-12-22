@@ -1,0 +1,28 @@
+/** The pet's mood in a conversation: thinks while it works, talks while it writes, glad for a moment when done. */
+import { useEffect, useState } from "react";
+
+import type { CompanionState } from "@/core";
+import type { ChatMessage } from "@/shared/workspace";
+
+const GLAD_MS = 2000;
+
+export function useAnswerMood(messages: ChatMessage[]): CompanionState {
+  const last = messages.at(-1);
+  const running = last?.role === "assistant" && last.running;
+  const writing = running && last.timeline.blocks.at(-1)?.kind === "content";
+  const [wasRunning, setWasRunning] = useState(false);
+  const [glad, setGlad] = useState(false);
+  // Adjusted while rendering, not in an effect: the change of `running` is the event.
+  if (running !== wasRunning) {
+    setWasRunning(running);
+    setGlad(!running);
+  }
+  useEffect(() => {
+    if (!glad) return;
+    const timer = setTimeout(() => setGlad(false), GLAD_MS);
+    return () => clearTimeout(timer);
+  }, [glad]);
+  if (writing) return "speaking";
+  if (running) return "thinking";
+  return glad ? "happy" : "idle";
+}

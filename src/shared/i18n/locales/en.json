@@ -1,6 +1,51 @@
 {
   "app": {
-    "name": "magenticX",
-    "foundation": "The app starts here."
+    "name": "magenticX"
+  },
+  "common": {
+    "back": "Back"
+  },
+  "dock": {
+    "hold": "Press and hold"
+  },
+  "home": {
+    "waitingNone": "Nothing needs you",
+    "waitingOne": "One thing needs you",
+    "waitingTwo": "Two things need you",
+    "waitingMany": "{{number}} things need you",
+    "running": "Working now",
+    "recent": "Recent",
+    "chats": "Chats",
+    "write": "Write",
+    "unread": "new"
+  },
+  "chat": {
+    "who": "Who is it for?",
+    "writeTo": "Write to {{agent}}",
+    "send": "Send",
+    "empty": "What do you need?",
+    "missing": "This conversation is not here any more.",
+    "thinking": "Thinking",
+    "stepOne": "1 step",
+    "stepMany": "{{number}} steps",
+    "stepsIn": "{{steps}} in {{seconds}} s"
+  },
+  "approval": {
+    "open": "Opens the request",
+    "approve": "Approve",
+    "deny": "Deny",
+    "hint": "Hold Approve to send",
+    "denied": "Not sent. {{agent}} will wait for you.",
+    "gone": "This one has already been answered."
+  },
+  "voice": {
+    "talk": "Talk to Omni",
+    "mute": "Mute",
+    "unmute": "Unmute",
+    "end": "End",
+    "muted": "Muted",
+    "listening": "Listening",
+    "thinking": "Thinking",
+    "speaking": "{{agent}} is talking"
   }
 }
