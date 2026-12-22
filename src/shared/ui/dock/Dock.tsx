@@ -19,13 +19,14 @@ import Animated, {
   useSharedValue,
   withTiming,
 } from "react-native-reanimated";
-import { useSafeAreaFrame, useSafeAreaInsets } from "react-native-safe-area-context";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Defs, LinearGradient, Path, Rect, Stop } from "react-native-svg";
 
 import { useTheme } from "@/shared/theme/useTheme";
 import { usePanels } from "@/shared/ui/panels";
 import { Pet } from "@/shared/ui/pet";
 import { Txt } from "@/shared/ui/Txt";
+import { useScreenSize } from "../useScreenSize";
 
 import { DockActionButton } from "./DockActionButton";
 import { DockComposerField } from "./DockComposerField";
@@ -56,8 +57,7 @@ export const HINT_HEIGHT = 72;
 
 /** The dock's frame, easing to each new shape from wherever it is. */
 function useFrame(shape: DockShape, spot?: PetSpot) {
-  // Not the window's height: on Android it can leave out the system bars.
-  const { width, height } = useSafeAreaFrame();
+  const { width, height } = useScreenSize();
   const insets = useSafeAreaInsets();
   const screen = { width, height, insetTop: insets.top, insetBottom: insets.bottom };
   const target = frameFor(shape, screen, spot);

@@ -19,13 +19,14 @@ import Animated, {
   useSharedValue,
   withTiming,
 } from "react-native-reanimated";
-import { useSafeAreaFrame, useSafeAreaInsets } from "react-native-safe-area-context";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { scheduleOnRN } from "react-native-worklets";
 
 import { colors as palette, radius, spacing, TOUCH } from "@/shared/theme/tokens";
 import { useTheme } from "@/shared/theme/useTheme";
 import { Icon } from "@/shared/ui/Icon";
 import { Txt } from "@/shared/ui/Txt";
+import { useScreenSize } from "../useScreenSize";
 
 const MOVE = { duration: 420, easing: Easing.bezier(0.22, 1, 0.36, 1) };
 /** Pulled this far, or this fast, it closes. */
@@ -46,8 +47,7 @@ type SheetProps = {
 export function Sheet({ open, title, tall = false, onClose, children }: SheetProps) {
   const { t } = useTranslation();
   const { mode, colors } = useTheme();
-  // Not the window's height: on Android it can leave out the system bars.
-  const { height } = useSafeAreaFrame();
+  const { height } = useScreenSize();
   const insets = useSafeAreaInsets();
   /** Stays until it has slid away. */
   const [shown, setShown] = useState(open);

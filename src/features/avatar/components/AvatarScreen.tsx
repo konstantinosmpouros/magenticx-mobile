@@ -3,7 +3,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 import Animated, { FadeIn, FadeOut } from "react-native-reanimated";
-import { useSafeAreaFrame, useSafeAreaInsets } from "react-native-safe-area-context";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Defs, LinearGradient, Rect, Stop } from "react-native-svg";
 
 import { spacing } from "@/shared/theme/tokens";
@@ -11,6 +11,7 @@ import { useTheme } from "@/shared/theme/useTheme";
 import { dockTop, useDock, type DockAction } from "@/shared/ui/dock";
 import { ModeBar } from "@/shared/ui/modes";
 import { Txt } from "@/shared/ui/Txt";
+import { useScreenSize } from "@/shared/ui/useScreenSize";
 
 import { AVATARS, orbSpot, pictureBox } from "../avatars";
 import { FLOOR, STAGE, stageAt, WALL } from "../stage";
@@ -22,8 +23,7 @@ export function AvatarScreen() {
   const { t } = useTranslation();
   const { mode, colors } = useTheme();
   const insets = useSafeAreaInsets();
-  // Not the window's height: on Android it can leave out the system bars.
-  const { width, height } = useSafeAreaFrame();
+  const { width, height } = useScreenSize();
   const [chosen, setChosen] = useState(AVATARS[0]);
   const box = pictureBox(width, dockTop({ height, insetBottom: insets.bottom }));
 
