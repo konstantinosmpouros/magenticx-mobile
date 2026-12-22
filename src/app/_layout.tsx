@@ -63,7 +63,8 @@ export default function RootLayout() {
     },
   };
   return (
-    <KeyboardProvider>
+    // Said outright: in Expo Go it cannot tell that the app fills the screen, and would keep clear of the system bars.
+    <KeyboardProvider statusBarTranslucent navigationBarTranslucent>
       <ThemeProvider value={navigationTheme}>
         <StatusBar style={mode === "dark" ? "light" : "dark"} />
         <SidePanel panel={signedIn ? <ConversationsPanel /> : null}>

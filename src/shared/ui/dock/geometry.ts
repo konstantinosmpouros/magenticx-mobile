@@ -75,6 +75,14 @@ export function dockTop({ height, insetBottom }: Pick<Screen, "height" | "insetB
   return height - Math.max(insetBottom, MARGIN) - 2 - DOCK_HEIGHT;
 }
 
+/**
+ * How much of the bottom safe area the dock gives back above an open keyboard, which
+ * already covers it. The dock's own margin stays, so it never touches the keys.
+ */
+export function insetUnderKeyboard(insetBottom: number): number {
+  return Math.max(insetBottom - MARGIN, 0);
+}
+
 /** Where everything sits for a shape on this screen. */
 export function frameFor(shape: DockShape, screen: Screen, spot?: PetSpot): DockFrame {
   const { width, height, insetTop, insetBottom } = screen;

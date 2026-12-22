@@ -1,9 +1,9 @@
 /** Avatar: the pet goes into a character. A picture for now, the live one comes from the platform. */
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { StyleSheet, useWindowDimensions, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import Animated, { FadeIn, FadeOut } from "react-native-reanimated";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useSafeAreaFrame, useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Defs, LinearGradient, Rect, Stop } from "react-native-svg";
 
 import { spacing } from "@/shared/theme/tokens";
@@ -22,7 +22,8 @@ export function AvatarScreen() {
   const { t } = useTranslation();
   const { mode, colors } = useTheme();
   const insets = useSafeAreaInsets();
-  const { width, height } = useWindowDimensions();
+  // Not the window's height: on Android it can leave out the system bars.
+  const { width, height } = useSafeAreaFrame();
   const [chosen, setChosen] = useState(AVATARS[0]);
   const box = pictureBox(width, dockTop({ height, insetBottom: insets.bottom }));
 

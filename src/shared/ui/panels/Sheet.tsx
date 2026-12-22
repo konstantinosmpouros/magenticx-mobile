@@ -7,7 +7,7 @@
  */
 import { useEffect, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { Modal, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
+import { Modal, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import {
   GestureDetector,
   GestureHandlerRootView,
@@ -19,7 +19,7 @@ import Animated, {
   useSharedValue,
   withTiming,
 } from "react-native-reanimated";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useSafeAreaFrame, useSafeAreaInsets } from "react-native-safe-area-context";
 import { scheduleOnRN } from "react-native-worklets";
 
 import { colors as palette, radius, spacing, TOUCH } from "@/shared/theme/tokens";
@@ -46,7 +46,8 @@ type SheetProps = {
 export function Sheet({ open, title, tall = false, onClose, children }: SheetProps) {
   const { t } = useTranslation();
   const { mode, colors } = useTheme();
-  const { height } = useWindowDimensions();
+  // Not the window's height: on Android it can leave out the system bars.
+  const { height } = useSafeAreaFrame();
   const insets = useSafeAreaInsets();
   /** Stays until it has slid away. */
   const [shown, setShown] = useState(open);

@@ -6,7 +6,7 @@
  * and lets it out. What it shows comes from the screen in front (`useDock`).
  */
 import { useEffect } from "react";
-import { Pressable, StyleSheet, useWindowDimensions, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
 import { useReanimatedKeyboardAnimation } from "react-native-keyboard-controller";
 import Animated, {
   Easing,
@@ -19,7 +19,7 @@ import Animated, {
   useSharedValue,
   withTiming,
 } from "react-native-reanimated";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useSafeAreaFrame, useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Defs, LinearGradient, Path, Rect, Stop } from "react-native-svg";
 
 import { useTheme } from "@/shared/theme/useTheme";
@@ -35,6 +35,7 @@ import {
   DOCK_CLEARANCE,
   frameFor,
   halfPath,
+  insetUnderKeyboard,
   lowered,
   mixFrames,
   playBody,
@@ -55,7 +56,8 @@ export const HINT_HEIGHT = 72;
 
 /** The dock's frame, easing to each new shape from wherever it is. */
 function useFrame(shape: DockShape, spot?: PetSpot) {
-  const { width, height } = useWindowDimensions();
+  // Not the window's height: on Android it can leave out the system bars.
+  const { width, height } = useSafeAreaFrame();
   const insets = useSafeAreaInsets();
   const screen = { width, height, insetTop: insets.top, insetBottom: insets.bottom };
   const target = frameFor(shape, screen, spot);
@@ -83,19 +85,19 @@ function useFrame(shape: DockShape, spot?: PetSpot) {
 }
 
 /**
- * How much of the screen the keyboard takes from the dock. Above the keyboard the
- * bottom safe area is already covered, so it is given back. A keyboard that writes
- * in the side panel is not the dock's own, so there it stays where it is.
+ * How much of the screen the keyboard takes from the dock. A keyboard that writes in
+ * the side panel is not the dock's own, so there it stays where it is.
  */
 function useKeyboardRoom(insetBottom: number) {
   const keyboard = useReanimatedKeyboardAnimation();
   const aside = usePanels((panels) => panels.menu);
   const own = useSharedValue(1);
+  const covered = insetUnderKeyboard(insetBottom);
   useEffect(() => {
     own.set(withTiming(aside ? 0 : 1, { duration: 300 }));
   }, [aside, own]);
   return useDerivedValue(
-    () => own.get() * (-keyboard.height.get() - insetBottom * keyboard.progress.get()),
+    () => own.get() * (-keyboard.height.get() - covered * keyboard.progress.get()),
   );
 }
 

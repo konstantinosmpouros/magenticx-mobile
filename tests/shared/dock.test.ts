@@ -1,7 +1,10 @@
 import {
   actionRects,
+  DOCK_HEIGHT,
+  dockTop,
   frameFor,
   halfPath,
+  insetUnderKeyboard,
   mixFrames,
   type DockShape,
 } from "@/shared/ui/dock/geometry";
@@ -65,4 +68,14 @@ it("sends the pet to the spot the screen gives, and hides it there", () => {
     petSize: 80,
     hidden: 1,
   });
+});
+
+it("leaves the same gap above an open keyboard on every phone", () => {
+  const keyboard = 300;
+  const gaps = [0, 24, 34].map((insetBottom) => {
+    const height = 852;
+    const bottom = dockTop({ height, insetBottom }) + DOCK_HEIGHT;
+    return height - keyboard - (bottom - keyboard + insetUnderKeyboard(insetBottom));
+  });
+  expect(gaps).toEqual([14, 14, 14]);
 });
