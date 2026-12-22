@@ -7,6 +7,7 @@ import Animated, {
   Easing,
   FadeIn,
   FadeOut,
+  ReduceMotion,
   useAnimatedStyle,
   useSharedValue,
   withTiming,
@@ -21,7 +22,11 @@ import { Txt } from "@/shared/ui/Txt";
 import type { DockAction } from "./dockStore";
 import { DOCK_HEIGHT } from "./geometry";
 
-const HOLD_MS = 800;
+/**
+ * The fill is the timer of the hold, not decoration, so it runs with reduced
+ * motion too: skipped, it would end at once and a touch would approve.
+ */
+const HOLD = { duration: 800, easing: Easing.linear, reduceMotion: ReduceMotion.Never };
 
 type Rect = { left: number; width: number; top: number };
 
@@ -38,7 +43,7 @@ export function DockActionButton({ action, rect }: { action: DockAction; rect: R
   const press = () => {
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     held.set(
-      withTiming(1, { duration: HOLD_MS, easing: Easing.linear }, (done) => {
+      withTiming(1, HOLD, (done) => {
         if (done) scheduleOnRN(finish);
       }),
     );
@@ -64,8 +69,10 @@ export function DockActionButton({ action, rect }: { action: DockAction; rect: R
         accessibilityLabel={action.spoken ?? action.label}
         accessibilityHint={action.hold ? t("dock.hold") : undefined}
         // A screen reader's double tap is already deliberate, so it does not have to hold.
+        // Android calls it an action, iPhone a tap.
         accessibilityActions={action.hold ? [{ name: "activate" }] : undefined}
         onAccessibilityAction={action.hold ? finish : undefined}
+        onAccessibilityTap={action.hold ? finish : undefined}
         onPress={action.hold ? undefined : action.onPress}
         onPressIn={action.hold ? press : undefined}
         onPressOut={action.hold ? release : undefined}

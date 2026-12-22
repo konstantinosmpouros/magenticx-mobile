@@ -36,8 +36,9 @@ it("shows the whole request and approves only by holding", async () => {
   expect(dock()?.actions?.right).toMatchObject({ label: "Approve", hold: true });
   await act(async () => dock()?.actions?.right.onPress());
   expect(screen.getByRole("header", { name: "Sent to Maria." })).toBeTruthy();
-  await act(async () => jest.advanceTimersByTime(2500));
+  // Already settled: leaving before the result fades must not bring the request back.
   expect(useWorkspace.getState().waiting.map((item) => item.id)).toEqual(["scope"]);
+  await act(async () => jest.advanceTimersByTime(2500));
   expect(mockRouter.back).toHaveBeenCalled();
 });
 

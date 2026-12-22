@@ -116,27 +116,34 @@ function DockView({ config }: { config: DockConfig }) {
   return (
     <Animated.View pointerEvents="box-none" style={[StyleSheet.absoluteFill, lifted]}>
       <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, faded]}>
-        {/* The page fades out before it reaches the dock. Taller than the screen, for the keyboard. */}
-        <Svg width={width} height={height * 2} pointerEvents="none">
+        {/* The page fades out before it reaches the dock. */}
+        <Svg width={width} height={FADE_HEIGHT} style={[styles.band, { top: floor }]}>
           <Defs>
             <LinearGradient id="floor" x1="0" y1="0" x2="0" y2="1">
               <Stop offset="0" stopColor={colors.background} stopOpacity={0} />
               <Stop offset="1" stopColor={colors.background} stopOpacity={1} />
             </LinearGradient>
           </Defs>
-          <Rect x={0} y={floor} width={width} height={FADE_HEIGHT} fill="url(#floor)" />
-          <Rect
-            x={0}
-            y={floor + FADE_HEIGHT - 0.5}
-            width={width}
-            height={height}
-            fill={colors.background}
-          />
+          <Rect width={width} height={FADE_HEIGHT} fill="url(#floor)" />
         </Svg>
+        {/* As tall as the screen, so the ground still reaches down when the keyboard lifts the dock. */}
+        <View
+          style={[
+            styles.band,
+            { top: floor + FADE_HEIGHT - 0.5, width, height, backgroundColor: colors.background },
+          ]}
+        />
       </Animated.View>
 
       <Animated.View pointerEvents="box-none" style={[StyleSheet.absoluteFill, sunk]}>
-        <Svg width={width} height={height} pointerEvents="none">
+        {/* Only the strip the magnet lives in: Android redraws all of it on every frame it moves. */}
+        <Svg
+          width={width}
+          height={DOCK_CLEARANCE}
+          viewBox={`0 ${target.bottom - DOCK_CLEARANCE + 2} ${width} ${DOCK_CLEARANCE}`}
+          pointerEvents="none"
+          style={[styles.band, { top: target.bottom - DOCK_CLEARANCE + 2 }]}
+        >
           {/* A hair of stroke closes the seam where the two halves meet. */}
           <AnimatedPath
             animatedProps={left}
@@ -153,7 +160,11 @@ function DockView({ config }: { config: DockConfig }) {
         </Svg>
       </Animated.View>
 
-      <Animated.View pointerEvents="box-none" style={[styles.pet, pet]}>
+      {/* A pet that does nothing lets the touch through, such as the swipe that goes back. */}
+      <Animated.View
+        pointerEvents={config.pet.onPress ? "box-none" : "none"}
+        style={[styles.pet, pet]}
+      >
         <Pressable
           accessibilityRole={config.pet.onPress ? "button" : "image"}
           accessibilityLabel={config.pet.label}
@@ -193,5 +204,6 @@ function DockView({ config }: { config: DockConfig }) {
 
 const styles = StyleSheet.create({
   pet: { position: "absolute", left: 0, top: 0, width: PET_SIZE, height: PET_SIZE },
+  band: { position: "absolute", left: 0 },
   hint: { position: "absolute", left: 0, right: 0, alignItems: "center" },
 });

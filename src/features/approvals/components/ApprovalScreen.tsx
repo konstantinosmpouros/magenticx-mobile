@@ -27,22 +27,32 @@ type Decision = "approved" | "denied";
 export function ApprovalScreen({ requestId }: { requestId: string }) {
   const { t } = useTranslation();
   const router = useRouter();
-  const [decision, setDecision] = useState<Decision | null>(null);
+  /** Kept with its request, which leaves the waiting list the moment it is decided. */
+  const [decided, setDecided] = useState<{ decision: Decision; request: ApprovalRequest } | null>(
+    null,
+  );
+  const decision = decided?.decision;
   const settle = useWorkspace((work) => work.settle);
   const found = useWorkspace((work) =>
     work.waiting.find((item) => item.kind === "approval" && item.id === requestId),
   );
-  const request = found?.kind === "approval" ? found : null;
+  const request = decided?.request ?? (found?.kind === "approval" ? found : null);
+
+  // Settled at once, not when the result leaves the screen: going back early must not ask again.
+  const decide = (next: Decision) => {
+    if (!request || decided) return;
+    setDecided({ decision: next, request });
+    settle(requestId);
+  };
 
   useEffect(() => {
     if (!decision) return;
     const timer = setTimeout(() => {
-      settle(requestId);
       if (router.canGoBack()) router.back();
       else router.replace("/");
     }, RESULT_MS);
     return () => clearTimeout(timer);
-  }, [decision, requestId, router, settle]);
+  }, [decision, router]);
 
   const mood: CompanionState = decision === "approved" ? "happy" : "idle";
   useDock({
@@ -53,13 +63,13 @@ export function ApprovalScreen({ requestId }: { requestId: string }) {
             left: {
               label: t("approval.deny"),
               icon: "close",
-              onPress: () => setDecision("denied"),
+              onPress: () => decide("denied"),
             },
             right: {
               label: t("approval.approve"),
               icon: "check",
               hold: true,
-              onPress: () => setDecision("approved"),
+              onPress: () => decide("approved"),
             },
           }
         : undefined,

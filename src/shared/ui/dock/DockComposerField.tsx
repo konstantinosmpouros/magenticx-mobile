@@ -33,7 +33,10 @@ export function DockComposerField({ composer, rect }: { composer: DockComposer; 
         accessibilityLabel={composer.placeholder}
         placeholder={composer.placeholder}
         placeholderTextColor={colors.line}
-        selectionColor={colors.onInk}
+        // On Android this fills the selection, so the text's own colour would hide the text.
+        selectionColor={colors.muted}
+        cursorColor={colors.onInk}
+        selectionHandleColor={colors.onInk}
         value={draft}
         onChangeText={setDraft}
         onSubmitEditing={send}
