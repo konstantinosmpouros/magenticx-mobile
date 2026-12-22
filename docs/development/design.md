@@ -12,37 +12,53 @@ The app has its own look. It shares the platform's name, logo and pet, not its s
 | Logo | The magnet with the ball, flat, black and white |
 | Icon | White magnet on black. On iPhone in dark mode, black on white |
 | Colour | Pure black and white with a few greys. Colour belongs to the pet, so there is no accent colour |
-| Themes | Light and dark, one design inverted, following the phone |
+| Themes | Light and dark, one design inverted. Follows the phone until the person chooses in the settings |
 | Typeface | Geologica, drawn for Greek too |
 | Sizes | **Four for the whole app**: 28 the one title of a screen, 20 what matters in it, 16 to read, 14 for details. Emphasis comes from place, not from ever larger or bolder letters |
-| Corners | **Every box is round**, 30 for cards, 24 for what sits in or beside them, 8 for small marks |
+| Corners | **Every box is round**, 34 for panels, 30 for cards, 24 for what sits in or beside them, 8 for small marks |
 | Pet | One pet for the whole app, never remounted: it travels between screens. The platform's midnight orb, with its liquid |
 
 ## The dock
 
 | Shape | Where | What it does |
 | --- | --- | --- |
-| `bar` | Home, approval | Two actions, the pet in the middle opens voice |
-| `composer` | Chat, new chat | The pet slides right and the bar is the text field |
+| `field` | Home | One text field from edge to edge, the pet free above it. With the keyboard up the pet moves up and gets smaller |
+| `composer` | Chat | The pet slides right and the bar is the text field |
+| `bar` | Approval | Two actions, the pet in the middle opens voice |
 | `play` | Sign-in | The magnet is open, its two pills are the two ways in, and the pet plays (`play.ts`). Its home is the middle of the screen, where it floats, circles and turns over. Now and then it drops onto the pills, hops, rolls, hides and springs back up. A tap makes it turn over. **It never sleeps here**: a sleeping pet does not welcome |
 | `open` | Voice | The magnet opens into two pills, mute and end, and the pet is free and large. **Nothing sits over the pet** |
+| `inside` | Avatar | Two pills, one per character, and the pet flies into the character's own orb |
 | `away` | Waiting for the browser, after an approval | Only the pet |
 
-A screen says what the dock shows with `useDock(...)`. The dock is drawn once, above the navigation (`src/shared/ui/dock`). Its shape is one set of numbers, so a change of screen is a change of numbers and the shape flows.
+A screen says what the dock shows with `useDock(...)`. The dock is drawn once, above the navigation (`src/shared/ui/dock`). Its shape is one set of numbers, so a change of screen is a change of numbers and the shape flows. **The send button is always there**: with nothing written yet, it opens the field.
 
 ## The screens
 
 | Screen | Leads with |
 | --- | --- |
 | Sign-in | The pet at play on the two ways in. The magnet closes around it on the way home. The providers' marks keep their own colours, as their brand rules ask |
-| Home | What waits for you, in full. Then what is running, then the last conversations |
+| Home | A new conversation, in the pattern people know from chat apps: the field is ready. The title is the agent's name and changes it |
 | Chat | Your message in a bubble, the answer as a page. What the agent did is one quiet line that opens |
 | Approval | Exactly what will be sent. **Yes takes a press and hold**, so a slip cannot approve. The hold runs its full time with reduced motion too. A screen reader's double tap counts as deliberate |
-| Voice | The words above, the pet below |
+| Voice | The agent's name in the same place as home, what it is doing, the words, and the pet below |
+| Avatar | The character. A picture until the platform has the live one |
+
+**The switch on top** goes between text, voice and avatar in place (`src/shared/ui/modes`). They are three routes that draw the same top on the same spot.
+
+## The panels
+
+| Panel | From | Holds |
+| --- | --- | --- |
+| Conversations | Left, the app slides aside | Search, a new conversation, past ones by day, settings. Three dots: still working. One dot: a message not seen yet |
+| Agents, notifications, settings | Below, where the thumb is | One component (`shared/ui/panels/Sheet`), closed by a pull, the cross, a tap outside or Android's back |
+
+- **Notifications hold only what waits for the person**: approvals and questions, as cards. Running work shows in the list and inside its own conversation.
+- **Settings hold what makes sense on a phone.** Providers, usage and data export stay on the platform, and the panel says so.
 
 ## Open
 
-- Settings, the full conversation list, attachments
+- Attachments
+- The live avatar, after the platform's
 - Tablets and landscape
 
 The interactive prototype these screens come from is outside the repository, in the design previews on port 5796 (`#mobile`).

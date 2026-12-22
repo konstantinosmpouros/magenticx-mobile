@@ -7,8 +7,8 @@ flowchart TB
     subgraph App["magenticX mobile"]
       direction TB
       app["app<br/>routes, navigation"]
-      features["features<br/>home · chat · approvals · voice<br/>auth · conversations · notifications · settings"]
-      shared["shared<br/>config · theme · ui · i18n · workspace"]
+      features["features<br/>home · chat · approvals · voice · avatar<br/>auth · conversations · notifications · settings"]
+      shared["shared<br/>config · theme · ui · i18n · preferences · workspace"]
       core["core<br/>platform (copies) + adapters"]
       app --> features --> shared --> core
     end
@@ -21,7 +21,7 @@ flowchart TB
 | --- | --- | --- |
 | `app` | One thin file per route | Logic, API calls |
 | `features` | One folder per thing a person does | Another feature's insides |
-| `shared` | Design system with the dock and the pet, language, settings, the person's work (`workspace`), later the network layer | Knowledge of a feature |
+| `shared` | Design system with the dock and the pet, language, the person's choices (`preferences`), the person's work (`workspace`), later the network layer | Knowledge of a feature |
 | `core` | The platform's rules and contracts | React, screens, words |
 
 `eslint.config.js` enforces the direction, so the shape does not depend on anyone remembering it.
@@ -44,7 +44,7 @@ This scope is a proposal, not yet confirmed.
 | Tokens | Keychain / Keystore, through `expo-secure-store` |
 | What the server owns (conversations, messages) | Fetched, cached in memory |
 | A running answer | Rebuilt by the core's reducer from the live stream, resumed from the last event after a drop |
-| Interface choices | On the device |
+| Interface choices (theme, language) | On the device, `shared/preferences` over AsyncStorage. Nothing private goes there |
 
 Packages for these are added with the feature that first needs them.
 
