@@ -4,6 +4,6 @@ import { useLocalSearchParams } from "expo-router";
 import { ApprovalScreen } from "@/features/approvals/components/ApprovalScreen";
 
 export default function ApprovalRoute() {
-  const { id } = useLocalSearchParams<{ id: string }>();
-  return <ApprovalScreen key={id} requestId={id} />;
+  const { id, from } = useLocalSearchParams<{ id: string; from?: string }>();
+  return <ApprovalScreen key={id} requestId={id} fromNotifications={from === "notifications"} />;
 }

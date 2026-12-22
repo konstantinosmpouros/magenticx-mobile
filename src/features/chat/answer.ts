@@ -13,18 +13,13 @@ export const isDrawn = (block: TimelineBlock): boolean => {
 };
 
 export type AnswerNote =
-  | "chat.thinking"
-  | "chat.needsApproval"
-  | "chat.needsAnswer"
-  | "chat.answerFailed"
-  | "chat.answerStopped"
-  | "chat.moreOnComputer";
+  "chat.thinking" | "chat.answerFailed" | "chat.answerStopped" | "chat.moreOnComputer";
 
 /** The one line under an answer that the reader has to know, or none. */
 export function noteOf({ timeline, running }: AgentMessage): AnswerNote | null {
   if (running) {
-    const [waiting] = pendingTimelineInterrupts(timeline);
-    if (waiting) return waiting.questions ? "chat.needsAnswer" : "chat.needsApproval";
+    // Then a card of its own says what it waits for.
+    if (pendingTimelineInterrupts(timeline).length > 0) return null;
     return timeline.blocks.some(isDrawn) ? null : "chat.thinking";
   }
   if (timeline.terminalStatus === "failed") return "chat.answerFailed";

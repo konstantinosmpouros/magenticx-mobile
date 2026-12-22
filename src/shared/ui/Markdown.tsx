@@ -6,7 +6,7 @@
  */
 import { marked, type Token, type Tokens } from "marked";
 import { type ReactNode } from "react";
-import { Linking, Platform, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Linking, ScrollView, StyleSheet, Text, View } from "react-native";
 
 import { fonts, radius, spacing, typography } from "@/shared/theme/tokens";
 import { useTheme } from "@/shared/theme/useTheme";
@@ -168,7 +168,7 @@ const styles = StyleSheet.create({
   rule: { height: StyleSheet.hairlineWidth, marginVertical: spacing.sm },
   code: { borderRadius: radius.inner },
   codeText: {
-    fontFamily: Platform.select({ ios: "ui-monospace", default: "monospace" }),
+    fontFamily: fonts.mono,
     fontSize: typography.small.fontSize,
     lineHeight: 20,
     padding: spacing.md,

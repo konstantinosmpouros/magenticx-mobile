@@ -27,6 +27,8 @@ export type DockComposer = {
   onSend: (text: string, files: PickedFile[]) => void;
   /** An answer is being written: the button stops it, and what is written waits for its end. */
   onStop?: () => void;
+  /** Only words can go now, so there is nothing to add. */
+  wordsOnly?: boolean;
 };
 
 export type DockConfig = {

@@ -1,5 +1,5 @@
 /** The dock as a composer: where you write to the agent. Speaking is the pet, beside it. */
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { Pressable, StyleSheet, TextInput, type TextInputInstance } from "react-native";
 import Animated, { FadeIn, FadeOut } from "react-native-reanimated";
@@ -21,7 +21,8 @@ export function DockComposerField({ composer, rect }: { composer: DockComposer; 
   const { t } = useTranslation();
   const { mode, colors } = useTheme();
   const field = useRef<TextInputInstance>(null);
-  const [draft, setDraft] = useState("");
+  /** The field keeps its own text: written back into it at every letter, fast typing loses some. */
+  const draft = useRef("");
   const files = useDraftFiles((chosen) => chosen.files);
   const clearFiles = useDraftFiles((chosen) => chosen.clear);
   const openSheet = usePanels((panels) => panels.openSheet);
@@ -31,9 +32,10 @@ export function DockComposerField({ composer, rect }: { composer: DockComposer; 
   const { onStop } = composer;
   const send = () => {
     if (onStop) return;
-    const text = draft.trim();
+    const text = draft.current.trim();
     if (!text && files.length === 0) return field.current?.focus();
-    setDraft("");
+    draft.current = "";
+    field.current?.clear();
     clearFiles();
     composer.onSend(text, files);
   };
@@ -43,15 +45,17 @@ export function DockComposerField({ composer, rect }: { composer: DockComposer; 
       exiting={FadeOut.duration(80)}
       style={[styles.row, rect]}
     >
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={t("attach.open")}
-        onPress={() => openSheet("attach")}
-        hitSlop={6}
-        style={({ pressed }) => [styles.plus, { opacity: pressed ? 0.6 : 1 }]}
-      >
-        <Icon name="plus" color={colors.onInk} />
-      </Pressable>
+      {composer.wordsOnly ? null : (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={t("attach.open")}
+          onPress={() => openSheet("attach")}
+          hitSlop={6}
+          style={({ pressed }) => [styles.plus, { opacity: pressed ? 0.6 : 1 }]}
+        >
+          <Icon name="plus" color={colors.onInk} />
+        </Pressable>
+      )}
       <TextInput
         ref={field}
         accessibilityLabel={composer.placeholder}
@@ -61,14 +65,20 @@ export function DockComposerField({ composer, rect }: { composer: DockComposer; 
         selectionColor={colors.muted}
         cursorColor={colors.onInk}
         selectionHandleColor={colors.onInk}
-        value={draft}
-        onChangeText={setDraft}
+        onChangeText={(text) => {
+          draft.current = text;
+        }}
         onSubmitEditing={send}
         keyboardAppearance={mode}
         returnKeyType="send"
         submitBehavior="submit"
         maxFontSizeMultiplier={1.3}
-        style={[typography.body, styles.input, { color: colors.onInk }]}
+        style={[
+          typography.body,
+          styles.input,
+          composer.wordsOnly && styles.alone,
+          { color: colors.onInk },
+        ]}
       />
       <Pressable
         accessibilityRole="button"
@@ -96,6 +106,7 @@ const styles = StyleSheet.create({
     lineHeight: undefined,
     outlineWidth: 0,
   },
+  alone: { paddingLeft: 24 },
   plus: {
     width: SEND,
     height: SEND,

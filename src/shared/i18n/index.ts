@@ -8,11 +8,15 @@ import { getLocales } from "expo-localization";
 import i18n, { changeLanguage } from "i18next";
 import { initReactI18next } from "react-i18next";
 
+import coreEl from "./locales/core.el.json";
+import coreEn from "./locales/core.en.json";
 import el from "./locales/el.json";
 import en from "./locales/en.json";
 
 export const FALLBACK_LANGUAGE = "en";
 export const catalogues = { en, el };
+/** What the platform's logic says by itself, such as the name of a request: in the app's own tone. */
+export const coreCatalogues = { en: coreEn, el: coreEl };
 
 /** The first of the phone's languages the app speaks. */
 export function pickLanguage(preferred: readonly (string | null)[]): string {
@@ -38,7 +42,10 @@ export function startI18n(): void {
   void i18n.use(initReactI18next).init({
     lng: languageFor(null),
     fallbackLng: FALLBACK_LANGUAGE,
-    resources: { en: { translation: en }, el: { translation: el } },
+    resources: {
+      en: { translation: en, chat: coreEn },
+      el: { translation: el, chat: coreEl },
+    },
     initAsync: false,
     returnNull: false,
     interpolation: { escapeValue: false },

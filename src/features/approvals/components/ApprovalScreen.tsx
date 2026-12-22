@@ -2,7 +2,8 @@
  * One request, in full, before a yes or a no.
  *
  * A yes sends something out into the world, so it takes a press and hold: a
- * thumb that slips cannot approve.
+ * thumb that slips cannot approve. An agent may ask for several things at once:
+ * each gets its own yes or no, and they leave together after the last one.
  */
 import { useRouter } from "expo-router";
 import { useEffect, useState } from "react";
@@ -10,80 +11,107 @@ import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 import Animated, { FadeIn } from "react-native-reanimated";
 
-import type { CompanionState } from "@/core";
-import { fonts, radius, spacing } from "@/shared/theme/tokens";
-import { useTheme } from "@/shared/theme/useTheme";
+import { hasApprovalDetail } from "@/core";
 import { BackBar } from "@/shared/ui/BackBar";
 import { HINT_HEIGHT, useDock } from "@/shared/ui/dock";
-import { Icon } from "@/shared/ui/Icon";
 import { usePanels } from "@/shared/ui/panels";
 import { Screen } from "@/shared/ui/Screen";
 import { Txt } from "@/shared/ui/Txt";
+import { useProblem, useRequest, useWhere } from "@/shared/ui/waiting";
 import { useWorkspace, type ApprovalRequest } from "@/shared/workspace";
+
+import { RequestDetail } from "./RequestDetail";
 
 const RESULT_MS = 2400;
 
-type Decision = "approved" | "denied";
+type Decision = "approve" | "reject";
+/** What the screen says at the end, for one decision or for several. */
+type Outcome = "approved" | "denied" | "mixed";
+const outcomeOf = (decisions: Decision[]): Outcome =>
+  !decisions.includes("reject") ? "approved" : decisions.includes("approve") ? "mixed" : "denied";
 
-export function ApprovalScreen({ requestId }: { requestId: string }) {
+type ApprovalScreenProps = {
+  requestId: string;
+  /** Opened from the panel of what waits, so back is there. */
+  fromNotifications?: boolean;
+};
+
+export function ApprovalScreen({ requestId, fromNotifications = false }: ApprovalScreenProps) {
   const { t } = useTranslation();
   const router = useRouter();
-  /** Kept with its request, which leaves the waiting list the moment it is decided. */
-  const [decided, setDecided] = useState<{ decision: Decision; request: ApprovalRequest } | null>(
-    null,
-  );
-  const decision = decided?.decision;
-  const settle = useWorkspace((work) => work.settle);
-  const found = useWorkspace((work) =>
-    work.waiting.find((item) => item.kind === "approval" && item.id === requestId),
-  );
-  const request = decided?.request ?? (found?.kind === "approval" ? found : null);
+  const decide = useWorkspace((work) => work.decide);
+  const found = useWorkspace((work) => work.waiting.find((item) => item.id === requestId));
+  /** Kept here once decided, because then it leaves the list of what waits. */
+  const [held, setHeld] = useState<ApprovalRequest | null>(null);
+  const [made, setMade] = useState<Decision[]>([]);
+  const [done, setDone] = useState<Outcome | null>(null);
+  const request = found?.kind === "approval" ? found : held;
+  const { agent } = useWhere(request?.conversationId);
+  const problem = useProblem(request);
+  const summaries = useRequest(request?.content);
+  const summary = summaries[Math.min(made.length, summaries.length - 1)];
+  const sending = Boolean(held) && !problem;
 
-  // Settled at once, not when the result leaves the screen: going back early must not ask again.
-  const decide = (next: Decision) => {
-    if (!request || decided) return;
-    setDecided({ decision: next, request });
-    settle(requestId);
+  const say = async (decision: Decision) => {
+    if (!request || sending) return;
+    const decisions = [...made, decision];
+    if (decisions.length < summaries.length) return setMade(decisions);
+    setHeld(request);
+    if (await decide(request.id, decisions)) setDone(outcomeOf(decisions));
+    // It did not arrive: the last question is asked again, with the reason.
+    else setHeld(null);
   };
 
   useEffect(() => {
-    if (!decision) return;
+    if (!done) return;
     const timer = setTimeout(() => {
       if (router.canGoBack()) router.back();
       else router.replace("/");
       // On to the next one, when there is a next one.
-      if (useWorkspace.getState().waiting.length > 0)
+      if (fromNotifications && useWorkspace.getState().waiting.length > 0)
         usePanels.getState().openSheet("notifications");
     }, RESULT_MS);
     return () => clearTimeout(timer);
-  }, [decision, router]);
+  }, [done, fromNotifications, router]);
 
-  const mood: CompanionState = decision === "approved" ? "happy" : "idle";
+  const asking = Boolean(request) && !done && !sending;
   useDock({
-    shape: decision ? "away" : "bar",
-    actions:
-      request && !decision
-        ? {
-            left: {
-              label: t("approval.deny"),
-              icon: "close",
-              onPress: () => decide("denied"),
-            },
-            right: {
-              label: t("approval.approve"),
-              icon: "check",
-              hold: true,
-              onPress: () => decide("approved"),
-            },
-          }
-        : undefined,
-    pet: decision
-      ? { state: mood, label: request?.agent ?? "" }
-      : { state: mood, label: t("voice.talk"), onPress: () => router.push("/voice") },
-    hint: request && !decision ? t("approval.hint") : undefined,
+    shape: done ? "away" : "bar",
+    actions: asking
+      ? {
+          left: {
+            label: t("approval.deny"),
+            icon: "close",
+            onPress: () => void say("reject"),
+          },
+          right: {
+            label: t("approval.approve"),
+            icon: "check",
+            hold: true,
+            onPress: () => void say("approve"),
+          },
+        }
+      : undefined,
+    pet: done
+      ? { state: done === "denied" ? "idle" : "happy", label: agent }
+      : {
+          state: sending ? "thinking" : "idle",
+          label: t("voice.talk"),
+          onPress: () => router.push("/voice"),
+        },
+    hint: asking ? t("approval.hint") : undefined,
   });
 
   const title = { variant: "title", accessibilityRole: "header" } as const;
+  if (done) {
+    return (
+      <Screen header={<View style={styles.bar} />}>
+        <Animated.View entering={FadeIn} accessibilityLiveRegion="polite">
+          <Txt {...title}>{t(`approval.${done}`, { agent })}</Txt>
+        </Animated.View>
+      </Screen>
+    );
+  }
   if (!request) {
     return (
       <Screen header={<BackBar />}>
@@ -91,77 +119,36 @@ export function ApprovalScreen({ requestId }: { requestId: string }) {
       </Screen>
     );
   }
-  if (decision) {
-    return (
-      <Screen header={<View style={styles.bar} />}>
-        <Animated.View entering={FadeIn} accessibilityLiveRegion="polite">
-          <Txt {...title}>
-            {decision === "approved"
-              ? request.confirmation
-              : t("approval.denied", { agent: request.agent })}
-          </Txt>
-        </Animated.View>
-      </Screen>
-    );
-  }
   return (
     <Screen
       header={
         <BackBar
-          title={request.agent}
-          onLeft={() => usePanels.getState().openSheet("notifications")}
+          title={agent}
+          onLeft={
+            fromNotifications ? () => usePanels.getState().openSheet("notifications") : undefined
+          }
         />
       }
       above={HINT_HEIGHT}
     >
-      <Txt {...title}>{request.ask}</Txt>
-      <RequestSheet request={request} />
-    </Screen>
-  );
-}
-
-/** Exactly what will be sent. */
-function RequestSheet({ request }: { request: ApprovalRequest }) {
-  const { colors } = useTheme();
-  return (
-    <View style={[styles.sheet, { backgroundColor: colors.soft }]}>
-      {request.fields.map((field) => (
-        <View key={field.label} style={styles.field}>
-          <Txt variant="small" color="muted" style={styles.fieldLabel}>
-            {field.label}
-          </Txt>
-          <Txt variant="small" selectable style={styles.fieldValue}>
-            {field.value}
-          </Txt>
-        </View>
-      ))}
-      <Txt selectable style={styles.body}>
-        {request.body}
-      </Txt>
-      {request.file ? (
-        <View style={styles.file}>
-          <Icon name="file" size={20} color={colors.ink} />
-          <Txt variant="small" style={styles.fileName}>
-            {request.file}
-          </Txt>
-        </View>
+      {summaries.length > 1 ? (
+        <Txt variant="small" color="muted" style={styles.step}>
+          {t("question.step", { number: made.length + 1, total: summaries.length })}
+        </Txt>
       ) : null}
-    </View>
+      <Txt {...title}>{summary.title}</Txt>
+      {problem ? (
+        <Txt color="muted" accessibilityLiveRegion="polite" style={styles.problem}>
+          {problem}
+        </Txt>
+      ) : null}
+      {hasApprovalDetail(summary) ? <RequestDetail summary={summary} /> : null}
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
   bar: { height: 52 },
-  sheet: {
-    marginTop: 20,
-    paddingHorizontal: 22,
-    paddingVertical: 20,
-    borderRadius: radius.card,
-  },
-  field: { flexDirection: "row", gap: 14, paddingBottom: 4 },
-  fieldLabel: { minWidth: 56 },
-  fieldValue: { flex: 1, fontFamily: fonts.medium },
-  body: { marginTop: spacing.md },
-  fileName: { fontFamily: fonts.medium },
-  file: { flexDirection: "row", alignItems: "center", gap: 8, marginTop: 20 },
+  step: { marginBottom: 6 },
+  problem: { marginTop: 10 },
 });

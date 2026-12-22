@@ -13,7 +13,8 @@ App
 - Android, in a development build: close the browser's tab after a sign-in, and come back to the app when the person closes it (in Expo Go both can land elsewhere)
 - Draw the sign-in screen for one provider, and for more than two
 - Link the terms and the privacy policy from the sign-in screen
-- Connect the approvals and the agents' questions: a waiting run fills src/shared/workspace `waiting`, the answer resumes it
+- Bring the approvals of background tasks, which wait outside the answer's own events
+- Let a person change how much an agent may do without asking, per conversation
 - Connect the voice
 - Let a message be written while an answer runs, and be sent after it (the platform's queue)
 - Edit a message, retry an answer, and move between the branches

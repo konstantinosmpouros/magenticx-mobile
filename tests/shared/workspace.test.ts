@@ -34,6 +34,17 @@ const STARTED = {
   ...{ run: run("running"), message: WRITING },
 };
 const END = { type: "terminal", run: run("completed"), message: WRITTEN, summary: summary("c1") };
+const LIST = "/inference/runs/u1";
+const RESUME = "/inference/runs/u1/ai/resume";
+const pause = (id: string, value: unknown) => ({
+  type: "CUSTOM",
+  name: "HITL_INTERRUPT",
+  value: { thread_id: "thread", interrupt: { id, value } },
+});
+const WRITE = { action_requests: [{ name: "write_file", args: { file_path: "a.md" } }] };
+const events = (...said: unknown[]) => ({
+  ...{ type: "events", run: run("running"), events: said },
+});
 const EVENTS = "/inference/runs/u1/ai/events";
 
 const work = () => useWorkspace.getState();
@@ -56,6 +67,7 @@ beforeEach(async () => {
     "/conversations/u1/pinned": () => ({ items: [summary("p1", { isPinned: true })] }),
     "/conversations/u1": () => ({ items: [summary("c1"), summary("c2")] }),
     "/conversations/u1/c1": () => ({ ...summary("c1"), messages: [ME, WRITTEN] }),
+    [LIST]: () => [],
     "/inference/runs/u1/start": () => STARTED,
     "/inference/runs/u1/ai/cancel": () => run("cancelling"),
     [EVENTS]: () => {
@@ -206,6 +218,79 @@ it("keeps a message that did not leave, says why, and sends it again", async () 
   work().resend(begun, message.id);
   await wait();
   expect(work().conversations.c1.messages.map(({ id }) => id)).toEqual(["me", "ai"]);
+});
+
+it("finds what waits in an answer that began on another device, and says yes to it", async () => {
+  platform.answers[LIST] = () => [run("running")];
+  platform.answers[RESUME] = () => run("running");
+  await work().load();
+  await wait();
+  expect(platform.calls.find(({ path }) => path === LIST)?.query).toBe("?status=active");
+  live[0].say("event", events(pause("i1", WRITE), pause("i2", WRITE)), "1-0");
+  await wait();
+  expect(work().waiting.map(({ id }) => id)).toEqual(["ai.i1", "ai.i2"]);
+  expect(work().waiting[0]).toMatchObject({ kind: "approval", conversationId: "c1" });
+
+  expect(await work().decide("ai.i1", ["approve"])).toBe(true);
+  expect(platform.calls.at(-1)?.body).toMatchObject({
+    ...{ interruptId: "i1", threadId: "thread", decision: "approve" },
+    decisions: [{ decision: "approve" }],
+  });
+  expect(work().waiting.map(({ id }) => id)).toEqual(["ai.i2"]);
+  live[0].say("terminal", END);
+  await wait();
+  expect(work().waiting).toEqual([]);
+});
+
+it("shows a request again when the answer never goes on, and never decides twice", async () => {
+  platform.answers[LIST] = () => [run("running")];
+  platform.answers[RESUME] = () => run("running");
+  await work().load();
+  await wait();
+  live[0].say("event", events(pause("i1", WRITE)), "1-0");
+  await wait();
+  const twice = [work().decide("ai.i1", ["approve"]), work().decide("ai.i1", ["reject"])];
+  expect(await Promise.all(twice)).toEqual([true, false]);
+  expect(work().waiting).toEqual([]);
+  await wait(21_000);
+  expect(work().waiting).toMatchObject([{ id: "ai.i1" }]);
+  expect(work().waiting[0].sending).toBeUndefined();
+});
+
+it("keeps a question with its answers when they do not arrive", async () => {
+  platform.answers[LIST] = () => [run("running")];
+  await work().load();
+  await wait();
+  const questions = [
+    { id: "q1", question: "Where?" },
+    { id: "q2", question: "When?" },
+  ];
+  live[0].say("event", events(pause("i1", { type: "ask_user", questions })), "1-0");
+  await wait();
+  await work().answer("ai.i1", { selected: [], text: "Athens" });
+  platform.offline = true;
+  expect(await work().answer("ai.i1", { selected: [], text: "Today" })).toBe(false);
+  expect(work().waiting).toMatchObject([
+    { problem: "offline", sending: false, given: [{ id: "q1", text: "Athens" }] },
+  ]);
+  platform.offline = false;
+  platform.answers[RESUME] = () => run("running");
+  expect(await work().answer("ai.i1", { selected: [], text: "Today" })).toBe(true);
+  expect(platform.calls.at(-1)?.body).toMatchObject({
+    decision: "approve",
+    value: { answers: [{ text: "Athens" }, { text: "Today" }] },
+  });
+});
+
+it("listens to a few answers only, and leaves lines free for the person", async () => {
+  const ids = ["r1", "r2", "r3", "r4", "r5"];
+  platform.answers[LIST] = () => ids.map((id) => ({ ...run("running"), id }));
+  for (const id of ids)
+    platform.answers[`/inference/runs/u1/${id}/events`] = platform.answers[EVENTS];
+  await work().load();
+  await work().look();
+  await wait();
+  expect(live).toHaveLength(3);
 });
 
 it("shows the newest branch, without the platform's own notes", async () => {

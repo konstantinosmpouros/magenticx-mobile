@@ -4,7 +4,7 @@
  * Pure black and white, both themes the same design inverted. Colour belongs to
  * the pet alone, so there is no accent token (docs/development/design.md).
  */
-import type { TextStyle } from "react-native";
+import { Platform, type TextStyle } from "react-native";
 
 export type ColorToken = "background" | "ink" | "onInk" | "soft" | "line" | "muted";
 export type ThemeMode = "light" | "dark";
@@ -41,6 +41,8 @@ export const fonts = {
   regular: "Geologica_400Regular",
   medium: "Geologica_500Medium",
   semibold: "Geologica_600SemiBold",
+  /** The phone's own, for code and commands. */
+  mono: Platform.select({ ios: "ui-monospace", default: "monospace" }),
 } as const;
 
 export type TextVariant = "title" | "heading" | "label" | "body" | "small";

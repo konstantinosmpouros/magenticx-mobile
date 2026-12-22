@@ -2,25 +2,30 @@
 import { useTranslation } from "react-i18next";
 import { Pressable, StyleSheet, View } from "react-native";
 
+import { approvalHeadline } from "@/core";
 import { radius } from "@/shared/theme/tokens";
 import { useTheme } from "@/shared/theme/useTheme";
-import { Icon } from "@/shared/ui/Icon";
 import { Txt } from "@/shared/ui/Txt";
 import type { ApprovalRequest } from "@/shared/workspace";
 
-export function ApprovalCard({
-  request,
-  onPress,
-}: {
+import { useRequest, useWhere } from "./texts";
+
+type ApprovalCardProps = {
   request: ApprovalRequest;
   onPress: () => void;
-}) {
+  /** Say whose it is: away from its own conversation nobody knows. */
+  named?: boolean;
+};
+
+export function ApprovalCard({ request, onPress, named = false }: ApprovalCardProps) {
   const { t } = useTranslation();
   const { colors } = useTheme();
+  const { agent, title } = useWhere(request.conversationId);
+  const ask = approvalHeadline(useRequest(request.content));
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`${request.agent}: ${request.ask}`}
+      accessibilityLabel={`${agent}: ${ask}`}
       accessibilityHint={t("approval.open")}
       onPress={onPress}
       style={({ pressed }) => [
@@ -30,31 +35,23 @@ export function ApprovalCard({
     >
       <View style={styles.who}>
         <Txt variant="small" color="onInk">
-          {request.agent}
+          {named ? agent : t("approval.waits")}
         </Txt>
-        <Txt variant="small" color="onInk" style={styles.quiet}>
-          {request.ago}
-        </Txt>
-      </View>
-      <Txt variant="heading" color="onInk" style={styles.ask}>
-        {request.ask}
-      </Txt>
-      {request.file ? (
-        <View style={styles.file}>
-          <Icon name="file" size={20} color={colors.onInk} />
-          <Txt variant="small" color="onInk">
-            {request.file}
+        {named ? (
+          <Txt variant="small" color="onInk" numberOfLines={1} style={styles.title}>
+            {title}
           </Txt>
-        </View>
-      ) : null}
+        ) : null}
+      </View>
+      <Txt variant="heading" color="onInk" numberOfLines={4}>
+        {ask}
+      </Txt>
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  card: { borderRadius: radius.card, paddingVertical: 20, paddingHorizontal: 22 },
-  who: { flexDirection: "row", justifyContent: "space-between" },
-  quiet: { opacity: 0.7 },
-  ask: { marginTop: 18, marginBottom: 16 },
-  file: { flexDirection: "row", alignItems: "center", gap: 8, opacity: 0.85 },
+  card: { borderRadius: radius.card, paddingVertical: 20, paddingHorizontal: 22, gap: 14 },
+  who: { flexDirection: "row", justifyContent: "space-between", gap: 14 },
+  title: { flexShrink: 1, opacity: 0.7 },
 });

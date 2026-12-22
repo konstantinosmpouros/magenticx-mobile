@@ -9,6 +9,7 @@ import { HomeScreen } from "@/features/home/components/HomeScreen";
 import { NotificationsSheet } from "@/features/notifications/components/NotificationsSheet";
 import { VoiceScreen } from "@/features/voice/components/VoiceScreen";
 import { startI18n } from "@/shared/i18n";
+import { useSession } from "@/shared/session";
 import { useDockStore } from "@/shared/ui/dock/dockStore";
 import { usePanels } from "@/shared/ui/panels";
 import { useWorkspace } from "@/shared/workspace";
@@ -22,12 +23,19 @@ const mockRouter = {
   dismissTo: jest.fn(),
   canGoBack: () => true,
 };
+const mockResume = jest.fn();
+jest.mock("@/core", () => ({
+  ...jest.requireActual("@/core"),
+  resumeInferenceRun: (...said: unknown[]) => mockResume(...said),
+}));
 jest.mock("expo-router", () => ({ useRouter: () => mockRouter, useIsFocused: () => true }));
 
 beforeEach(() => {
   jest.useFakeTimers();
   jest.clearAllMocks();
   startI18n();
+  mockResume.mockResolvedValue({});
+  useSession.setState({ user: { id: "u1" } as never });
   showSample();
   usePanels.getState().closeAll();
 });
@@ -81,14 +89,50 @@ it("lets the agent be changed in voice too", async () => {
 it("keeps notifications to what waits for the person, and says when nothing does", async () => {
   usePanels.getState().openSheet("notifications");
   await render(<NotificationsSheet />);
-  await fireEvent.press(screen.getByRole("button", { name: "All of Greece" }));
-  expect(useWorkspace.getState().waiting.map((item) => item.id)).toEqual(["offer"]);
-  await fireEvent.press(screen.getByRole("button", { name: /Send the offer/ }));
-  expect(mockRouter.push).toHaveBeenCalledWith("/approvals/offer");
+  await fireEvent.press(screen.getByRole("button", { name: /Omni: Gmail/ }));
+  expect(mockRouter.push).toHaveBeenCalledWith("/approvals/offer?from=notifications");
   expect(usePanels.getState().sheet).toBeNull();
-  await act(async () => useWorkspace.getState().settle("offer"));
+  await act(async () => useWorkspace.setState({ waiting: [] }));
   await act(async () => usePanels.getState().openSheet("notifications"));
   expect(screen.getByText(/Nothing new/)).toBeTruthy();
+});
+
+it("asks one question after the other, and sends the answers together", async () => {
+  usePanels.getState().openSheet("notifications");
+  await render(<NotificationsSheet />);
+  await fireEvent.press(screen.getByRole("button", { name: "All of Greece" }));
+  expect(mockResume).not.toHaveBeenCalled();
+  expect(screen.getByText("2 of 2")).toBeTruthy();
+  await fireEvent.press(screen.getByRole("checkbox", { name: "2025" }));
+  await fireEvent.press(screen.getByRole("checkbox", { name: "2026" }));
+  await fireEvent.press(screen.getByRole("button", { name: "Continue" }));
+  expect(mockResume.mock.calls[0][2]).toMatchObject({
+    decision: "approve",
+    value: {
+      answers: [
+        { id: "q1", selected: ["All of Greece"], text: "" },
+        { id: "q2", selected: ["2025", "2026"], text: "" },
+      ],
+    },
+  });
+  expect(screen.queryByText("Which years?")).toBeNull();
+});
+
+it("answers a question in the person's own words, from the bar of its conversation", async () => {
+  await render(<ChatScreen conversationId="solar" />);
+  await act(async () => {
+    useWorkspace.setState(({ conversations }) => ({
+      conversations: { ...conversations, solar: { ...conversations.brief, id: "solar" } },
+    }));
+  });
+  expect(dock()?.composer).toMatchObject({ placeholder: "Your own answer", wordsOnly: true });
+  await act(async () => dock()?.composer?.onSend("Only the islands", []));
+  expect(screen.getByText("Which years?")).toBeTruthy();
+  await fireEvent.press(screen.getByRole("button", { name: "You decide" }));
+  expect(mockResume.mock.calls[0][2]).toMatchObject({
+    decision: "approve",
+    value: { answers: [{ text: "Only the islands" }, { selected: [], text: "" }] },
+  });
 });
 
 it("finds a past conversation whatever the capitals, and opens it on top of home", async () => {
@@ -108,13 +152,23 @@ it("drops the dot once the answer has been seen", async () => {
   expect(unread()).toBe(0);
 });
 
-it("shows the whole request and approves only by holding", async () => {
-  await render(<ApprovalScreen requestId="offer" />);
+it("shows each request in full, approves only by holding, and sends the decisions together", async () => {
+  await render(<ApprovalScreen requestId="offer" fromNotifications />);
+  expect(screen.getByRole("header", { name: /Gmail/ })).toBeTruthy();
   expect(screen.getByText("maria.lekka@example.com")).toBeTruthy();
-  expect(screen.getByText(/€7,900 with installation/)).toBeTruthy();
   expect(dock()?.actions?.right).toMatchObject({ label: "Approve", hold: true });
   await act(async () => dock()?.actions?.right.onPress());
-  expect(screen.getByRole("header", { name: "Sent to Maria." })).toBeTruthy();
+  expect(mockResume).not.toHaveBeenCalled();
+  expect(screen.getByText("rm -r drafts")).toBeTruthy();
+  await act(async () => dock()?.actions?.left.onPress());
+  expect(mockResume.mock.calls[0].slice(1)).toEqual([
+    "bill-answer",
+    {
+      ...{ interruptId: "pause", threadId: "thread", decision: "approve" },
+      decisions: [{ decision: "approve" }, { decision: "reject" }],
+    },
+  ]);
+  expect(screen.getByRole("header", { name: /Your answers are in/ })).toBeTruthy();
   // Already settled: leaving before the result fades must not bring the request back.
   expect(useWorkspace.getState().waiting.map((item) => item.id)).toEqual(["scope"]);
   await act(async () => jest.advanceTimersByTime(2500));
@@ -123,11 +177,23 @@ it("shows the whole request and approves only by holding", async () => {
   expect(usePanels.getState().sheet).toBe("notifications");
 });
 
-it("never says a denied request was sent", async () => {
+it("never says a denied request was approved", async () => {
   await render(<ApprovalScreen requestId="offer" />);
   await act(async () => dock()?.actions?.left.onPress());
-  expect(screen.queryByText("Sent to Maria.")).toBeNull();
-  expect(screen.getByRole("header", { name: /Not sent/ })).toBeTruthy();
+  await act(async () => dock()?.actions?.left.onPress());
+  expect(mockResume.mock.calls[0][2]).toMatchObject({ decision: "reject" });
+  expect(screen.getByRole("header", { name: /Denied/ })).toBeTruthy();
+});
+
+it("asks again when the decision did not arrive", async () => {
+  mockResume.mockRejectedValueOnce(new Error("lost"));
+  await render(<ApprovalScreen requestId="offer" />);
+  await act(async () => dock()?.actions?.right.onPress());
+  await act(async () => dock()?.actions?.right.onPress());
+  expect(screen.queryByRole("header", { name: /Approved/ })).toBeNull();
+  expect(screen.getByText(/did not arrive/)).toBeTruthy();
+  await act(async () => dock()?.actions?.right.onPress());
+  expect(screen.getByRole("header", { name: /Approved/ })).toBeTruthy();
 });
 
 it("says so when a request is no longer there", async () => {

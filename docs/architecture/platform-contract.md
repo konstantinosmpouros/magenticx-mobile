@@ -10,7 +10,8 @@ What the app uses of the platform, first checked against `magenticx` at `3bb7938
 | Sending a message | `POST /inference/runs/{user}/start` (`new`, `send`), files inside it as base64 | In use |
 | Live answers | Server-sent events, resumable from the last event | In use, on the Android emulator. To be tried on real phones |
 | Stopping an answer | `POST /inference/runs/{user}/{run}/cancel` | In use |
-| Approvals | A normal API call resumes the run | Ready, not connected yet |
+| Running answers | `GET /inference/runs/{user}?status=active` | In use |
+| Approvals and questions | `POST /inference/runs/{user}/{run}/resume` | In use. Those of background tasks not yet |
 | Files, avatars, site icons | Normal calls that need the header | Ready when the app fetches them itself. A plain image address without the header fails |
 | Voice | Dictation upload, spoken replies, WebRTC speaker | API ready. WebRTC needs a native package |
 | Sign-in | A one-time code for the app, below | Works with the local stack. **In production it is off** until there is a verified link |

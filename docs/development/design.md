@@ -57,7 +57,11 @@ A screen says what the dock shows with `useDock(...)`. The dock is drawn once, a
 
 **The plus** stands first in the field, at home and in a conversation. It opens a sheet with photos, the camera and files, each through the phone's own picker. What was chosen waits in a row above the field, a picture as itself and anything else by name, and then sits above the words of the message. The limits are the platform's: 5 files, 25 MB in total.
 
-**While an answer is written** the send button is the button that stops it. What is typed meanwhile stays in the field. Under an answer there is at most one quiet line: that it is thinking, that it waits for the person, that it was stopped or not completed, or that there is more of it on the computer.
+**While an answer is written** the send button is the button that stops it. What is typed meanwhile stays in the field. Under an answer there is at most one quiet line: that it is thinking, that it was stopped or not completed, or that there is more of it on the computer.
+
+**An agent that waits** has a card in the conversation and the same one behind the bell. An approval is the loudest thing on the screen and opens to be read in full; several at once are asked one by one and sent together. A question is answered with a tap, or in the person's own words in the bar below, which says so.
+
+**Text fields keep their own text.** Writing it back at every letter (`value`) loses letters when someone types fast.
 
 **Nothing to show yet** has one look everywhere (`LoadState`): on its way, or what went wrong and a way to try again.
 

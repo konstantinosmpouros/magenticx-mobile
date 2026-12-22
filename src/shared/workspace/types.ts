@@ -1,30 +1,31 @@
 /** What the screens know about the person's work: what waits for them, what runs, what was said. */
-import type { RunTimeline } from "@/core";
+import type { AskUserAnswer, AskUserQuestion, RunTimeline } from "@/core";
 import type { PickedFile } from "@/shared/attachments";
 
-/** An agent asks before it does something out in the world. */
-export type ApprovalRequest = {
-  kind: "approval";
+/** Why something the person said did not reach the agent. */
+export type SendProblem = "offline" | "busy" | "limit" | "provider" | "failed";
+
+/** What a paused answer needs from the person. The words of it are the agent's. */
+type Waiting = {
   id: string;
-  agent: string;
-  ask: string;
-  ago: string;
-  /** What will happen, in full: the person must be able to check it before saying yes. */
-  fields: { label: string; value: string }[];
-  body: string;
-  file?: string;
-  /** Said once it is done. */
-  confirmation: string;
+  conversationId: string;
+  /** The answer that is paused, and where in it. */
+  runId: string;
+  interruptId: string;
+  threadId: string;
+  /** What the person said is on its way. */
+  sending?: boolean;
+  problem?: SendProblem;
 };
 
-/** An agent needs an answer to go on. */
-export type QuestionRequest = {
+/** An agent asks before it does something. `content` is read with the core's `presentInterrupt`. */
+export type ApprovalRequest = Waiting & { kind: "approval"; content: unknown };
+
+/** An agent needs answers to go on. They leave together, after the last one. */
+export type QuestionRequest = Waiting & {
   kind: "question";
-  id: string;
-  agent: string;
-  ask: string;
-  ago: string;
-  options: string[];
+  questions: AskUserQuestion[];
+  given: AskUserAnswer[];
 };
 
 export type WaitingItem = ApprovalRequest | QuestionRequest;
@@ -45,9 +46,6 @@ export type ConversationSummary = {
 };
 
 export type AgentSummary = { id: string; name: string; purpose: string };
-
-/** Why a message did not leave. */
-export type SendProblem = "offline" | "busy" | "limit" | "provider" | "failed";
 
 export type UserMessage = {
   id: string;

@@ -54,8 +54,6 @@
     "stop": "Stop",
     "answerFailed": "The answer was not completed.",
     "answerStopped": "Stopped.",
-    "needsApproval": "It waits for your approval. Answer in magenticX on your computer.",
-    "needsAnswer": "It has a question for you. Answer in magenticX on your computer.",
     "moreOnComputer": "There is more in this answer in magenticX on your computer.",
     "problem": {
       "offline": "No connection to magenticX.",
@@ -77,11 +75,15 @@
   },
   "approval": {
     "open": "Opens the request",
+    "waits": "It needs your approval",
     "approve": "Approve",
     "deny": "Deny",
-    "hint": "Hold Approve to send",
-    "denied": "Not sent. {{agent}} will wait for you.",
-    "gone": "This one has already been answered."
+    "hint": "Hold Approve to confirm",
+    "approved": "Approved. {{agent}} goes on.",
+    "denied": "Denied. {{agent}} will not do it.",
+    "mixed": "Your answers are in. {{agent}} goes on.",
+    "gone": "This one has already been answered.",
+    "problem": "It did not arrive. Try again."
   },
   "voice": {
     "talk": "Talk to Omni",
@@ -155,5 +157,13 @@
     "offline": "No connection to magenticX",
     "failed": "It could not be loaded",
     "again": "Try again"
+  },
+  "question": {
+    "asks": "It has a question",
+    "step": "{{number}} of {{total}}",
+    "own": "Your own answer",
+    "write": "Write your own",
+    "go": "Continue",
+    "skip": "You decide"
   }
 }

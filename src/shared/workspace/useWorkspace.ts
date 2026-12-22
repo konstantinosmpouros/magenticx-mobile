@@ -9,13 +9,25 @@ import { create } from "zustand";
 
 import {
   cancelInferenceRun,
+  getActiveInferenceRuns,
   getConversationDetail,
   getConversations,
   getSidebarConversations,
+  isAskUserAnswered,
+  isDecisionInFlight,
+  markDecisionSent,
   mergeRunEvent,
+  nextDecisionDeadline,
+  pendingTimelineInterrupts,
+  pruneExpiredDecisions,
+  resumeInferenceRun,
+  settleDecisionsForRun,
+  type AskUserAnswer,
   type ConversationSummary as PlatformSummary,
+  type DecisionsInFlight,
   type InferenceRun,
   type InferenceRunEvent,
+  type ResumeInferenceRunBody,
 } from "@/core";
 import type { PickedFile } from "@/shared/attachments";
 import { ApiError, OfflineError, useSession } from "@/shared/session";
@@ -32,10 +44,16 @@ import type {
   UserMessage,
   WaitingItem,
 } from "./types";
+import { waitingIn } from "./waiting";
 
 const PAGE = 50;
 /** Words arrive faster than a phone needs to draw them. */
 const DRAW_MS = 60;
+/**
+ * How many answers are listened to without being asked for, to know what waits in them.
+ * Android holds five connections to one place at a time: the rest are for the person.
+ */
+const LISTEN = 3;
 
 type Work = {
   /** How far the lists of conversations and agents have come. */
@@ -60,8 +78,12 @@ type Workspace = Work & {
   forget: () => void;
   /** Bring a conversation's messages, and follow its answer if one is being written. */
   open: (conversationId: string) => Promise<void>;
-  /** The agent got its answer or its yes or no, so nothing waits here any more. */
-  settle: (id: string) => void;
+  /** Find the answers being written that began elsewhere, and listen to them. */
+  look: () => Promise<void>;
+  /** Yes or no, to each thing the agent asked to do. False when it did not get there. */
+  decide: (id: string, decisions: ("approve" | "reject")[]) => Promise<boolean>;
+  /** Answer the next of the agent's questions. Nothing chosen or written leaves it to the agent. */
+  answer: (id: string, answer: Omit<AskUserAnswer, "id">) => Promise<boolean>;
   choose: (agentId: string) => void;
   /** The person has seen what is in it. */
   read: (conversationId: string) => void;
@@ -86,6 +108,7 @@ const NOTHING: Work = {
 };
 
 type Live = {
+  conversationId: string;
   run: InferenceRun | null;
   end: AbortController;
   drawing?: ReturnType<typeof setTimeout>;
@@ -93,6 +116,12 @@ type Live = {
 
 /** The answers this phone listens to, by the id they share with their message. */
 const live = new Map<string, Live>();
+/**
+ * What the person said to a paused answer and the platform took, until the answer goes on.
+ * Should it never do, what waited shows again.
+ */
+let sent: DecisionsInFlight = new Map();
+let expiry: ReturnType<typeof setTimeout> | undefined;
 /** Goes up when the person changes: what was asked for before is nobody's. */
 let person = 0;
 let counter = 0;
@@ -147,11 +176,63 @@ export const useWorkspace = create<Workspace>()((set, get) => {
   const place = (row: ConversationSummary) =>
     set(({ recent }) => ({ recent: [row, ...recent.filter(({ id }) => id !== row.id)] }));
 
+  const changeWaiting = (id: string, edit: Partial<WaitingItem>) =>
+    set(({ waiting }) => ({
+      waiting: waiting.map((item) =>
+        item.id === id ? ({ ...item, ...edit } as WaitingItem) : item,
+      ),
+    }));
+
+  /** Bring the list of what waits in step with one answer. */
+  const wait = (runId: string) => {
+    const { waiting } = get();
+    const entry = live.get(runId);
+    const mine = waiting.filter((item) => item.runId === runId);
+    const isSent = (interruptId: string) =>
+      isDecisionInFlight(sent, runId, interruptId, Date.now());
+    const next = entry?.run ? waitingIn(entry.run, entry.conversationId, mine, isSent) : [];
+    if (next.length === mine.length && next.every((item, index) => item === mine[index])) return;
+    set({ waiting: [...waiting.filter((item) => item.runId !== runId), ...next] });
+  };
+  const keepSent = (next: DecisionsInFlight) => {
+    if (next === sent) return;
+    sent = next;
+    clearTimeout(expiry);
+    const deadline = nextDecisionDeadline(sent);
+    if (deadline === null) return;
+    expiry = setTimeout(
+      () => {
+        keepSent(pruneExpiredDecisions(sent, Date.now()));
+        for (const runId of live.keys()) wait(runId);
+      },
+      Math.max(0, deadline - Date.now()) + 50,
+    );
+  };
+
+  /** Tell a paused answer what the person said. */
+  const resume = async (
+    { id, runId, interruptId, threadId }: WaitingItem,
+    said: Pick<ResumeInferenceRunBody, "decision" | "decisions" | "value">,
+  ): Promise<boolean> => {
+    const mine = person;
+    changeWaiting(id, { sending: true, problem: undefined });
+    try {
+      await resumeInferenceRun(userId(), runId, { interruptId, threadId, ...said });
+      if (mine !== person) return false;
+      keepSent(markDecisionSent(sent, runId, interruptId, Date.now()));
+      wait(runId);
+      return true;
+    } catch (error) {
+      if (mine === person) changeWaiting(id, { sending: false, problem: problemOf(error) });
+      return false;
+    }
+  };
+
   /** Listen to an answer until its end, drawing it as it grows. */
   const follow = (conversationId: string, runId: string) => {
     if (live.has(runId)) return;
     const mine = person;
-    const entry: Live = { run: null, end: new AbortController() };
+    const entry: Live = { conversationId, run: null, end: new AbortController() };
     live.set(runId, entry);
 
     const draw = () => {
@@ -169,10 +250,18 @@ export const useWorkspace = create<Workspace>()((set, get) => {
       if (mine !== person) return;
       entry.run = mergeRunEvent(entry.run, event);
       if (event.type !== "terminal") {
+        const pending = pendingTimelineInterrupts(entry.run?.timeline).map(({ id }) => id);
+        const progress = { runId, active: true, pendingInterruptIds: pending };
+        const streamed = event.type === "events";
+        keepSent(settleDecisionsForRun(sent, { ...progress, streamed }, Date.now()));
+        wait(runId);
         entry.drawing ??= setTimeout(draw, DRAW_MS);
         return;
       }
       clearTimeout(entry.drawing);
+      // Over: nothing waits in it, even if the line takes a while to close.
+      entry.run = null;
+      wait(runId);
       if (event.message) changeMessage(conversationId, runId, toChatMessage(event.message));
       if (event.summary) place(rowOf(event.summary, true));
     };
@@ -182,6 +271,7 @@ export const useWorkspace = create<Workspace>()((set, get) => {
       .then(() => {
         clearTimeout(entry.drawing);
         live.delete(runId);
+        if (mine === person) wait(runId);
         // Its end was lost or refused: the platform's own copy has the last word.
         const still = get().conversations[conversationId]?.messages.some(
           (message) => message.id === runId && message.role === "assistant" && message.running,
@@ -260,9 +350,27 @@ export const useWorkspace = create<Workspace>()((set, get) => {
           recent: rows.map((row) => rowOf(row)),
           more: rows.filter(({ isPinned }) => !isPinned).length === PAGE,
         }));
+        void get().look();
       } catch (error) {
         // What is already on the screen stays: old is better than nothing.
         if (mine === person && get().state !== "ready") set({ state: stateAfter(error) });
+      }
+    },
+    look: async () => {
+      const mine = person;
+      try {
+        const runs = await getActiveInferenceRuns(userId());
+        if (mine !== person) return;
+        const found = runs
+          .filter(({ id }) => !live.has(id))
+          .slice(0, Math.max(0, LISTEN - live.size));
+        for (const { id, conversationId } of found) follow(conversationId, id);
+        // It began on another device after the list was brought.
+        const { recent } = get();
+        if (found.some((run) => !recent.some(({ id }) => id === run.conversationId)))
+          await get().load();
+      } catch {
+        // It looks again in a while.
       }
     },
     loadMore: async () => {
@@ -295,6 +403,7 @@ export const useWorkspace = create<Workspace>()((set, get) => {
         end.abort();
       }
       live.clear();
+      keepSent(new Map());
       set(NOTHING);
     },
     open: async (id) => {
@@ -344,7 +453,31 @@ export const useWorkspace = create<Workspace>()((set, get) => {
           ? { recent: recent.map((item) => (item.id === id ? { ...item, unread: false } : item)) }
           : {},
       ),
-    settle: (id) => set(({ waiting }) => ({ waiting: waiting.filter((item) => item.id !== id) })),
+    decide: async (id, decisions) => {
+      const item = get().waiting.find((waiting) => waiting.id === id);
+      if (item?.kind !== "approval" || item.sending) return false;
+      return resume(item, {
+        decision: decisions.includes("approve") ? "approve" : "reject",
+        decisions: decisions.map((decision) => ({ decision })),
+      });
+    },
+    answer: async (id, answer) => {
+      const item = get().waiting.find((waiting) => waiting.id === id);
+      if (item?.kind !== "question" || item.sending) return false;
+      const { questions, given } = item;
+      const answers = [...given, { id: questions[given.length].id, ...answer }];
+      if (answers.length < questions.length) {
+        changeWaiting(id, { given: answers });
+        return true;
+      }
+      // Without a single answer the agent is told to decide by itself.
+      return resume(
+        item,
+        answers.some(isAskUserAnswered)
+          ? { decision: "approve", value: { answers } }
+          : { decision: "reject" },
+      );
+    },
     begin: (text, files) => {
       const id = nextId();
       const chosen = get().agents.find((agent) => agent.id === get().agent);

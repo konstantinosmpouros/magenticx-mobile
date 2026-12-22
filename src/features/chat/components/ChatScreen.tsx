@@ -14,6 +14,7 @@ import { useDock, useFilesHeight } from "@/shared/ui/dock";
 import { LoadState } from "@/shared/ui/LoadState";
 import { useDockSpace } from "@/shared/ui/Screen";
 import { Txt } from "@/shared/ui/Txt";
+import { ApprovalCard, QuestionCard } from "@/shared/ui/waiting";
 import { useWorkspace, type ChatMessage } from "@/shared/workspace";
 
 import { jobOf } from "../answer";
@@ -43,6 +44,12 @@ export function ChatScreen({ conversationId: opened }: ChatScreenProps) {
   const sendTo = useWorkspace((work) => work.send);
   const read = useWorkspace((work) => work.read);
   const choose = useWorkspace((work) => work.choose);
+  const reply = useWorkspace((work) => work.answer);
+  const waiting = useWorkspace((work) => work.waiting).filter(
+    (item) => item.conversationId === conversationId,
+  );
+  /** The question the bar answers, in the person's own words. */
+  const question = waiting.find((item) => item.kind === "question");
   const messages = conversation?.messages ?? NONE;
   const mood = useAnswerMood(messages);
   const list = useRef<FlatListInstance>(null);
@@ -72,9 +79,10 @@ export function ChatScreen({ conversationId: opened }: ChatScreenProps) {
     composer:
       conversation?.state === "ready"
         ? {
-            placeholder: t("chat.message"),
-            onSend: send,
-            onStop: answer ? () => stop(conversationId) : undefined,
+            placeholder: t(question ? "question.own" : "chat.message"),
+            wordsOnly: Boolean(question),
+            onSend: question ? (text) => void reply(question.id, { selected: [], text }) : send,
+            onStop: answer && !question ? () => stop(conversationId) : undefined,
           }
         : undefined,
     pet: {
@@ -121,7 +129,25 @@ export function ChatScreen({ conversationId: opened }: ChatScreenProps) {
               <LoadState state={state} onRetry={() => void open(conversationId)} />
             )
           }
-          ListFooterComponent={job ? <JobProgress job={job} /> : undefined}
+          ListFooterComponent={
+            waiting.length > 0 ? (
+              <View style={styles.waiting}>
+                {waiting.map((item) =>
+                  item.kind === "approval" ? (
+                    <ApprovalCard
+                      key={item.id}
+                      request={item}
+                      onPress={() => router.push(`/approvals/${encodeURIComponent(item.id)}`)}
+                    />
+                  ) : (
+                    <QuestionCard key={item.id} request={item} />
+                  ),
+                )}
+              </View>
+            ) : job ? (
+              <JobProgress job={job} />
+            ) : undefined
+          }
         />
       </KeyboardAvoidingView>
     </View>
@@ -130,5 +156,6 @@ export function ChatScreen({ conversationId: opened }: ChatScreenProps) {
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
+  waiting: { gap: 10 },
   content: { paddingHorizontal: spacing.gutter, paddingTop: spacing.md, gap: 20 },
 });

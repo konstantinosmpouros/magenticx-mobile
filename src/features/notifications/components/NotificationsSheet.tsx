@@ -1,5 +1,6 @@
 /** What waits for the person: approvals to open and questions to answer on the spot. Nothing else belongs here. */
-import { useRouter } from "expo-router";
+import { useRouter, type Href } from "expo-router";
+import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 import Animated, { FadeIn, FadeOut, LinearTransition } from "react-native-reanimated";
@@ -7,10 +8,8 @@ import Animated, { FadeIn, FadeOut, LinearTransition } from "react-native-reanim
 import { spacing } from "@/shared/theme/tokens";
 import { Sheet, usePanels } from "@/shared/ui/panels";
 import { Txt } from "@/shared/ui/Txt";
+import { ApprovalCard, QuestionCard } from "@/shared/ui/waiting";
 import { useWorkspace } from "@/shared/workspace";
-
-import { ApprovalCard } from "./ApprovalCard";
-import { QuestionCard } from "./QuestionCard";
 
 const MOVE = LinearTransition.duration(280);
 
@@ -20,7 +19,14 @@ export function NotificationsSheet() {
   const open = usePanels((panels) => panels.sheet === "notifications");
   const { closeSheet, closeAll } = usePanels.getState();
   const waiting = useWorkspace((work) => work.waiting);
-  const settle = useWorkspace((work) => work.settle);
+  const look = useWorkspace((work) => work.look);
+  useEffect(() => {
+    if (open) void look();
+  }, [open, look]);
+  const go = (path: Href) => {
+    closeAll();
+    router.push(path);
+  };
   return (
     <Sheet open={open} title={t("notifications.title")} onClose={closeSheet}>
       <View style={styles.cards}>
@@ -28,14 +34,12 @@ export function NotificationsSheet() {
           <Animated.View key={item.id} layout={MOVE} exiting={FadeOut.duration(160)}>
             {item.kind === "approval" ? (
               <ApprovalCard
+                named
                 request={item}
-                onPress={() => {
-                  closeAll();
-                  router.push(`/approvals/${item.id}`);
-                }}
+                onPress={() => go(`/approvals/${encodeURIComponent(item.id)}?from=notifications`)}
               />
             ) : (
-              <QuestionCard request={item} onAnswer={() => settle(item.id)} />
+              <QuestionCard request={item} onOpen={() => go(`/chat/${item.conversationId}`)} />
             )}
           </Animated.View>
         ))}

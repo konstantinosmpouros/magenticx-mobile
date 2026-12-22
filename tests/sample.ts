@@ -41,6 +41,16 @@ const row = (id: string, title: string, more: Partial<ConversationSummary> = {})
   ...more,
 });
 
+const paused = (conversationId: string) => ({
+  ...{
+    conversationId,
+    runId: `${conversationId}-answer`,
+    interruptId: "pause",
+    threadId: "thread",
+  },
+});
+const ASK = { options: [], multiple: false, required: false };
+
 /** Put it in place, as if it had just been loaded. */
 export function showSample(): void {
   useWorkspace.getState().forget();
@@ -78,17 +88,25 @@ export function showSample(): void {
     },
     waiting: [
       {
-        ...{ kind: "approval", id: "offer", agent: "Omni", ago: "2 min" },
-        ask: "Send the offer to Maria Lekka?",
-        fields: [{ label: "To", value: "maria.lekka@example.com" }],
-        body: "Hello Maria,\n\n12 panels, 5.4 kW, €7,900 with installation.",
-        file: "offer-lekka.pdf",
-        confirmation: "Sent to Maria.",
+        ...{ kind: "approval", id: "offer", ...paused("bill") },
+        content: {
+          value: {
+            action_requests: [
+              {
+                name: "gmail/send_email",
+                args: { to: "maria.lekka@example.com", body: "12 panels, €7,900" },
+              },
+              { name: "execute", args: { command: "rm -r drafts" } },
+            ],
+          },
+        },
       },
       {
-        ...{ kind: "question", id: "scope", agent: "Deep Research", ago: "10 min" },
-        ask: "Only Athens, or all of Greece?",
-        options: ["Only Athens", "All of Greece"],
+        ...{ kind: "question", id: "scope", ...paused("solar"), given: [] },
+        questions: [
+          { ...ASK, id: "q1", question: "Only Athens?", options: ["Only Athens", "All of Greece"] },
+          { ...ASK, id: "q2", question: "Which years?", options: ["2025", "2026"], multiple: true },
+        ],
       },
     ],
   });
