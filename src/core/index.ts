@@ -29,6 +29,7 @@ export {
   AUTH_BASE_PATH,
   CATALOG_BASE_PATH,
   INFERENCE_BASE_PATH,
+  VOICE_BASE_PATH,
 } from "./platform/shared/lib/api/paths";
 export {
   getConversationDetail,
@@ -50,6 +51,15 @@ export {
 } from "./platform/shared/lib/citations";
 export { transformAgent } from "./platform/shared/lib/consts/transforms/agent";
 export { WireObjectArraySchema } from "./platform/shared/lib/schemas";
+export { VOICE_IDLE_MS } from "./platform/shared/lib/consts/voice";
+export {
+  answerText,
+  createTurnDetector,
+  nextSpokenPieces,
+  speakableText,
+  spokenLanguageOf,
+  VOICE_PHRASES,
+} from "./platform/features/voice/lib/voiceTurns";
 export { prepareStreamingMarkdown } from "./platform/shared/lib/streaming-markdown";
 export {
   approvalHeadline,
