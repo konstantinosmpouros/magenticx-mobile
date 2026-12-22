@@ -1,2 +1,5 @@
 * text=auto eol=lf
 *.png binary
+*.glb binary
+*.webp binary
+assets/avatar/stage.html -diff linguist-generated
