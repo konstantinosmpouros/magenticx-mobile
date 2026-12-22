@@ -1,5 +1,6 @@
-/** Work in progress: what it is, where it has got to, and one block per step. */
+/** Work that is still running, inside its own conversation: where it has got to, one block per step. */
 import { useEffect } from "react";
+import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 import Animated, {
   ReduceMotion,
@@ -30,19 +31,17 @@ function CurrentStep({ color }: { color: string }) {
   return <Animated.View style={[styles.step, { backgroundColor: color }, style]} />;
 }
 
-export function RunningRow({ job }: { job: RunningJob }) {
+export function JobProgress({ job }: { job: RunningJob }) {
+  const { t } = useTranslation();
   const { colors } = useTheme();
   return (
     <View
       accessible
       accessibilityRole="progressbar"
-      accessibilityLabel={`${job.title}. ${job.step}`}
+      accessibilityLabel={job.step}
       accessibilityValue={{ min: 0, max: job.total, now: job.done }}
     >
-      <Txt>{job.title}</Txt>
-      <Txt variant="small" color="muted">
-        {job.step}
-      </Txt>
+      <Txt>{job.step}</Txt>
       <View style={styles.steps}>
         {Array.from({ length: job.total }, (_, index) =>
           index === job.done - 1 ? (
@@ -58,11 +57,14 @@ export function RunningRow({ job }: { job: RunningJob }) {
           ),
         )}
       </View>
+      <Txt variant="small" color="muted">
+        {t("chat.later")}
+      </Txt>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  steps: { flexDirection: "row", gap: 4, marginTop: 12 },
+  steps: { flexDirection: "row", gap: 4, marginVertical: 12 },
   step: { flex: 1, height: 20, borderRadius: radius.mark },
 });

@@ -1,0 +1,175 @@
+/**
+ * The app's one kind of panel: up from the bottom, where the thumb is.
+ *
+ * It goes away with a pull on its top, the cross, a tap outside or Android's
+ * back. It is a native modal, because the dock is drawn above the navigation and
+ * a sheet of the navigation would come up behind it.
+ */
+import { useEffect, useState, type ReactNode } from "react";
+import { useTranslation } from "react-i18next";
+import { Modal, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
+import {
+  GestureDetector,
+  GestureHandlerRootView,
+  usePanGesture,
+} from "react-native-gesture-handler";
+import Animated, {
+  Easing,
+  useAnimatedStyle,
+  useSharedValue,
+  withTiming,
+} from "react-native-reanimated";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { scheduleOnRN } from "react-native-worklets";
+
+import { colors as palette, radius, spacing, TOUCH } from "@/shared/theme/tokens";
+import { useTheme } from "@/shared/theme/useTheme";
+import { Icon } from "@/shared/ui/Icon";
+import { Txt } from "@/shared/ui/Txt";
+
+const MOVE = { duration: 420, easing: Easing.bezier(0.22, 1, 0.36, 1) };
+/** Pulled this far, or this fast, it closes. */
+const CLOSE_DISTANCE = 90;
+const CLOSE_SPEED = 600;
+/** What stays visible of the screen behind the tallest sheet. */
+const TOP_GAP = 14;
+
+type SheetProps = {
+  open: boolean;
+  title: string;
+  /** As tall as the screen allows, instead of as tall as what is in it. */
+  tall?: boolean;
+  onClose: () => void;
+  children: ReactNode;
+};
+
+export function Sheet({ open, title, tall = false, onClose, children }: SheetProps) {
+  const { t } = useTranslation();
+  const { mode, colors } = useTheme();
+  const { height } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
+  /** Stays until it has slid away. */
+  const [shown, setShown] = useState(open);
+  if (open && !shown) setShown(true);
+  /** 0 in place, 1 below the screen. */
+  const away = useSharedValue(1);
+  /** While it leaves, a pull must not stop it: it would stay half open with nothing to close it. */
+  const leaving = useSharedValue(!open);
+
+  useEffect(() => {
+    if (!shown) return;
+    leaving.set(!open);
+    away.set(
+      withTiming(open ? 0 : 1, MOVE, (done) => {
+        if (done && !open) scheduleOnRN(setShown, false);
+      }),
+    );
+  }, [open, shown, away, leaving]);
+
+  const pull = usePanGesture({
+    onUpdate: ({ translationY }) => {
+      if (leaving.get()) return;
+      away.set(Math.max(0, translationY) / height);
+    },
+    onDeactivate: ({ translationY, velocityY }) => {
+      if (leaving.get()) return;
+      if (translationY > CLOSE_DISTANCE || velocityY > CLOSE_SPEED) scheduleOnRN(onClose);
+      else away.set(withTiming(0, MOVE));
+    },
+  });
+  const slide = useAnimatedStyle(() => ({ transform: [{ translateY: away.get() * height }] }));
+  const dim = useAnimatedStyle(() => ({ opacity: 1 - away.get() }));
+
+  const most = height - insets.top - TOP_GAP;
+  return (
+    <Modal
+      visible={shown}
+      transparent
+      animationType="none"
+      statusBarTranslucent
+      navigationBarTranslucent
+      onRequestClose={onClose}
+    >
+      <GestureHandlerRootView pointerEvents={open ? "auto" : "none"} style={styles.root}>
+        <Animated.View style={[StyleSheet.absoluteFill, dim]}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t("common.close")}
+            onPress={onClose}
+            style={[styles.scrim, { opacity: mode === "dark" ? 0.65 : 0.4 }]}
+          />
+        </Animated.View>
+        <Animated.View
+          accessibilityViewIsModal
+          style={[
+            styles.sheet,
+            { backgroundColor: colors.background, borderColor: colors.line, maxHeight: most },
+            // On black the dimmed screen is black too, so the edge needs a line.
+            mode === "dark" && styles.edge,
+            tall && { height: most },
+            slide,
+          ]}
+        >
+          <GestureDetector gesture={pull}>
+            <View style={styles.head}>
+              <View style={[styles.grip, { backgroundColor: colors.line }]} />
+              <Txt variant="heading" accessibilityRole="header" style={styles.title}>
+                {title}
+              </Txt>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={t("common.close")}
+                onPress={onClose}
+                style={styles.close}
+              >
+                <Icon name="close" color={colors.ink} />
+              </Pressable>
+            </View>
+          </GestureDetector>
+          <ScrollView
+            style={tall ? styles.root : styles.fitted}
+            contentContainerStyle={[styles.within, { paddingBottom: insets.bottom + 18 }]}
+            showsVerticalScrollIndicator={false}
+          >
+            {children}
+          </ScrollView>
+        </Animated.View>
+      </GestureHandlerRootView>
+    </Modal>
+  );
+}
+
+const styles = StyleSheet.create({
+  root: { flex: 1 },
+  fitted: { flexGrow: 0, flexShrink: 1 },
+  scrim: { flex: 1, backgroundColor: palette.light.ink },
+  sheet: {
+    position: "absolute",
+    left: 0,
+    right: 0,
+    bottom: 0,
+    borderTopLeftRadius: radius.sheet,
+    borderTopRightRadius: radius.sheet,
+  },
+  edge: { borderTopWidth: 1, borderLeftWidth: 1, borderRightWidth: 1 },
+  head: {
+    flexDirection: "row",
+    alignItems: "center",
+    paddingTop: 18,
+    paddingBottom: spacing.sm,
+    paddingLeft: spacing.lg,
+    paddingRight: spacing.md,
+  },
+  grip: {
+    position: "absolute",
+    top: 8,
+    left: "50%",
+    width: 36,
+    height: 4,
+    marginLeft: -6,
+    borderRadius: 2,
+  },
+  title: { flex: 1 },
+  close: { width: TOUCH, height: TOUCH, alignItems: "center", justifyContent: "center" },
+  within: { paddingHorizontal: 14 },
+});

@@ -16,6 +16,7 @@ import { useTheme } from "@/shared/theme/useTheme";
 import { BackBar } from "@/shared/ui/BackBar";
 import { HINT_HEIGHT, useDock } from "@/shared/ui/dock";
 import { Icon } from "@/shared/ui/Icon";
+import { usePanels } from "@/shared/ui/panels";
 import { Screen } from "@/shared/ui/Screen";
 import { Txt } from "@/shared/ui/Txt";
 import { useWorkspace, type ApprovalRequest } from "@/shared/workspace";
@@ -50,6 +51,9 @@ export function ApprovalScreen({ requestId }: { requestId: string }) {
     const timer = setTimeout(() => {
       if (router.canGoBack()) router.back();
       else router.replace("/");
+      // On to the next one, when there is a next one.
+      if (useWorkspace.getState().waiting.length > 0)
+        usePanels.getState().openSheet("notifications");
     }, RESULT_MS);
     return () => clearTimeout(timer);
   }, [decision, router]);
@@ -101,7 +105,15 @@ export function ApprovalScreen({ requestId }: { requestId: string }) {
     );
   }
   return (
-    <Screen header={<BackBar title={request.agent} />} above={HINT_HEIGHT}>
+    <Screen
+      header={
+        <BackBar
+          title={request.agent}
+          onLeft={() => usePanels.getState().openSheet("notifications")}
+        />
+      }
+      above={HINT_HEIGHT}
+    >
       <Txt {...title}>{request.ask}</Txt>
       <RequestSheet request={request} />
     </Screen>

@@ -7,6 +7,11 @@ import Svg, { Path, Rect } from "react-native-svg";
 
 export type Provider = "microsoft" | "oracle";
 
+export const PROVIDER_NAMES: Record<Provider, string> = {
+  microsoft: "Microsoft",
+  oracle: "Oracle",
+};
+
 const SIZE = 20;
 
 export function ProviderMark({ provider }: { provider: Provider }) {

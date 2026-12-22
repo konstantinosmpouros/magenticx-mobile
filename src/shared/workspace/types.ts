@@ -28,14 +28,19 @@ export type QuestionRequest = {
 
 export type WaitingItem = ApprovalRequest | QuestionRequest;
 
-export type RunningJob = { id: string; title: string; step: string; done: number; total: number };
+/** Work still going on in a conversation. */
+export type RunningJob = { step: string; done: number; total: number };
+
+export type Day = "today" | "yesterday" | "week";
 
 export type ConversationSummary = {
   id: string;
   title: string;
   agent: string;
-  when: string;
+  day: Day;
+  /** Holds a message the person has not seen. */
   unread: boolean;
+  running: boolean;
 };
 
 export type AgentSummary = { id: string; name: string; purpose: string };
@@ -50,6 +55,7 @@ export type Conversation = {
   messages: ChatMessage[];
   /** A next step the agent offers. */
   suggestion?: string;
+  job?: RunningJob;
 };
 
-export type VoiceLines = { agent: string; question: string; reply: string };
+export type VoiceLines = { question: string; reply: string };

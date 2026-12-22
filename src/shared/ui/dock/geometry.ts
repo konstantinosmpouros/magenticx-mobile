@@ -7,8 +7,12 @@
  * here is a worklet: it runs on the UI thread, once per frame while it moves.
  */
 
-/** `bar` two actions, `composer` a text field, `open` two separate pills with the pet free, `away` only the pet, `play` the pet small on the two pills. */
-export type DockShape = "bar" | "composer" | "open" | "away" | "play";
+/** `bar` two actions, `composer` a text field, `open` two separate pills with the pet free, `away` only the pet, `play` the pet small on the two pills,
+ * `field` one text field from edge to edge with the pet free above it, `inside` two pills with the pet gone into something the screen draws. */
+export type DockShape = "bar" | "composer" | "open" | "away" | "play" | "field" | "inside";
+
+/** Where the pet goes in, and how large it is there. */
+export type PetSpot = { x: number; y: number; size: number };
 
 export type DockFrame = {
   left: number;
@@ -33,6 +37,10 @@ export type DockFrame = {
   play: number;
   /** From the pills up to the middle of the free screen, where the playing pet is at home. */
   climb: number;
+  /** 1 the pet gives way to the keyboard, by moving up half as much and getting smaller. */
+  yields: number;
+  /** 1 the pet has gone into what the screen draws. */
+  hidden: number;
 };
 
 export type Screen = { width: number; height: number; insetTop: number; insetBottom: number };
@@ -51,6 +59,8 @@ const FILLET = 12;
 /** Half the space between the two pills. */
 const HALF_GAP = 5;
 const PET_IN_DOCK = 82;
+/** What the top of home takes: the switch, the agent's name and its line. */
+const UNDER_TITLE = 150;
 
 /** The pet's body takes this much of its box. */
 export const BODY_SHARE = 0.7;
@@ -60,11 +70,16 @@ export function playBody(width: number): number {
   return Math.min(150, width * 0.385);
 }
 
+/** The top edge of the controls at rest, for a screen that stands something on them. */
+export function dockTop({ height, insetBottom }: Pick<Screen, "height" | "insetBottom">): number {
+  return height - Math.max(insetBottom, MARGIN) - 2 - DOCK_HEIGHT;
+}
+
 /** Where everything sits for a shape on this screen. */
-export function frameFor(shape: DockShape, screen: Screen): DockFrame {
+export function frameFor(shape: DockShape, screen: Screen, spot?: PetSpot): DockFrame {
   const { width, height, insetTop, insetBottom } = screen;
-  const bottom = height - Math.max(insetBottom, MARGIN) - 2;
-  const top = bottom - DOCK_HEIGHT;
+  const top = dockTop(screen);
+  const bottom = top + DOCK_HEIGHT;
   const cy = bottom - 36;
   const bar: DockFrame = {
     left: MARGIN,
@@ -83,14 +98,32 @@ export function frameFor(shape: DockShape, screen: Screen): DockFrame {
     petSize: PET_IN_DOCK,
     play: 0,
     climb: 0,
+    yields: 0,
+    hidden: 0,
   };
   if (shape === "bar") return bar;
   if (shape === "composer") {
     const cx = width - MARGIN - OUTER;
     return { ...bar, cx, topR: cy, petX: cx };
   }
-  const words = insetTop + (height < 720 ? 172 : 196);
+  const words = insetTop + (height < 720 ? 172 : 196) + (shape === "open" ? 40 : 0);
   const room = top - words;
+  if (shape === "field") {
+    // The cut between the two sides has moved out past the right one, which leaves one pill.
+    const under = insetTop + UNDER_TITLE;
+    const free = top - under;
+    return {
+      ...bar,
+      open: 1,
+      cx: width - MARGIN + HALF_GAP,
+      petY: under + free * 0.5,
+      petSize: Math.min(width * 0.72, free * 0.92, 300),
+      yields: 1,
+    };
+  }
+  if (shape === "inside" && spot) {
+    return { ...bar, open: 1, petX: spot.x, petY: spot.y, petSize: spot.size, hidden: 1 };
+  }
   if (shape === "play") {
     const body = playBody(width);
     const petY = top - body / 2 + 4;
@@ -134,6 +167,8 @@ export function mixFrames(from: DockFrame, to: DockFrame, progress: number): Doc
     petSize: mix(from.petSize, to.petSize),
     play: mix(from.play, to.play),
     climb: mix(from.climb, to.climb),
+    yields: mix(from.yields, to.yields),
+    hidden: mix(from.hidden, to.hidden),
   };
 }
 
@@ -144,6 +179,9 @@ export function lowered(frame: DockFrame, by: number): DockFrame {
   const { topL, topR, cy, bottom } = frame;
   return { ...frame, topL: topL + by, topR: topR + by, cy: cy + by, bottom: bottom + by };
 }
+
+/** A path that draws nothing, for a side that is not there. */
+const NOTHING = "M0 0Z";
 
 /**
  * One half of the magnet as an SVG path, from its outer end to the middle.
@@ -160,6 +198,8 @@ export function halfPath(frame: DockFrame, side: "left" | "right"): string {
   const sign = side === "left" ? -1 : 1;
   const top = side === "left" ? frame.topL : frame.topR;
   const end = side === "left" ? cx - frame.left : frame.right - cx;
+  // Pushed off the edge, this side is not there.
+  if (round > 0 && end - inner < 2) return NOTHING;
 
   // Distances are measured outwards from the middle, so both sides share the same steps.
   const at = (out: number, y: number) => `${(cx + sign * out).toFixed(2)} ${y.toFixed(2)}`;
@@ -167,10 +207,11 @@ export function halfPath(frame: DockFrame, side: "left" | "right"): string {
 
   // Corners shrink with the room beside the arch, so the outline stays smooth on the way.
   const beside = Math.max(0, end - outer);
-  const corner = round > 0 ? CORNER : Math.min(CORNER, beside);
+  const cut = Math.max(0, Math.min(CORNER, (end - inner) / 2));
+  const corner = round > 0 ? cut : Math.min(CORNER, beside);
   const fillet = Math.min(FILLET, beside / 2) * (1 - retract);
-  const foot = Math.min(CORNER, (end - inner) / 2);
-  const heel = HEEL + (CORNER - HEEL) * round;
+  const foot = cut;
+  const heel = Math.min(cut, HEEL + (CORNER - HEEL) * round);
 
   const joint = Math.asin(Math.min(Math.max(cy - top, 0), outer) / outer);
   const start = joint + fillet / outer;
@@ -180,8 +221,8 @@ export function halfPath(frame: DockFrame, side: "left" | "right"): string {
 
   const shoulder =
     round > 0
-      ? `L${at(mix(jointX, inner + CORNER), mix(cy - outer * Math.sin(joint), top))}` +
-        `Q${at(mix(inner * Math.cos(joint), inner), mix(cy - inner * Math.sin(joint), top))} ${at(inner, mix(cy, top + CORNER))}`
+      ? `L${at(mix(jointX, inner + cut), mix(cy - outer * Math.sin(joint), top))}` +
+        `Q${at(mix(inner * Math.cos(joint), inner), mix(cy - inner * Math.sin(joint), top))} ${at(inner, mix(cy, top + cut))}`
       : `L${at(jointX + fillet, top)}Q${at(jointX, top)} ${at(outer * Math.cos(start), cy - outer * Math.sin(start))}` +
         `A${outer} ${outer} 0 0 ${sweepOut} ${at(outer * Math.cos(tip), cy - outer * Math.sin(tip))}` +
         `L${at(inner * Math.cos(tip), cy - inner * Math.sin(tip))}` +

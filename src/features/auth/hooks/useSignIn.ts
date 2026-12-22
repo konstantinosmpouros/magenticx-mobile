@@ -12,18 +12,20 @@ const WELCOME_MS = 1100;
 
 export function useSignIn() {
   const [phase, setPhase] = useState<SignInPhase>("ready");
+  const [provider, setProvider] = useState<Provider>("microsoft");
   const enter = useSession((session) => session.enter);
 
   useEffect(() => {
     if (phase !== "signedIn") return;
-    const timer = setTimeout(enter, WELCOME_MS);
+    const timer = setTimeout(() => enter(provider), WELCOME_MS);
     return () => clearTimeout(timer);
-  }, [phase, enter]);
+  }, [phase, provider, enter]);
 
-  const start = async (provider: Provider) => {
+  const start = async (chosen: Provider) => {
+    setProvider(chosen);
     setPhase("waiting");
     try {
-      const result = await signInWith(provider);
+      const result = await signInWith(chosen);
       // Closing the browser is a choice, not an error: back to where it was.
       setPhase(result === "cancelled" ? "ready" : result);
     } catch {

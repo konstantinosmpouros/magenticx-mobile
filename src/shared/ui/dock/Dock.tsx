@@ -23,6 +23,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Defs, LinearGradient, Path, Rect, Stop } from "react-native-svg";
 
 import { useTheme } from "@/shared/theme/useTheme";
+import { usePanels } from "@/shared/ui/panels";
 import { Pet } from "@/shared/ui/pet";
 import { Txt } from "@/shared/ui/Txt";
 
@@ -38,6 +39,7 @@ import {
   mixFrames,
   playBody,
   type DockShape,
+  type PetSpot,
 } from "./geometry";
 import { sizeAt } from "./play";
 import { usePlay } from "./usePlay";
@@ -52,16 +54,12 @@ const FADE_HEIGHT = 56;
 export const HINT_HEIGHT = 72;
 
 /** The dock's frame, easing to each new shape from wherever it is. */
-function useFrame(shape: DockShape) {
+function useFrame(shape: DockShape, spot?: PetSpot) {
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
-  const target = frameFor(shape, {
-    width,
-    height,
-    insetTop: insets.top,
-    insetBottom: insets.bottom,
-  });
-  const key = `${shape} ${width} ${height} ${insets.top} ${insets.bottom}`;
+  const screen = { width, height, insetTop: insets.top, insetBottom: insets.bottom };
+  const target = frameFor(shape, screen, spot);
+  const key = JSON.stringify([shape, screen, spot]);
   const from = useSharedValue(target);
   const to = useSharedValue(target);
   const progress = useSharedValue(1);
@@ -84,6 +82,23 @@ function useFrame(shape: DockShape) {
   return { frame, target, width, height };
 }
 
+/**
+ * How much of the screen the keyboard takes from the dock. Above the keyboard the
+ * bottom safe area is already covered, so it is given back. A keyboard that writes
+ * in the side panel is not the dock's own, so there it stays where it is.
+ */
+function useKeyboardRoom(insetBottom: number) {
+  const keyboard = useReanimatedKeyboardAnimation();
+  const aside = usePanels((panels) => panels.menu);
+  const own = useSharedValue(1);
+  useEffect(() => {
+    own.set(withTiming(aside ? 0 : 1, { duration: 300 }));
+  }, [aside, own]);
+  return useDerivedValue(
+    () => own.get() * (-keyboard.height.get() - insetBottom * keyboard.progress.get()),
+  );
+}
+
 export function Dock() {
   const config = useDockStore((store) => store.config);
   return config ? <DockView config={config} /> : null;
@@ -91,11 +106,11 @@ export function Dock() {
 
 function DockView({ config }: { config: DockConfig }) {
   const { colors } = useTheme();
-  const { frame, target, width, height } = useFrame(config.shape);
+  const { frame, target, width, height } = useFrame(config.shape, config.pet.spot);
   const playing = config.shape === "play";
   const { pose, mood, poke } = usePlay(playing);
-  const keyboard = useReanimatedKeyboardAnimation();
   const insets = useSafeAreaInsets();
+  const taken = useKeyboardRoom(insets.bottom);
 
   const left = useAnimatedProps(() => ({
     d: halfPath(lowered(frame.value, pose.value.dipLeft * frame.value.play), "left"),
@@ -104,24 +119,29 @@ function DockView({ config }: { config: DockConfig }) {
     d: halfPath(lowered(frame.value, pose.value.dipRight * frame.value.play), "right"),
   }));
   const sunk = useAnimatedStyle(() => ({ transform: [{ translateY: frame.value.drop }] }));
-  // Above the keyboard the bottom safe area is already covered, so it is given back.
   const lifted = useAnimatedStyle(() => ({
-    transform: [{ translateY: keyboard.height.value + insets.bottom * keyboard.progress.value }],
+    transform: [{ translateY: -taken.value }],
   }));
   // The page's fade belongs to the dock: it leaves as the magnet opens.
   const faded = useAnimatedStyle(() => ({ opacity: Math.max(0, 1 - frame.value.open * 2) }));
   const reach = width / 4;
   const body = playBody(width);
   const pet = useAnimatedStyle(() => {
-    const { petX, petY, petSize, play, climb } = frame.value;
+    const { petX, petY, petSize, play, climb, yields, hidden } = frame.value;
     const { x, y, rise, turn, stretch } = pose.value;
     // Flattened or stretched, it keeps its feet where they are.
     const lift = (y + stretch / 2) * body;
+    // The keyboard takes half of its room from below: it goes up by half, and shrinks to fit.
+    const smaller = 1 - yields * Math.min(0.65, Math.max(0, taken.value) / (2 * petSize));
     return {
+      opacity: Math.min(1, (1 - hidden) * 5),
       transform: [
         { translateX: petX - PET_SIZE / 2 + x * reach * play },
-        { translateY: petY - PET_SIZE / 2 - (lift + rise * climb) * play },
-        { scale: (petSize / PET_SIZE) * (1 + (sizeAt(rise) - 1) * play) },
+        {
+          translateY:
+            petY - PET_SIZE / 2 - (lift + rise * climb) * play + (taken.value / 2) * yields,
+        },
+        { scale: smaller * (petSize / PET_SIZE) * (1 + (sizeAt(rise) - 1) * play) },
         { scaleX: 1 - stretch * 0.7 * play },
         { scaleY: 1 + stretch * play },
         { rotate: `${turn * play}deg` },
@@ -133,7 +153,7 @@ function DockView({ config }: { config: DockConfig }) {
 
   const onPet = playing ? poke : config.pet.onPress;
   const rects = actionRects(target);
-  const free = target.open === 1;
+  const free = target.open === 1 && target.hidden === 0;
   // Where the page starts to fade, a line higher when a hint sits above the dock.
   const floor = target.bottom - DOCK_CLEARANCE - (config.hint ? HINT_HEIGHT : 0);
 
@@ -220,7 +240,9 @@ function DockView({ config }: { config: DockConfig }) {
           </Animated.View>
         </View>
       ) : null}
-      {config.composer ? <DockComposerField composer={config.composer} rect={rects.left} /> : null}
+      {config.composer ? (
+        <DockComposerField key={config.shape} composer={config.composer} rect={rects.left} />
+      ) : null}
 
       {config.hint ? (
         <Animated.View

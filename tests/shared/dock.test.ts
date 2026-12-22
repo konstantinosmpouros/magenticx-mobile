@@ -11,14 +11,19 @@ const PHONES = [
   { width: 393, height: 852, insetTop: 59, insetBottom: 34 },
   { width: 440, height: 956, insetTop: 62, insetBottom: 34 },
 ];
-const SHAPES: DockShape[] = ["bar", "composer", "open", "away", "play"];
+const SPOT = { x: 200, y: 400, size: 80 };
+const SHAPES: DockShape[] = ["bar", "composer", "open", "away", "play", "field", "inside"];
 
 it("draws a complete outline at every moment of every change of shape", () => {
   for (const phone of PHONES)
     for (const from of SHAPES)
       for (const to of SHAPES)
         for (let step = 0; step <= 20; step++) {
-          const frame = mixFrames(frameFor(from, phone), frameFor(to, phone), step / 20);
+          const frame = mixFrames(
+            frameFor(from, phone, SPOT),
+            frameFor(to, phone, SPOT),
+            step / 20,
+          );
           for (const side of ["left", "right"] as const) {
             const path = halfPath(frame, side);
             expect(path).toMatch(/^M.*Z$/);
@@ -40,4 +45,24 @@ it("keeps the pet and both actions on the screen, and the free pet clear of the 
     // The body fills about 70% of the pet's box, the rest is its glow.
     expect(open.petY + open.petSize * 0.35).toBeLessThan(open.topL);
   }
+});
+
+it("lays the field from edge to edge, with nothing left of the other side", () => {
+  for (const phone of PHONES) {
+    const field = frameFor("field", phone);
+    const { left, right } = actionRects(field);
+    expect(left.left + left.width).toBeCloseTo(field.right);
+    expect(right.width).toBe(0);
+    expect(halfPath(field, "right")).toBe("M0 0Z");
+    expect(field.petY + field.petSize * 0.35).toBeLessThan(field.topL);
+  }
+});
+
+it("sends the pet to the spot the screen gives, and hides it there", () => {
+  expect(frameFor("inside", PHONES[1], SPOT)).toMatchObject({
+    petX: 200,
+    petY: 400,
+    petSize: 80,
+    hidden: 1,
+  });
 });

@@ -17,7 +17,7 @@ import { useDock, type DockAction } from "@/shared/ui/dock";
 import { Txt } from "@/shared/ui/Txt";
 
 import { useSignIn, type SignInPhase } from "../hooks/useSignIn";
-import { ProviderMark, type Provider } from "./ProviderMark";
+import { PROVIDER_NAMES, ProviderMark, type Provider } from "./ProviderMark";
 
 const MOOD: Record<SignInPhase, CompanionState> = {
   ready: "idle",
@@ -28,8 +28,6 @@ const MOOD: Record<SignInPhase, CompanionState> = {
   failed: "sad",
 };
 
-const NAMES: Record<Provider, string> = { microsoft: "Microsoft", oracle: "Oracle" };
-
 export function SignInScreen() {
   const { t } = useTranslation();
   const { colors } = useTheme();
@@ -38,8 +36,8 @@ export function SignInScreen() {
   const busy = phase === "waiting" || phase === "signedIn";
 
   const action = (provider: Provider): DockAction => ({
-    label: NAMES[provider],
-    spoken: t("signIn.with", { name: NAMES[provider] }),
+    label: PROVIDER_NAMES[provider],
+    spoken: t("signIn.with", { name: PROVIDER_NAMES[provider] }),
     icon: <ProviderMark provider={provider} />,
     onPress: () => void start(provider),
   });

@@ -30,8 +30,8 @@ export const colors: Record<ThemeMode, Record<ColorToken, string>> = {
 
 export const spacing = { xs: 4, sm: 8, md: 12, gutter: 20, lg: 24, xl: 34 } as const;
 
-/** Every box is round: cards, what sits beside or inside them, and small marks. */
-export const radius = { card: 30, inner: 24, mark: 8 } as const;
+/** Every box is round: panels, cards, what sits beside or inside them, and small marks. */
+export const radius = { sheet: 34, card: 30, inner: 24, mark: 8 } as const;
 
 /** The smallest comfortable target for a finger. */
 export const TOUCH = 44;

@@ -1,0 +1,132 @@
+/** Past conversations by day, with a search, a new one at the top and the settings at the bottom. */
+import { useRouter } from "expo-router";
+import { useState } from "react";
+import { useTranslation } from "react-i18next";
+import { Pressable, SectionList, StyleSheet, TextInput, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+
+import { radius, spacing, typography } from "@/shared/theme/tokens";
+import { useTheme } from "@/shared/theme/useTheme";
+import { Icon, type IconName } from "@/shared/ui/Icon";
+import { usePanels } from "@/shared/ui/panels";
+import { Txt } from "@/shared/ui/Txt";
+import { useWorkspace } from "@/shared/workspace";
+
+import { byDay } from "../search";
+import { ConversationRow } from "./ConversationRow";
+
+export function ConversationsPanel() {
+  const { t } = useTranslation();
+  const { mode, colors } = useTheme();
+  const insets = useSafeAreaInsets();
+  const router = useRouter();
+  const recent = useWorkspace((work) => work.recent);
+  const { closeAll, openSheet } = usePanels.getState();
+  const [query, setQuery] = useState("");
+
+  const leave = () => {
+    setQuery("");
+    closeAll();
+  };
+  // A conversation lies on home, so back from it never walks through the ones read before.
+  const open = (id: string) => {
+    leave();
+    router.dismissTo("/");
+    router.push(`/chat/${id}`);
+  };
+
+  return (
+    <View style={[styles.panel, { paddingTop: insets.top + 4, paddingBottom: insets.bottom + 4 }]}>
+      <View style={[styles.search, { backgroundColor: colors.soft }]}>
+        <Icon name="find" color={colors.muted} />
+        <TextInput
+          accessibilityLabel={t("chats.search")}
+          placeholder={t("chats.search")}
+          placeholderTextColor={colors.muted}
+          selectionColor={colors.muted}
+          cursorColor={colors.ink}
+          keyboardAppearance={mode}
+          value={query}
+          onChangeText={setQuery}
+          autoCorrect={false}
+          returnKeyType="search"
+          clearButtonMode="while-editing"
+          maxFontSizeMultiplier={1.3}
+          style={[typography.body, styles.input, { color: colors.ink }]}
+        />
+      </View>
+      <PanelButton
+        icon="pen"
+        label={t("chats.new")}
+        onPress={() => {
+          leave();
+          router.dismissTo("/");
+        }}
+      />
+      <SectionList
+        style={styles.list}
+        sections={byDay(recent, query)}
+        keyExtractor={(item) => item.id}
+        renderItem={({ item }) => <ConversationRow item={item} onOpen={open} />}
+        renderSectionHeader={({ section }) => (
+          <Txt variant="small" color="muted" accessibilityRole="header" style={styles.day}>
+            {t(`chats.${section.day}`)}
+          </Txt>
+        )}
+        stickySectionHeadersEnabled={false}
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
+        showsVerticalScrollIndicator={false}
+        ListEmptyComponent={
+          <Txt color="muted" style={styles.day}>
+            {t("chats.none")}
+          </Txt>
+        }
+      />
+      <PanelButton
+        icon="settings"
+        label={t("chats.settings")}
+        onPress={() => openSheet("settings")}
+      />
+    </View>
+  );
+}
+
+type PanelButtonProps = { icon: IconName; label: string; onPress: () => void };
+
+function PanelButton({ icon, label, onPress }: PanelButtonProps) {
+  const { colors } = useTheme();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      onPress={onPress}
+      style={({ pressed }) => [styles.button, { opacity: pressed ? 0.5 : 1 }]}
+    >
+      <Icon name={icon} color={colors.ink} />
+      <Txt variant="label">{label}</Txt>
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  panel: { flex: 1, paddingHorizontal: spacing.md },
+  search: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    height: 48,
+    paddingHorizontal: 14,
+    borderRadius: radius.inner,
+  },
+  input: { flex: 1, height: 48, lineHeight: undefined, padding: 0, outlineWidth: 0 },
+  button: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    minHeight: 48,
+    marginTop: 4,
+    paddingHorizontal: 14,
+  },
+  list: { flex: 1 },
+  day: { paddingTop: 18, paddingBottom: 4, paddingHorizontal: 14 },
+});

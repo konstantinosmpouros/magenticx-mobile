@@ -10,6 +10,7 @@ import type {
   AgentSummary,
   Conversation,
   ConversationSummary,
+  Day,
   RunningJob,
   VoiceLines,
   WaitingItem,
@@ -17,10 +18,9 @@ import type {
 
 export type SampleWork = {
   waiting: WaitingItem[];
-  running: RunningJob[];
   recent: ConversationSummary[];
   agents: AgentSummary[];
-  conversation: Omit<Conversation, "id">;
+  conversations: Record<string, Conversation>;
   voice: VoiceLines;
   /** The answer to the suggested step, and to anything else. */
   replies: { suggested: string; other: string };
@@ -66,16 +66,42 @@ function answerEvents(bills: Bill[], before: string, chartTitle: string, after: 
   ];
 }
 
-function conversationOf(question: string, events: ReturnType<typeof answerEvents>, next: string) {
-  const timeline = finalizeTimeline(reduceTimelineEvents(createTimeline(), events), "completed");
-  return {
-    agent: "Omni",
-    suggestion: next,
-    messages: [
-      { id: "question", role: "user" as const, text: question },
-      { id: "answer", role: "assistant" as const, timeline, running: false },
-    ],
-  };
+type Talk = {
+  id: string;
+  title: string;
+  day: Day;
+  agent?: string;
+  unread?: boolean;
+  ask: string;
+  /** The answer: plain text, or the event log of a richer one. Missing while the agent still works. */
+  answer?: string | ReturnType<typeof answerEvents>;
+  suggestion?: string;
+  job?: RunningJob;
+};
+
+/** Turn the short form above into what the screens read: the list and the conversations behind it. */
+function talks(all: Talk[]): Pick<SampleWork, "recent" | "conversations"> {
+  const recent = all.map(({ id, title, day, agent = "Omni", unread = false, job }) => ({
+    ...{ id, title, day, agent, unread },
+    running: job !== undefined,
+  }));
+  const conversations = all.map(({ id, agent = "Omni", ask, answer, suggestion, job }) => {
+    const events =
+      typeof answer === "string" ? [{ type: "TEXT_MESSAGE_CHUNK", delta: answer }] : answer;
+    const timeline =
+      events && finalizeTimeline(reduceTimelineEvents(createTimeline(), events), "completed");
+    const conversation: Conversation = {
+      ...{ id, agent, suggestion, job },
+      messages: [
+        { id: "question", role: "user", text: ask },
+        ...(timeline
+          ? [{ id: "answer", role: "assistant" as const, timeline, running: false }]
+          : []),
+      ],
+    };
+    return [id, conversation] as const;
+  });
+  return { recent, conversations: Object.fromEntries(conversations) };
 }
 
 const english = (): SampleWork => ({
@@ -103,54 +129,92 @@ const english = (): SampleWork => ({
       options: ["Only Athens", "All of Greece"],
     },
   ],
-  running: [
-    {
-      id: "solar",
-      title: "Solar panels in apartment blocks",
-      step: "Reading source 9 of 14",
-      done: 9,
-      total: 14,
-    },
-  ],
-  recent: [
-    { id: "brief", agent: "Omni", title: "Morning brief", when: "7:30", unread: true },
-    {
-      id: "trip",
-      agent: "Omni",
-      title: "Three days in Ioannina",
-      when: "Yesterday",
-      unread: false,
-    },
-    {
-      id: "invoices",
-      agent: "Invoices",
-      title: "November invoices",
-      when: "Yesterday",
-      unread: false,
-    },
-    { id: "menu", agent: "Omni", title: "Christmas menu for ten", when: "Sunday", unread: false },
-  ],
   agents: [
     { id: "omni", name: "Omni", purpose: "Anything" },
     { id: "research", name: "Deep Research", purpose: "Long searches with sources" },
     { id: "invoices", name: "Invoices", purpose: "Your own agent" },
   ],
-  conversation: conversationOf(
-    "Why was my electricity bill so high in November?",
-    answerEvents(
-      [
-        { month: "Sep", kwh: 254, file: "bill-sep.pdf" },
-        { month: "Oct", kwh: 268, file: "bill-oct.pdf" },
-        { month: "Nov", kwh: 412, file: "bill-nov.pdf" },
-      ],
-      "## The water heater. It accounts for almost all of the increase.\n\nYou used **412 kWh**, against 268 in October. The extra use falls between 6 and 9 in the morning, every day.",
-      "Electricity per month",
-      "Set a timer for 5 to 6:30 and you should save about €25 a month.",
-    ),
-    "Remind me to buy a timer",
-  ),
+  ...talks([
+    {
+      id: "solar",
+      title: "Solar panels in apartment blocks",
+      day: "today",
+      agent: "Deep Research",
+      ask: "What applies to solar panels in apartment blocks?",
+      job: { step: "Reading source 9 of 14", done: 9, total: 14 },
+    },
+    {
+      id: "brief",
+      title: "Morning brief",
+      day: "today",
+      unread: true,
+      ask: "Every morning, tell me what the day has.",
+      answer: "Good morning. The dentist is at ten and Maria comes at five. Rain until noon.",
+    },
+    {
+      id: "bill",
+      title: "Electricity bill",
+      day: "today",
+      ask: "Why was my electricity bill so high in November?",
+      answer: answerEvents(
+        [
+          { month: "Sep", kwh: 254, file: "bill-sep.pdf" },
+          { month: "Oct", kwh: 268, file: "bill-oct.pdf" },
+          { month: "Nov", kwh: 412, file: "bill-nov.pdf" },
+        ],
+        "## The water heater. It accounts for almost all of the increase.\n\nYou used **412 kWh**, against 268 in October. The extra use falls between 6 and 9 in the morning, every day.",
+        "Electricity per month",
+        "Set a timer for 5 to 6:30 and you should save about €25 a month.",
+      ),
+      suggestion: "Remind me to buy a timer",
+    },
+    {
+      id: "trip",
+      title: "Three days in Ioannina",
+      day: "yesterday",
+      ask: "Three days in Ioannina, without a car?",
+      answer:
+        "Yes. The old town and the island on foot and by boat, and one day in Metsovo by bus.",
+    },
+    {
+      id: "invoices",
+      title: "November invoices",
+      day: "yesterday",
+      agent: "Invoices",
+      ask: "Which November invoices are unpaid?",
+      answer: "Two, €640 in total. The older one was due on 30 November.",
+    },
+    {
+      id: "menu",
+      title: "Christmas menu for ten",
+      day: "week",
+      ask: "A Christmas menu for ten, most of it made the day before.",
+      answer:
+        "Pork with chestnuts, a potato gratin and a winter salad. Only the salad is left for the day itself.",
+    },
+    {
+      id: "service",
+      title: "Car service costs",
+      day: "week",
+      ask: "Is €380 a lot for the 60,000 km service?",
+      answer: "A little above the usual. Ask what the parts cost on their own.",
+    },
+    {
+      id: "meeting",
+      title: "Notes from the Monday meeting",
+      day: "week",
+      ask: "Turn my notes into three actions.",
+      answer: "Send the offer, book the visit, and ask for the building's plans.",
+    },
+    {
+      id: "letter",
+      title: "Letter to the landlord",
+      day: "week",
+      ask: "Write to the landlord about the damp.",
+      answer: "The letter is ready. It asks for a visit within ten days.",
+    },
+  ]),
   voice: {
-    agent: "Omni",
     question: "What do I have tomorrow?",
     reply: "Two things. The dentist at ten, and Maria's visit at five.",
   },
@@ -185,54 +249,94 @@ const greek = (): SampleWork => ({
       options: ["Μόνο Αθήνα", "Όλη η Ελλάδα"],
     },
   ],
-  running: [
-    {
-      id: "solar",
-      title: "Φωτοβολταϊκά σε πολυκατοικίες",
-      step: "Διαβάζει την πηγή 9 από 14",
-      done: 9,
-      total: 14,
-    },
-  ],
-  recent: [
-    { id: "brief", agent: "Omni", title: "Πρωινή σύνοψη", when: "7:30", unread: true },
-    { id: "trip", agent: "Omni", title: "Τριήμερο στα Γιάννενα", when: "Χθες", unread: false },
-    {
-      id: "invoices",
-      agent: "Invoices",
-      title: "Τιμολόγια Νοεμβρίου",
-      when: "Χθες",
-      unread: false,
-    },
-    {
-      id: "menu",
-      agent: "Omni",
-      title: "Χριστουγεννιάτικο μενού για δέκα",
-      when: "Κυριακή",
-      unread: false,
-    },
-  ],
   agents: [
     { id: "omni", name: "Omni", purpose: "Για τα πάντα" },
     { id: "research", name: "Deep Research", purpose: "Μεγάλες έρευνες με πηγές" },
     { id: "invoices", name: "Invoices", purpose: "Ο δικός σου agent" },
   ],
-  conversation: conversationOf(
-    "Γιατί ήρθε τόσο ψηλά ο λογαριασμός ρεύματος τον Νοέμβριο;",
-    answerEvents(
-      [
-        { month: "Σεπ", kwh: 254, file: "logariasmos-sep.pdf" },
-        { month: "Οκτ", kwh: 268, file: "logariasmos-okt.pdf" },
-        { month: "Νοε", kwh: 412, file: "logariasmos-noe.pdf" },
-      ],
-      "## Ο θερμοσίφωνας. Από εκεί βγαίνει σχεδόν όλη η αύξηση.\n\nΈκαψες **412 kWh**, ενώ τον Οκτώβριο 268. Η επιπλέον κατανάλωση πέφτει κάθε μέρα από τις 6 ως τις 9 το πρωί.",
-      "Ρεύμα ανά μήνα",
-      "Με χρονοδιακόπτη από τις 5 ως τις 6:30 θα γλιτώνεις περίπου 25 € τον μήνα.",
-    ),
-    "Θύμισέ μου να πάρω χρονοδιακόπτη",
-  ),
+  ...talks([
+    {
+      id: "solar",
+      title: "Φωτοβολταϊκά σε πολυκατοικίες",
+      day: "today",
+      agent: "Deep Research",
+      ask: "Τι ισχύει για φωτοβολταϊκά σε πολυκατοικίες;",
+      job: { step: "Διαβάζει την πηγή 9 από 14", done: 9, total: 14 },
+    },
+    {
+      id: "brief",
+      title: "Πρωινή σύνοψη",
+      day: "today",
+      unread: true,
+      ask: "Κάθε πρωί, πες μου τι έχει η μέρα.",
+      answer:
+        "Καλημέρα. Οδοντίατρος στις δέκα, και στις πέντε έρχεται η Μαρία. Βροχή ως το μεσημέρι.",
+    },
+    {
+      id: "bill",
+      title: "Λογαριασμός ρεύματος",
+      day: "today",
+      ask: "Γιατί ήρθε τόσο ψηλά ο λογαριασμός ρεύματος τον Νοέμβριο;",
+      answer: answerEvents(
+        [
+          { month: "Σεπ", kwh: 254, file: "logariasmos-sep.pdf" },
+          { month: "Οκτ", kwh: 268, file: "logariasmos-okt.pdf" },
+          { month: "Νοε", kwh: 412, file: "logariasmos-noe.pdf" },
+        ],
+        "## Ο θερμοσίφωνας. Από εκεί βγαίνει σχεδόν όλη η αύξηση.\n\nΈκαψες **412 kWh**, ενώ τον Οκτώβριο 268. Η επιπλέον κατανάλωση πέφτει κάθε μέρα από τις 6 ως τις 9 το πρωί.",
+        "Ρεύμα ανά μήνα",
+        "Με χρονοδιακόπτη από τις 5 ως τις 6:30 θα γλιτώνεις περίπου 25 € τον μήνα.",
+      ),
+      suggestion: "Θύμισέ μου να πάρω χρονοδιακόπτη",
+    },
+    {
+      id: "trip",
+      title: "Τριήμερο στα Γιάννενα",
+      day: "yesterday",
+      ask: "Τριήμερο στα Γιάννενα χωρίς αυτοκίνητο;",
+      answer:
+        "Γίνεται. Παλιά πόλη και νησί με τα πόδια και το καραβάκι, και μία μέρα Μέτσοβο με το λεωφορείο.",
+    },
+    {
+      id: "invoices",
+      title: "Τιμολόγια Νοεμβρίου",
+      day: "yesterday",
+      agent: "Invoices",
+      ask: "Ποια τιμολόγια του Νοεμβρίου δεν πληρώθηκαν;",
+      answer: "Δύο, συνολικά 640 €. Το παλιότερο έληγε στις 30 Νοεμβρίου.",
+    },
+    {
+      id: "menu",
+      title: "Χριστουγεννιάτικο μενού για δέκα",
+      day: "week",
+      ask: "Χριστουγεννιάτικο μενού για δέκα, τα πιο πολλά από την προηγούμενη.",
+      answer:
+        "Χοιρινό με κάστανα, πατάτες ογκρατέν και χειμωνιάτικη σαλάτα. Ανήμερα μένει μόνο η σαλάτα.",
+    },
+    {
+      id: "service",
+      title: "Κόστος σέρβις αυτοκινήτου",
+      day: "week",
+      ask: "Είναι πολλά 380 € για σέρβις στα 60.000 χιλιόμετρα;",
+      answer: "Λίγο πάνω από το συνηθισμένο. Ζήτα να σου γράψουν ξεχωριστά τα ανταλλακτικά.",
+    },
+    {
+      id: "meeting",
+      title: "Σημειώσεις από τη σύσκεψη της Δευτέρας",
+      day: "week",
+      ask: "Βγάλε από τις σημειώσεις μου τρεις ενέργειες.",
+      answer:
+        "Να σταλεί η προσφορά, να κλειστεί η επίσκεψη και να ζητηθούν τα σχέδια της πολυκατοικίας.",
+    },
+    {
+      id: "letter",
+      title: "Επιστολή στον ιδιοκτήτη",
+      day: "week",
+      ask: "Γράψε στον ιδιοκτήτη για την υγρασία.",
+      answer: "Η επιστολή είναι έτοιμη. Ζητάει επίσκεψη μέσα σε δέκα μέρες.",
+    },
+  ]),
   voice: {
-    agent: "Omni",
     question: "Τι έχω αύριο;",
     reply: "Δύο πράγματα. Οδοντίατρο στις δέκα και την επίσκεψη της Μαρίας στις πέντε.",
   },

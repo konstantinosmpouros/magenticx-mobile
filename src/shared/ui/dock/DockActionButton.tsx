@@ -67,6 +67,9 @@ export function DockActionButton({ action, rect }: { action: DockAction; rect: R
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={action.spoken ?? action.label}
+        accessibilityState={
+          action.selected === undefined ? undefined : { selected: action.selected }
+        }
         accessibilityHint={action.hold ? t("dock.hold") : undefined}
         // A screen reader's double tap is already deliberate, so it does not have to hold.
         // Android calls it an action, iPhone a tap.

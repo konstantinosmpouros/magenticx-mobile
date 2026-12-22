@@ -5,14 +5,16 @@ import { create } from "zustand";
 import type { CompanionState } from "@/core";
 import type { IconName } from "@/shared/ui/Icon";
 
-import type { DockShape } from "./geometry";
+import type { DockShape, PetSpot } from "./geometry";
 
 export type DockAction = {
   label: string;
   /** What a screen reader says, when the label alone is too short. */
   spoken?: string;
   /** One of the app's icons, or a mark with its own colours. */
-  icon: IconName | ReactElement;
+  icon?: IconName | ReactElement;
+  /** The actions are a choice, and this is the one made. */
+  selected?: boolean;
   onPress: () => void;
   /** The action goes out into the world: it takes a press and hold, never a tap. */
   hold?: boolean;
@@ -27,7 +29,13 @@ export type DockConfig = {
   shape: DockShape;
   actions?: { left: DockAction; right: DockAction };
   composer?: DockComposer;
-  pet: { state: CompanionState; label: string; onPress?: () => void };
+  pet: {
+    state: CompanionState;
+    label: string;
+    onPress?: () => void;
+    /** Where it goes in, for the shape `inside`. */
+    spot?: PetSpot;
+  };
   /** One line above the dock. */
   hint?: string;
 };

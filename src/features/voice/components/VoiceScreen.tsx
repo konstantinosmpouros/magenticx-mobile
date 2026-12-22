@@ -1,4 +1,4 @@
-/** Voice: the magnet opens into two controls and the pet is free, with the words above it. */
+/** Voice: the magnet opens into two controls and the pet is free, with the agent's name and the words above it. */
 import { useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
@@ -8,6 +8,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { spacing } from "@/shared/theme/tokens";
 import { useTheme } from "@/shared/theme/useTheme";
 import { useDock } from "@/shared/ui/dock";
+import { AgentTitle, ModeBar } from "@/shared/ui/modes";
 import { Txt } from "@/shared/ui/Txt";
 import { useWorkspace } from "@/shared/workspace";
 
@@ -19,6 +20,7 @@ export function VoiceScreen() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const lines = useWorkspace((work) => work.voice);
+  const agent = useWorkspace((work) => work.agent);
   const { phase, muted, toggleMute } = useVoiceSession();
 
   useDock({
@@ -33,24 +35,22 @@ export function VoiceScreen() {
         onPress: () => (router.canGoBack() ? router.back() : router.replace("/")),
       },
     },
-    pet: { state: muted ? "muted" : phase, label: lines.agent },
+    pet: { state: muted ? "muted" : phase, label: agent },
   });
 
   const words = phase === "speaking" ? lines.reply : lines.question;
   return (
-    <View
-      style={[styles.screen, { backgroundColor: colors.background, paddingTop: insets.top + 14 }]}
-    >
-      <Txt variant="small" color="muted" accessibilityLiveRegion="polite">
-        {muted ? t("voice.muted") : t(`voice.${phase}`, { agent: lines.agent })}
-      </Txt>
-      <Animated.View key={words} entering={FadeIn}>
-        <Txt variant="title">{words}</Txt>
+    <View style={[styles.screen, { backgroundColor: colors.background, paddingTop: insets.top }]}>
+      <ModeBar mode="voice" />
+      <AgentTitle line={muted ? t("voice.muted") : t(`voice.${phase}`)} />
+      <Animated.View key={words} entering={FadeIn} style={styles.words}>
+        <Txt variant="heading">{words}</Txt>
       </Animated.View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, paddingHorizontal: spacing.lg, gap: 10 },
+  screen: { flex: 1 },
+  words: { paddingHorizontal: spacing.lg, paddingTop: 14 },
 });

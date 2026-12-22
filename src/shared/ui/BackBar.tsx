@@ -9,12 +9,22 @@ import { useTheme } from "@/shared/theme/useTheme";
 import { Icon } from "./Icon";
 import { Txt } from "./Txt";
 
-export function BackBar({ title }: { title?: string }) {
+type BackBarProps = {
+  title?: string;
+  /** After going back, such as opening the panel this screen came from. */
+  onLeft?: () => void;
+};
+
+export function BackBar({ title, onLeft }: BackBarProps) {
   const { t } = useTranslation();
   const { colors } = useTheme();
   const router = useRouter();
   // Opened from a link there is nothing behind, so back means home.
-  const back = () => (router.canGoBack() ? router.back() : router.replace("/"));
+  const back = () => {
+    if (router.canGoBack()) router.back();
+    else router.replace("/");
+    onLeft?.();
+  };
   return (
     <View style={styles.bar}>
       <Pressable

@@ -14,7 +14,6 @@ import type {
   ChatMessage,
   Conversation,
   ConversationSummary,
-  RunningJob,
   VoiceLines,
   WaitingItem,
 } from "./types";
@@ -24,16 +23,20 @@ const WORD_MS = 70;
 
 type Workspace = {
   waiting: WaitingItem[];
-  running: RunningJob[];
   recent: ConversationSummary[];
   agents: AgentSummary[];
+  /** The agent the next conversation is with, in text and in voice. */
+  agent: string;
   conversations: Record<string, Conversation>;
   voice: VoiceLines;
   loadSample: (language: string) => void;
   /** The agent got its answer or its yes or no, so nothing waits here any more. */
   settle: (id: string) => void;
-  /** Start an empty conversation with an agent and return its id. */
-  begin: (agent: string) => string;
+  choose: (agent: string) => void;
+  /** The person has seen what is in it. */
+  read: (conversationId: string) => void;
+  /** Start a conversation with the chosen agent and return its id. */
+  begin: (text: string) => string;
   send: (conversationId: string, text: string) => void;
 };
 
@@ -83,27 +86,35 @@ export const useWorkspace = create<Workspace>()((set, get) => {
 
   return {
     waiting: [],
-    running: [],
     recent: [],
     agents: [],
+    agent: "",
     conversations: {},
-    voice: { agent: "", question: "", reply: "" },
+    voice: { question: "", reply: "" },
     loadSample: (language) => {
-      const { conversation, replies: words, ...work } = sampleWork(language);
+      const { replies: words, ...work } = sampleWork(language);
       replies = words;
-      set({
-        ...work,
-        conversations: Object.fromEntries(
-          work.recent.map(({ id, agent }) => [id, { ...conversation, id, agent }]),
-        ),
-      });
+      set({ ...work, agent: work.agents[0].name });
     },
+    choose: (agent) => set({ agent }),
+    read: (id) =>
+      set(({ recent }) =>
+        recent.some((item) => item.id === id && item.unread)
+          ? { recent: recent.map((item) => (item.id === id ? { ...item, unread: false } : item)) }
+          : {},
+      ),
     settle: (id) => set(({ waiting }) => ({ waiting: waiting.filter((item) => item.id !== id) })),
-    begin: (agent) => {
+    begin: (text) => {
       const id = nextId();
-      set(({ conversations }) => ({
+      const { agent } = get();
+      set(({ conversations, recent }) => ({
         conversations: { ...conversations, [id]: { id, agent, messages: [] } },
+        recent: [
+          { id, title: text, agent, day: "today", unread: false, running: false },
+          ...recent,
+        ],
       }));
+      get().send(id, text);
       return id;
     },
     send: (conversationId, text) => {

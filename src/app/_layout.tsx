@@ -1,4 +1,4 @@
-/** The root of every screen: settings, language, typeface, theme, navigation, and the dock above it all. */
+/** The root of every screen: settings, language, typeface, theme, navigation, the dock above it, and the panels above that. */
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
@@ -6,12 +6,19 @@ import i18n from "i18next";
 import { useEffect } from "react";
 import { KeyboardProvider } from "react-native-keyboard-controller";
 
+import { PROVIDER_NAMES } from "@/features/auth/components/ProviderMark";
 import { useSession } from "@/features/auth/hooks/useSession";
+import { ConversationsPanel } from "@/features/conversations/components/ConversationsPanel";
+import { AgentsSheet } from "@/features/home/components/AgentsSheet";
+import { NotificationsSheet } from "@/features/notifications/components/NotificationsSheet";
+import { SettingsSheet } from "@/features/settings/components/SettingsSheet";
 import { readEnv } from "@/shared/config/env";
-import { startI18n } from "@/shared/i18n";
+import { languageFor, showLanguage, startI18n } from "@/shared/i18n";
+import { usePreferences, usePreferencesReady } from "@/shared/preferences";
 import { useAppFonts } from "@/shared/theme/useAppFonts";
 import { useTheme } from "@/shared/theme/useTheme";
 import { Dock } from "@/shared/ui/dock";
+import { SidePanel, usePanels } from "@/shared/ui/panels";
 import { useWorkspace } from "@/shared/workspace";
 
 readEnv();
@@ -21,8 +28,21 @@ void SplashScreen.preventAutoHideAsync();
 
 export default function RootLayout() {
   const { mode, colors } = useTheme();
-  const ready = useAppFonts();
-  const signedIn = useSession((session) => session.signedIn);
+  const fonts = useAppFonts();
+  const remembered = usePreferencesReady();
+  const ready = fonts && remembered;
+  const { signedIn, provider, leave } = useSession();
+  const language = usePreferences((preferences) => preferences.language);
+  const closeAll = usePanels((panels) => panels.closeAll);
+
+  useEffect(() => {
+    if (!remembered) return;
+    const next = languageFor(language);
+    void showLanguage(next).then((changed) => {
+      // The sample is written in a language too.
+      if (changed) useWorkspace.getState().loadSample(next);
+    });
+  }, [remembered, language]);
   useEffect(() => {
     if (ready) SplashScreen.hide();
   }, [ready]);
@@ -43,21 +63,32 @@ export default function RootLayout() {
   return (
     <KeyboardProvider>
       <ThemeProvider value={navigationTheme}>
-        <StatusBar style="auto" />
-        <Stack screenOptions={{ headerShown: false }}>
-          <Stack.Protected guard={!signedIn}>
-            <Stack.Screen name="sign-in" options={{ animation: "fade" }} />
-          </Stack.Protected>
-          <Stack.Protected guard={signedIn}>
-            <Stack.Screen name="index" options={{ animation: "fade" }} />
-            <Stack.Screen name="chat/new" />
-            <Stack.Screen name="chat/[id]" />
-            <Stack.Screen name="approvals/[id]" />
-            {/* The pet travels here from the dock, so the screen under it only fades. */}
-            <Stack.Screen name="voice" options={{ animation: "fade" }} />
-          </Stack.Protected>
-        </Stack>
-        <Dock />
+        <StatusBar style={mode === "dark" ? "light" : "dark"} />
+        <SidePanel panel={signedIn ? <ConversationsPanel /> : null}>
+          <Stack screenOptions={{ headerShown: false }}>
+            <Stack.Protected guard={!signedIn}>
+              <Stack.Screen name="sign-in" options={{ animation: "fade" }} />
+            </Stack.Protected>
+            <Stack.Protected guard={signedIn}>
+              <Stack.Screen name="index" options={{ animation: "fade" }} />
+              <Stack.Screen name="chat/[id]" />
+              <Stack.Screen name="approvals/[id]" />
+              {/* The pet travels here from the dock, so the screen under it only fades. */}
+              <Stack.Screen name="voice" options={{ animation: "fade" }} />
+              <Stack.Screen name="avatar" options={{ animation: "fade" }} />
+            </Stack.Protected>
+          </Stack>
+          <Dock />
+        </SidePanel>
+        <AgentsSheet />
+        <NotificationsSheet />
+        <SettingsSheet
+          provider={PROVIDER_NAMES[provider]}
+          onSignOut={() => {
+            closeAll();
+            leave();
+          }}
+        />
       </ThemeProvider>
     </KeyboardProvider>
   );

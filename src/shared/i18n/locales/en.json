@@ -3,7 +3,8 @@
     "name": "magenticX"
   },
   "common": {
-    "back": "Back"
+    "back": "Back",
+    "close": "Close"
   },
   "dock": {
     "hold": "Press and hold"
@@ -36,19 +37,7 @@
       "body": "Try again."
     }
   },
-  "home": {
-    "waitingNone": "Nothing needs you",
-    "waitingOne": "One thing needs you",
-    "waitingTwo": "Two things need you",
-    "waitingMany": "{{number}} things need you",
-    "running": "Working now",
-    "recent": "Recent",
-    "chats": "Chats",
-    "write": "Write",
-    "unread": "new"
-  },
   "chat": {
-    "who": "Who is it for?",
     "writeTo": "Write to {{agent}}",
     "send": "Send",
     "empty": "What do you need?",
@@ -56,7 +45,9 @@
     "thinking": "Thinking",
     "stepOne": "1 step",
     "stepMany": "{{number}} steps",
-    "stepsIn": "{{steps}} in {{seconds}} s"
+    "stepsIn": "{{steps}} in {{seconds}} s",
+    "message": "Message",
+    "later": "I'll let you know when it's ready."
   },
   "approval": {
     "open": "Opens the request",
@@ -74,6 +65,60 @@
     "muted": "Muted",
     "listening": "Listening",
     "thinking": "Thinking",
-    "speaking": "{{agent}} is talking"
+    "speaking": "Talking"
+  },
+  "modes": {
+    "text": "Text",
+    "voice": "Voice",
+    "avatar": "Avatar"
+  },
+  "agents": {
+    "title": "Choose an agent",
+    "current": "Agent: {{agent}}",
+    "change": "Opens the list of agents"
+  },
+  "chats": {
+    "title": "Conversations",
+    "close": "Close conversations",
+    "search": "Search conversations",
+    "new": "New conversation",
+    "settings": "Settings",
+    "none": "No conversation matches.",
+    "unread": "new message",
+    "running": "working",
+    "today": "Today",
+    "yesterday": "Yesterday",
+    "week": "Previous 7 days"
+  },
+  "notifications": {
+    "title": "Notifications",
+    "count": "Notifications: {{number}}",
+    "none": "Nothing new. Approvals and questions from your agents show up here."
+  },
+  "settings": {
+    "title": "Settings",
+    "account": "Your account",
+    "signedInWith": "Signed in with {{name}}",
+    "general": "General",
+    "theme": "Theme",
+    "themeSystem": "Phone",
+    "themeLight": "Light",
+    "themeDark": "Dark",
+    "language": "Language",
+    "notifications": "Notifications",
+    "notifyRequests": "Approvals and questions",
+    "notifyAnswers": "Finished answers",
+    "personalization": "Personalization",
+    "agentMemory": "Agent memory",
+    "agentMemoryLine": "They remember what matters about you",
+    "chatHistory": "Reference chat history",
+    "chatHistoryLine": "They can search your earlier chats",
+    "voice": "Voice",
+    "omniVoice": "Omni's voice",
+    "signOut": "Sign out",
+    "elsewhere": "Providers, usage and data export are in magenticX on your computer."
+  },
+  "avatar": {
+    "soon": "Coming soon"
   }
 }

@@ -3,7 +3,8 @@
     "name": "magenticX"
   },
   "common": {
-    "back": "Πίσω"
+    "back": "Πίσω",
+    "close": "Κλείσιμο"
   },
   "dock": {
     "hold": "Κράτησε πατημένο"
@@ -36,19 +37,7 @@
       "body": "Δοκίμασε ξανά."
     }
   },
-  "home": {
-    "waitingNone": "Δεν σε περιμένει τίποτα",
-    "waitingOne": "Ένα πράγμα σε περιμένει",
-    "waitingTwo": "Δύο πράγματα σε περιμένουν",
-    "waitingMany": "{{number}} πράγματα σε περιμένουν",
-    "running": "Δουλεύει τώρα",
-    "recent": "Πρόσφατα",
-    "chats": "Συνομιλίες",
-    "write": "Γράψε",
-    "unread": "νέο"
-  },
   "chat": {
-    "who": "Σε ποιον γράφεις;",
     "writeTo": "Γράψε στον {{agent}}",
     "send": "Στείλε",
     "empty": "Τι χρειάζεσαι;",
@@ -56,7 +45,9 @@
     "thinking": "Σκέφτεται",
     "stepOne": "1 βήμα",
     "stepMany": "{{number}} βήματα",
-    "stepsIn": "{{steps}} σε {{seconds}} δευτ."
+    "stepsIn": "{{steps}} σε {{seconds}} δευτ.",
+    "message": "Μήνυμα",
+    "later": "Θα σε ειδοποιήσω μόλις είναι έτοιμο."
   },
   "approval": {
     "open": "Ανοίγει το αίτημα",
@@ -74,6 +65,60 @@
     "muted": "Σε σίγαση",
     "listening": "Σε ακούει",
     "thinking": "Σκέφτεται",
-    "speaking": "Μιλάει ο {{agent}}"
+    "speaking": "Μιλάει"
+  },
+  "modes": {
+    "text": "Κείμενο",
+    "voice": "Φωνή",
+    "avatar": "Avatar"
+  },
+  "agents": {
+    "title": "Διάλεξε agent",
+    "current": "Agent: {{agent}}",
+    "change": "Ανοίγει τη λίστα με τους agents"
+  },
+  "chats": {
+    "title": "Συνομιλίες",
+    "close": "Κλείσε τις συνομιλίες",
+    "search": "Αναζήτηση συνομιλιών",
+    "new": "Νέα συνομιλία",
+    "settings": "Ρυθμίσεις",
+    "none": "Δεν βρέθηκε συνομιλία.",
+    "unread": "νέο μήνυμα",
+    "running": "δουλεύει",
+    "today": "Σήμερα",
+    "yesterday": "Χθες",
+    "week": "Προηγούμενες 7 ημέρες"
+  },
+  "notifications": {
+    "title": "Ειδοποιήσεις",
+    "count": "Ειδοποιήσεις: {{number}}",
+    "none": "Τίποτα νέο. Εδώ εμφανίζονται οι εγκρίσεις και οι ερωτήσεις των agents."
+  },
+  "settings": {
+    "title": "Ρυθμίσεις",
+    "account": "Ο λογαριασμός σου",
+    "signedInWith": "Σύνδεση με {{name}}",
+    "general": "Γενικά",
+    "theme": "Θέμα",
+    "themeSystem": "Κινητό",
+    "themeLight": "Φωτεινό",
+    "themeDark": "Σκούρο",
+    "language": "Γλώσσα",
+    "notifications": "Ειδοποιήσεις",
+    "notifyRequests": "Εγκρίσεις και ερωτήσεις",
+    "notifyAnswers": "Απαντήσεις που ολοκληρώθηκαν",
+    "personalization": "Εξατομίκευση",
+    "agentMemory": "Μνήμη των agents",
+    "agentMemoryLine": "Θυμούνται όσα έχουν σημασία για σένα",
+    "chatHistory": "Αναζήτηση στο ιστορικό",
+    "chatHistoryLine": "Μπορούν να ψάχνουν σε παλιές συνομιλίες",
+    "voice": "Φωνή",
+    "omniVoice": "Η φωνή του Omni",
+    "signOut": "Αποσύνδεση",
+    "elsewhere": "Οι πάροχοι, η χρήση και η εξαγωγή δεδομένων είναι στο magenticX από υπολογιστή."
+  },
+  "avatar": {
+    "soon": "Σύντομα διαθέσιμο"
   }
 }

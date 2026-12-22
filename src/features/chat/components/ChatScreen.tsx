@@ -1,6 +1,6 @@
 /** One conversation: the messages, the agent's next step, and the dock as its composer. */
 import { useRouter } from "expo-router";
-import { useRef } from "react";
+import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { FlatList, Pressable, StyleSheet, View, type FlatListInstance } from "react-native";
 import { KeyboardAvoidingView } from "react-native-keyboard-controller";
@@ -15,6 +15,7 @@ import { Txt } from "@/shared/ui/Txt";
 import { useWorkspace, type ChatMessage } from "@/shared/workspace";
 
 import { useAnswerMood } from "../hooks/useAnswerMood";
+import { JobProgress } from "./JobProgress";
 import { MessageRow } from "./MessageRow";
 
 const NONE: ChatMessage[] = [];
@@ -29,11 +30,16 @@ export function ChatScreen({ conversationId }: { conversationId: string }) {
   const paddingBottom = useDockSpace();
   const conversation = useWorkspace((work) => work.conversations[conversationId]);
   const sendTo = useWorkspace((work) => work.send);
+  const read = useWorkspace((work) => work.read);
+  const choose = useWorkspace((work) => work.choose);
   const messages = conversation?.messages ?? NONE;
   const mood = useAnswerMood(messages);
   const list = useRef<FlatListInstance>(null);
   const following = useRef(true);
   const opened = useRef(false);
+
+  // Also when a new message comes while it is open.
+  useEffect(() => read(conversationId), [read, conversationId, messages]);
 
   const send = (text: string) => {
     following.current = true;
@@ -47,13 +53,20 @@ export function ChatScreen({ conversationId }: { conversationId: string }) {
 
   useDock({
     shape: "composer",
-    composer: conversation
-      ? { placeholder: t("chat.writeTo", { agent: conversation.agent }), onSend: send }
-      : undefined,
-    pet: { state: mood, label: t("voice.talk"), onPress: () => router.push("/voice") },
+    composer: conversation ? { placeholder: t("chat.message"), onSend: send } : undefined,
+    pet: {
+      state: mood,
+      label: t("voice.talk"),
+      onPress: () => {
+        // Voice goes on with whoever this conversation is with.
+        if (conversation) choose(conversation.agent);
+        router.push("/voice");
+      },
+    },
   });
 
   const suggestion = conversation?.suggestion;
+  const job = conversation?.job;
   return (
     <View style={[styles.fill, { backgroundColor: colors.background, paddingTop: insets.top }]}>
       <BackBar title={conversation?.agent} />
@@ -79,7 +92,9 @@ export function ChatScreen({ conversationId }: { conversationId: string }) {
             </Txt>
           }
           ListFooterComponent={
-            suggestion ? (
+            job ? (
+              <JobProgress job={job} />
+            ) : suggestion ? (
               <Pressable
                 accessibilityRole="button"
                 onPress={() => send(suggestion)}

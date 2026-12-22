@@ -30,7 +30,10 @@ module.exports = defineConfig([
   prettier,
   { rules: { "no-console": "error" } },
   { files: ["scripts/**"], rules: { "no-console": "off" } },
-  { files: ["jest.setup.js"], languageOptions: { globals: { jest: "readonly" } } },
+  {
+    files: ["jest.setup.js"],
+    languageOptions: { globals: { jest: "readonly", beforeAll: "readonly" } },
+  },
   { files: ["src/app/**"], rules: forbid(PLATFORM) },
   { files: ["src/features/**"], rules: forbid(PLATFORM, APP) },
   { files: ["src/shared/**"], rules: forbid(PLATFORM, APP, FEATURES) },
