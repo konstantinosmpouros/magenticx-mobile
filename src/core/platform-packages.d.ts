@@ -14,3 +14,7 @@ declare module "framer-motion" {
 declare module "platejs" {
   export type TRange = unknown;
 }
+
+declare module "shiki" {
+  export type BundledLanguage = string;
+}

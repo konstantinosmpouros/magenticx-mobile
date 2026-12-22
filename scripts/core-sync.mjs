@@ -28,9 +28,9 @@ const TEST_DIR = "tests/core/platform";
 const HEADER =
   "// Copied from the platform by `npm run core:sync`. Do not edit: change it there, then sync.\n";
 
-/** Browser objects. Type names such as HTMLElement are fine: they vanish at build time. */
+/** Browser objects. Type names such as HTMLElement are fine: they vanish at build time. So is `document[1]`, a list that happens to have the name. */
 const BROWSER =
-  /(?<![\w.$])(?:document|window|navigator|localStorage|sessionStorage|indexedDB)\s*(?:\.|\[)|\bimport\.meta\b/;
+  /(?<![\w.$])(?:document|window|navigator|localStorage|sessionStorage|indexedDB)\s*(?:\.|\[(?!\d))|\bimport\.meta\b/;
 
 const IMPORT = /((?:\bfrom|\bimport)\s*\(?\s*)(["'])([^"'\n]+)\2/g;
 

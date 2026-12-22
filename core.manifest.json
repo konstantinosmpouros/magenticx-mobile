@@ -3,7 +3,9 @@
   "sourceRoot": "magenticx/agentic_ui/src",
   "testRoot": "tests/agentic_ui",
   "entries": [
+    "features/chat/lib/approvalPresentation.ts",
     "features/inference/agui.ts",
+    "features/inference/decisionsInFlight.ts",
     "features/inference/hitl.ts",
     "features/inference/runState.ts",
     "features/inference/settledTimeline.ts",
@@ -35,16 +37,22 @@
     "shared/lib/clientClock": "@/core/adapters/clientClock",
     "shared/lib/consts": "@/core/adapters/consts",
     "shared/lib/consts/icons": "@/core/adapters/icons",
-    "shared/lib/http": "@/core/adapters/http"
+    "shared/lib/http": "@/core/adapters/http",
+    "shared/lib/utils": "@/core/adapters/utils"
   },
   "typeOnlyPackages": [
     "framer-motion",
     "lucide-react",
-    "platejs"
+    "platejs",
+    "shiki"
   ],
   "commit": "8751c37a08cfb3036924d5143167081c4cef0400",
   "files": {
+    "src/core/platform/features/chat/lib/approvalPresentation.ts": "bc730bc3a8c9cb3caca0d3aad7d6b8d5dea83540ec8e62c046665d76c9c848fc",
+    "src/core/platform/features/chat/lib/mcpToolPresentation.ts": "d9f8f1e4a22cfa438e4f7793e34667fb835923b86887188c7c7ed427e7fb8ff9",
+    "src/core/platform/features/chat/lib/toolPresentation.ts": "6d0254a1266ad3d96cfe82997a485ead5b5c16eae0a525c6de012810371b2314",
     "src/core/platform/features/inference/agui.ts": "0b7fc32ed9d161a0f9bb8c4db92d750d43906c3d69d0e840532ca971c7a02926",
+    "src/core/platform/features/inference/decisionsInFlight.ts": "71fab3835ffd069ba62caa4c9a0e46e3fcd0aa7a35fe58bcc8df8f1abae8f01a",
     "src/core/platform/features/inference/hitl.ts": "14387a4d1497bf186641ef90d222198278b3904d99a7fcaf0040e02e76dd9501",
     "src/core/platform/features/inference/planTiming.ts": "8cff92f032a5034f9c1267f6f3dede95f6614eb46a34ebf0f91d3484a5876112",
     "src/core/platform/features/inference/runState.ts": "fe1fd0a91df9895f6b2f7fd02ade00ee3354859eb9aec637b63d0c6c3b2d8338",

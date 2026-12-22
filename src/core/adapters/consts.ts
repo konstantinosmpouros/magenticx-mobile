@@ -6,3 +6,6 @@ export {
 export { transformAgent } from "../platform/shared/lib/consts/transforms/agent";
 export { transformInferenceRun } from "../platform/shared/lib/consts/transforms/inference";
 export { transformMessage } from "../platform/shared/lib/consts/transforms/message";
+
+/** A tool's own name: the names people read come from its arguments. */
+export const toolLabel = (name: string): string => name;

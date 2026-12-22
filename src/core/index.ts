@@ -6,6 +6,8 @@
  */
 export type {
   Agent,
+  AskUserAnswer,
+  AskUserQuestion,
   AsyncTask,
   ChartBlock,
   CitationSource,
@@ -35,8 +37,11 @@ export {
 } from "./platform/shared/lib/api/conversations";
 export {
   cancelInferenceRun,
+  getActiveInferenceRuns,
+  resumeInferenceRun,
   startInference,
   transformInferenceRunEvent,
+  type ResumeInferenceRunBody,
 } from "./platform/shared/lib/api/inference";
 export { readSseStream, type SseEvent } from "./platform/shared/lib/api/sse";
 export {
@@ -46,6 +51,22 @@ export {
 export { transformAgent } from "./platform/shared/lib/consts/transforms/agent";
 export { WireObjectArraySchema } from "./platform/shared/lib/schemas";
 export { prepareStreamingMarkdown } from "./platform/shared/lib/streaming-markdown";
+export {
+  approvalHeadline,
+  hasApprovalDetail,
+  presentInterrupt,
+  type ApprovalField,
+  type ApprovalSummary,
+} from "./platform/features/chat/lib/approvalPresentation";
+export {
+  isDecisionInFlight,
+  markDecisionSent,
+  nextDecisionDeadline,
+  pruneExpiredDecisions,
+  settleDecisionsForRun,
+  type DecisionsInFlight,
+} from "./platform/features/inference/decisionsInFlight";
+export { isAskUserAnswered } from "./platform/features/inference/hitl";
 export { isActiveRun, mergeRunEvent } from "./platform/features/inference/runState";
 export { settledTimeline } from "./platform/features/inference/settledTimeline";
 export {
