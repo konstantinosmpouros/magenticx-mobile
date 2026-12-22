@@ -12,15 +12,15 @@
     "with": "Sign in with {{name}}",
     "pet": "Omni",
     "ready": {
-      "title": "Omni is waiting for you",
-      "body": "Sign in with the account you already have on magenticX."
+      "title": "Sign in to magenticX",
+      "body": "Continue with your account."
     },
     "waiting": {
-      "title": "One moment",
+      "title": "Signing you in",
       "body": "Finish signing in in your browser."
     },
     "signedIn": {
-      "title": "Good to see you",
+      "title": "Welcome",
       "body": "You are signed in."
     },
     "denied": {
@@ -32,8 +32,8 @@
       "body": "Connect and try again."
     },
     "failed": {
-      "title": "That didn't work",
-      "body": "You were not signed in. Try again."
+      "title": "Sign-in was not completed",
+      "body": "Try again."
     }
   },
   "home": {

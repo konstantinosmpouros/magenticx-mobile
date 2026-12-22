@@ -45,7 +45,7 @@ it("asks nobody twice while the browser is open", async () => {
 it("goes back quietly when the browser is closed", async () => {
   answer.mockResolvedValue("cancelled");
   await signIn();
-  expect(screen.getByRole("header", { name: "Omni is waiting for you" })).toBeTruthy();
+  expect(screen.getByRole("header", { name: "Sign in to magenticX" })).toBeTruthy();
 });
 
 it.each([
@@ -64,6 +64,6 @@ it.each([
 it("treats a crash on the way as a failure, never as a yes", async () => {
   answer.mockRejectedValue(new Error("boom"));
   await signIn();
-  expect(screen.getByRole("header", { name: "That didn't work" })).toBeTruthy();
+  expect(screen.getByRole("header", { name: "Sign-in was not completed" })).toBeTruthy();
   expect(useSession.getState().signedIn).toBe(false);
 });
