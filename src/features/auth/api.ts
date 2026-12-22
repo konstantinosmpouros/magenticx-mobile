@@ -5,7 +5,7 @@
  * so it is worth nothing without the verifier: a random value that stays in the
  * app, whose hash the bridge got at the start (PKCE).
  */
-import Constants, { ExecutionEnvironment } from "expo-constants";
+import { isRunningInExpoGo } from "expo";
 import * as Crypto from "expo-crypto";
 import { Platform } from "react-native";
 import { z } from "zod";
@@ -45,7 +45,8 @@ const RETURNS: Record<AppName, string> = {
 
 function appName(): AppName {
   if (Platform.OS === "web") return "web";
-  return Constants.executionEnvironment === ExecutionEnvironment.StoreClient ? "expo-go" : "dev";
+  // Not `Constants.executionEnvironment`: Expo Go 58 answers "bare" there on Android.
+  return isRunningInExpoGo() ? "expo-go" : "dev";
 }
 
 const VERIFIER = "sign-in.verifier";

@@ -1,4 +1,5 @@
 /** The sign-in against a stand-in platform: what leaves the app, what comes back, and what is kept. */
+import { isRunningInExpoGo } from "expo";
 import * as Crypto from "expo-crypto";
 
 import { signInWith } from "@/features/auth/api";
@@ -7,6 +8,7 @@ import { useSession } from "@/shared/session";
 
 import { answer, platform, vault } from "../platform";
 
+jest.mock("expo", () => ({ isRunningInExpoGo: jest.fn() }));
 jest.mock("expo-secure-store", () => jest.requireActual("../platform").secureStore);
 jest.mock("expo-crypto", () => ({
   getRandomBytes: jest.fn(),
@@ -68,6 +70,21 @@ it("trades the browser's code and its own secret for a session, and keeps it", a
   useSession.getState().open();
   expect(useSession.getState()).toMatchObject({ status: "signedIn", provider: "microsoft" });
 });
+
+it.each([
+  [true, "expo-go", "exp://127.0.0.1:8081/--/sign-in"],
+  [false, "dev", "magenticx-dev://sign-in"],
+])(
+  "asks to be opened at an address it answers (in Expo Go: %s)",
+  async (inExpoGo, app, address) => {
+    jest.mocked(isRunningInExpoGo).mockReturnValue(inExpoGo);
+    comesBackWith("code=one-time");
+    await signInWith("microsoft");
+    const [opened, returnAddress] = browser.mock.calls[0];
+    expect(new URL(opened).searchParams.get("app")).toBe(app);
+    expect(returnAddress).toBe(address);
+  },
+);
 
 it.each([
   ["error=denied", "denied"],
