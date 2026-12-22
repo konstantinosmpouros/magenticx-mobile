@@ -9,7 +9,7 @@ Platform (work in the magenticx repo)
 
 App
 - Try the screens on a real iPhone and a real Android phone (seen so far: the Android 16 emulator): the pet's smoothness, the dock's place on Android 14 and older, the hold to approve with reduced motion on, the panels, the keyboard on home
-- Sign in with a real Microsoft and a real Oracle account on Android
+- Sign in with a real Oracle account on Android
 - Android, in a development build: close the browser's tab after a sign-in, and come back to the app when the person closes it (in Expo Go both can land elsewhere)
 - Draw the sign-in screen for one provider, and for more than two
 - Link the terms and the privacy policy from the sign-in screen
