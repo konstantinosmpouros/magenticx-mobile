@@ -13,6 +13,8 @@ import { useDockStore } from "@/shared/ui/dock/dockStore";
 import { usePanels } from "@/shared/ui/panels";
 import { useWorkspace } from "@/shared/workspace";
 
+import { showSample } from "../sample";
+
 const mockRouter = {
   push: jest.fn(),
   back: jest.fn(),
@@ -26,7 +28,7 @@ beforeEach(() => {
   jest.useFakeTimers();
   jest.clearAllMocks();
   startI18n();
-  useWorkspace.getState().loadSample("en");
+  showSample();
   usePanels.getState().closeAll();
 });
 afterEach(() => jest.useRealTimers());
@@ -47,9 +49,10 @@ it("starts a conversation from home, with the agent whose name is the title", as
 
   await act(async () => dock()?.composer?.onSend("Hello", []));
   const [path] = mockRouter.push.mock.calls[0];
-  const id = path.replace("/chat/", "");
-  expect(useWorkspace.getState().conversations[id]).toMatchObject({ agent: "Deep Research" });
-  expect(useWorkspace.getState().recent[0]).toMatchObject({ id, title: "Hello", day: "today" });
+  expect(useWorkspace.getState().conversations[path.replace("/chat/", "")]).toMatchObject({
+    agent: { id: "research" },
+    messages: [{ role: "user", text: "Hello" }],
+  });
 });
 
 it("moves between text, voice and avatar without piling them up", async () => {
@@ -98,13 +101,11 @@ it("finds a past conversation whatever the capitals, and opens it on top of home
   expect(mockRouter.push).toHaveBeenCalledWith("/chat/invoices");
 });
 
-it("drops the dot once the message has been seen, and shows running work in its conversation", async () => {
+it("drops the dot once the answer has been seen", async () => {
   const unread = () => useWorkspace.getState().recent.filter((item) => item.unread).length;
   expect(unread()).toBe(1);
   await render(<ChatScreen conversationId="brief" />);
   expect(unread()).toBe(0);
-  await screen.rerender(<ChatScreen conversationId="solar" />);
-  expect(screen.getByRole("progressbar", { name: "Reading source 9 of 14" })).toBeTruthy();
 });
 
 it("shows the whole request and approves only by holding", async () => {
@@ -135,16 +136,12 @@ it("says so when a request is no longer there", async () => {
   expect(dock()?.actions).toBeUndefined();
 });
 
-it("draws the agent's text, chart and steps, then streams an answer to a new message", async () => {
+it("draws the agent's text, chart and steps, without the marks of its sources", async () => {
   await render(<ChatScreen conversationId="bill" />);
   expect(
     screen.getByLabelText(/Electricity per month: Sep 254 kWh, Oct 268 kWh, Nov 412 kWh/),
   ).toBeTruthy();
+  expect(screen.getByText("The water heater.")).toBeTruthy();
   await fireEvent.press(screen.getByText("3 steps in 12 s"));
   expect(screen.getByText("bill-nov.pdf")).toBeTruthy();
-  await act(async () => dock()?.composer?.onSend("Hello", []));
-  expect(screen.getByText("Hello")).toBeTruthy();
-  expect(dock()?.pet.state).toBe("thinking");
-  await act(async () => jest.advanceTimersByTime(6000));
-  expect(screen.getByText(/This is a sample answer/)).toBeTruthy();
 });

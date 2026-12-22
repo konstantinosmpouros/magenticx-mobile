@@ -16,6 +16,8 @@ jest.mock("react-native-keyboard-controller", () =>
 jest.mock("@react-native-async-storage/async-storage", () =>
   require("@react-native-async-storage/async-storage/jest/async-storage-mock"),
 );
+// The streaming fetch is native too. In a test both are the same stand-in.
+jest.mock("expo/fetch", () => ({ fetch: (...request) => globalThis.fetch(...request) }));
 // Skia is native code: the tests draw the still body, as the web preview does.
 jest.mock("@/shared/ui/pet/LiquidBody", () => jest.requireActual("@/shared/ui/pet/LiquidBody.web"));
 jest.mock(

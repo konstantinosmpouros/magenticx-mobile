@@ -7,6 +7,8 @@ export type PickedFile = {
   name: string;
   /** Bytes, when the phone tells. */
   size?: number;
+  /** What kind of file it is, when the phone tells. */
+  mime?: string;
   image: boolean;
 };
 

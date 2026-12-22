@@ -29,34 +29,50 @@ export type QuestionRequest = {
 
 export type WaitingItem = ApprovalRequest | QuestionRequest;
 
-/** Work still going on in a conversation. */
-export type RunningJob = { step: string; done: number; total: number };
-
-export type Day = "today" | "yesterday" | "week";
+/** How far something the platform holds has come: here, on its way, or not reachable. */
+export type Loading = "loading" | "ready" | "offline" | "failed";
 
 export type ConversationSummary = {
   id: string;
   title: string;
   agent: string;
-  day: Day;
-  /** Holds a message the person has not seen. */
+  /** When something last happened in it, in ms. */
+  at: number;
+  pinned: boolean;
+  /** Holds an answer the person has not seen. */
   unread: boolean;
   running: boolean;
 };
 
 export type AgentSummary = { id: string; name: string; purpose: string };
 
-export type ChatMessage =
-  | { id: string; role: "user"; text: string; files?: PickedFile[] }
-  | { id: string; role: "assistant"; timeline: RunTimeline; running: boolean };
+/** Why a message did not leave. */
+export type SendProblem = "offline" | "busy" | "limit" | "provider" | "failed";
+
+export type UserMessage = {
+  id: string;
+  role: "user";
+  text: string;
+  files?: PickedFile[];
+  /** Still on its way. */
+  sending?: boolean;
+  problem?: SendProblem;
+};
+
+export type AgentMessage = {
+  id: string;
+  role: "assistant";
+  timeline: RunTimeline;
+  running: boolean;
+};
+
+export type ChatMessage = UserMessage | AgentMessage;
 
 export type Conversation = {
   id: string;
-  agent: string;
+  agent: { id: string; name: string };
+  state: Loading | "missing";
+  /** The platform knows it. A new one is only here until its first message arrives there. */
+  saved: boolean;
   messages: ChatMessage[];
-  /** A next step the agent offers. */
-  suggestion?: string;
-  job?: RunningJob;
 };
-
-export type VoiceLines = { question: string; reply: string };

@@ -6,8 +6,11 @@ What the app uses of the platform, first checked against `magenticx` at `3bb7938
 | --- | --- | --- |
 | Reaching it | The app calls the same public address as the web, `https://agents.magenticx.com`. Checked on 2026-12-22 with an app's user agent: Cloudflare lets it through and the bridge answers in JSON. **Nothing new opens on the server** | Ready |
 | Calling the API | The bridge accepts `Authorization: Bearer`, and asks no CSRF token of a request with a bearer and no session cookie. The request budget is per person, read from the same header | Ready |
-| Live answers | Server-sent events, resumable from the last event | Ready. To be tried on real phones |
-| Approvals | A normal API call resumes the run | Ready |
+| Conversations, agents | `/conversations/{user}`, `/pinned`, `/{conversation}`, `/catalog/agents` | In use |
+| Sending a message | `POST /inference/runs/{user}/start` (`new`, `send`), files inside it as base64 | In use |
+| Live answers | Server-sent events, resumable from the last event | In use, on the Android emulator. To be tried on real phones |
+| Stopping an answer | `POST /inference/runs/{user}/{run}/cancel` | In use |
+| Approvals | A normal API call resumes the run | Ready, not connected yet |
 | Files, avatars, site icons | Normal calls that need the header | Ready when the app fetches them itself. A plain image address without the header fails |
 | Voice | Dictation upload, spoken replies, WebRTC speaker | API ready. WebRTC needs a native package |
 | Sign-in | A one-time code for the app, below | Works with the local stack. **In production it is off** until there is a verified link |

@@ -28,7 +28,9 @@ export function DockComposerField({ composer, rect }: { composer: DockComposer; 
   // They belong to this draft, and leave with it.
   useEffect(() => clearFiles, [clearFiles]);
   // The button is always there and always answers: with nothing chosen or written yet, it opens the field.
+  const { onStop } = composer;
   const send = () => {
+    if (onStop) return;
     const text = draft.trim();
     if (!text && files.length === 0) return field.current?.focus();
     setDraft("");
@@ -70,15 +72,15 @@ export function DockComposerField({ composer, rect }: { composer: DockComposer; 
       />
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={t("chat.send")}
-        onPress={send}
+        accessibilityLabel={t(onStop ? "chat.stop" : "chat.send")}
+        onPress={onStop ?? send}
         hitSlop={8}
         style={({ pressed }) => [
           styles.send,
           { backgroundColor: colors.onInk, opacity: pressed ? 0.6 : 1 },
         ]}
       >
-        <Icon name="send" color={colors.ink} />
+        <Icon name={onStop ? "stop" : "send"} color={colors.ink} />
       </Pressable>
     </Animated.View>
   );

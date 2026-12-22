@@ -7,9 +7,55 @@ export const secureStore = {
   deleteItemAsync: async (key: string) => void vault.delete(key),
 };
 
-type Call = { path: string; token?: string; body?: unknown; credentials?: string };
-/** An answer, or a status for a refusal. */
+type Call = {
+  path: string;
+  query: string;
+  method: string;
+  token?: string;
+  body?: unknown;
+  credentials?: string;
+};
+/** A live answer the test writes itself, frame by frame. */
+export class LiveAnswer {
+  private queue: Uint8Array[] = [];
+  private wake: (() => void) | null = null;
+  private over = false;
+  body = {
+    getReader: () => ({
+      read: async () => {
+        while (this.queue.length === 0 && !this.over)
+          await new Promise<void>((resolve) => (this.wake = resolve));
+        const value = this.queue.shift();
+        return value ? { done: false, value } : { done: true, value: undefined };
+      },
+      releaseLock: () => undefined,
+    }),
+  };
+  say(event: string, data: unknown, id?: string) {
+    const lines = [
+      `event: ${event}`,
+      ...(id ? [`id: ${id}`] : []),
+      `data: ${JSON.stringify(data)}`,
+    ];
+    this.queue.push(new TextEncoder().encode(`${lines.join("\n")}\n\n`));
+    this.wake?.();
+  }
+  /** The connection ends, whether or not the answer has. */
+  drop() {
+    this.over = true;
+    this.wake?.();
+  }
+}
+
+/** An answer, a status for a refusal, or a refusal in the platform's own words. */
 type Answer = (call: Call) => unknown;
+
+export class Refusal {
+  constructor(
+    readonly status: number,
+    readonly code: string,
+  ) {}
+}
 
 export const platform = {
   calls: [] as Call[],
@@ -24,14 +70,21 @@ export const platform = {
       const headers = init.headers as Record<string, string>;
       const call = {
         path: new URL(address).pathname.replace("/api/v1", ""),
+        query: new URL(address).search,
+        method: init.method ?? "GET",
         token: headers.Authorization?.replace("Bearer ", ""),
         body: init.body ? JSON.parse(String(init.body)) : undefined,
         credentials: init.credentials,
       };
       this.calls.push(call);
       const said = this.answers[call.path]?.(call) ?? 404;
-      const status = typeof said === "number" ? said : 200;
-      return { ok: status < 400, status, json: async () => said } as Response;
+      if (said instanceof LiveAnswer) {
+        init.signal?.addEventListener("abort", () => said.drop());
+        return { ok: true, status: 200, body: said.body };
+      }
+      const status = said instanceof Refusal ? said.status : typeof said === "number" ? said : 200;
+      const body = said instanceof Refusal ? { detail: { code: said.code } } : said;
+      return { ok: status < 400, status, json: async () => body };
     }) as unknown as typeof fetch;
   },
 };

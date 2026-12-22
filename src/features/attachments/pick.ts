@@ -8,10 +8,11 @@ type Picked = Omit<PickedFile, "id">[];
 export type FileSource = "photos" | "camera" | "files";
 
 const fromImages = ({ assets }: ImagePicker.ImagePickerResult): Picked =>
-  (assets ?? []).map(({ uri, fileName, fileSize }) => ({
+  (assets ?? []).map(({ uri, fileName, fileSize, mimeType }) => ({
     uri,
     name: fileName ?? uri.slice(uri.lastIndexOf("/") + 1),
     size: fileSize,
+    mime: mimeType,
     image: true,
   }));
 
@@ -34,7 +35,7 @@ async function camera(): Promise<Picked | "refused"> {
 async function files(): Promise<Picked> {
   const { assets } = await DocumentPicker.getDocumentAsync({ multiple: true });
   return (assets ?? []).map(({ uri, name, size, mimeType }) => ({
-    ...{ uri, name, size },
+    ...{ uri, name, size, mime: mimeType },
     image: mimeType?.startsWith("image/") ?? false,
   }));
 }

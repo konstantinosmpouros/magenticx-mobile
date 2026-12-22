@@ -25,6 +25,8 @@ export type DockComposer = {
   placeholder: string;
   /** The text may be empty when files go with it. */
   onSend: (text: string, files: PickedFile[]) => void;
+  /** An answer is being written: the button stops it, and what is written waits for its end. */
+  onStop?: () => void;
 };
 
 export type DockConfig = {

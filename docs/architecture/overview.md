@@ -48,7 +48,22 @@ This scope is a proposal, not yet confirmed.
 
 Packages for these are added with the feature that first needs them.
 
-Today `shared/workspace` holds **sample work**, and its actions are the ones the screens will keep: next they call the bridge, and the screens stay as they are. The sample answer is a real event log folded by the core's reducer.
+### The person's work
+
+`shared/workspace` holds it for every screen, in memory only: asked for after the sign-in, forgotten with the sign-out.
+
+| File | Does |
+| --- | --- |
+| `api.ts` | Asks and sends, through the platform's own calls in the core |
+| `follow.ts` | Listens to a running answer until its end, whatever happens to the connection |
+| `messages.ts` | Turns the platform's messages into the ones the screens draw: one branch, the newest |
+| `useWorkspace.ts` | The store the screens read, and what a person can do |
+
+- An answer is written on the platform, not on the phone. A lost connection, or a phone put away, goes on from the last event.
+- A message shows at once. If it does not leave, it stays in its place with the reason and a way to send it again.
+- What is already on the screen stays there when the connection is lost.
+
+Still sample: the words of the voice screen (`features/voice/sampleLines.ts`). Approvals and questions are drawn but not connected: a conversation says when its agent waits for the person, and sends them to the computer.
 
 ## Three apps from one codebase
 

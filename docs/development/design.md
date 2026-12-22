@@ -57,6 +57,10 @@ A screen says what the dock shows with `useDock(...)`. The dock is drawn once, a
 
 **The plus** stands first in the field, at home and in a conversation. It opens a sheet with photos, the camera and files, each through the phone's own picker. What was chosen waits in a row above the field, a picture as itself and anything else by name, and then sits above the words of the message. The limits are the platform's: 5 files, 25 MB in total.
 
+**While an answer is written** the send button is the button that stops it. What is typed meanwhile stays in the field. Under an answer there is at most one quiet line: that it is thinking, that it waits for the person, that it was stopped or not completed, or that there is more of it on the computer.
+
+**Nothing to show yet** has one look everywhere (`LoadState`): on its way, or what went wrong and a way to try again.
+
 ## Open
 
 - Opening a sent file

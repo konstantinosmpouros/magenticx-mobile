@@ -13,9 +13,14 @@ App
 - Android, in a development build: close the browser's tab after a sign-in, and come back to the app when the person closes it (in Expo Go both can land elsewhere)
 - Draw the sign-in screen for one provider, and for more than two
 - Link the terms and the privacy policy from the sign-in screen
-- Replace the sample work with the bridge's: conversations, chat, approvals, voice (src/shared/workspace)
-- Draw the rest of an answer's blocks: files, sub-agents, plans, questions
-- Upload the attachments through the bridge, and add research and commands to the plus, as on the platform
+- Connect the approvals and the agents' questions: a waiting run fills src/shared/workspace `waiting`, the answer resumes it
+- Connect the voice
+- Let a message be written while an answer runs, and be sent after it (the platform's queue)
+- Edit a message, retry an answer, and move between the branches
+- Show an answer's sources in place of their marks
+- Follow live answers on a real phone: through a locked screen, a change of network and a long wait
+- Draw the rest of an answer's blocks: files, research, workflows, sub-agents
+- Add research and commands to the plus, as on the platform
 - Try the camera from the plus on a real phone
 - Pin, rename, archive and delete conversations
 - Build push notifications

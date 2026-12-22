@@ -1,6 +1,6 @@
 /** Past conversations by day, with a search, a new one at the top and the settings at the bottom. */
 import { useRouter } from "expo-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Pressable, SectionList, StyleSheet, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -8,6 +8,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { radius, spacing, typography } from "@/shared/theme/tokens";
 import { useTheme } from "@/shared/theme/useTheme";
 import { Icon, type IconName } from "@/shared/ui/Icon";
+import { LoadState } from "@/shared/ui/LoadState";
 import { usePanels } from "@/shared/ui/panels";
 import { Txt } from "@/shared/ui/Txt";
 import { useWorkspace } from "@/shared/workspace";
@@ -21,8 +22,23 @@ export function ConversationsPanel() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const recent = useWorkspace((work) => work.recent);
+  const state = useWorkspace((work) => work.state);
+  const more = useWorkspace((work) => work.more);
+  const load = useWorkspace((work) => work.load);
+  const loadMore = useWorkspace((work) => work.loadMore);
+  const opened = usePanels((panels) => panels.menu);
   const { closeAll, openSheet } = usePanels.getState();
   const [query, setQuery] = useState("");
+  const searching = query.trim() !== "";
+
+  // Work goes on elsewhere too: on the computer, or by itself.
+  useEffect(() => {
+    if (opened) void load();
+  }, [opened, load]);
+  // A search looks at the titles that are here, so it brings the rest of them, page by page.
+  useEffect(() => {
+    if (searching && more) void loadMore();
+  }, [searching, more, loadMore]);
 
   const leave = () => {
     setQuery("");
@@ -77,10 +93,15 @@ export function ConversationsPanel() {
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
         showsVerticalScrollIndicator={false}
+        onEndReached={() => void loadMore()}
         ListEmptyComponent={
-          <Txt color="muted" style={styles.day}>
-            {t("chats.none")}
-          </Txt>
+          <View style={styles.day}>
+            {state === "ready" ? (
+              <Txt color="muted">{t(searching ? "chats.none" : "chats.empty")}</Txt>
+            ) : (
+              <LoadState state={state} onRetry={() => void load()} />
+            )}
+          </View>
         }
       />
       <PanelButton

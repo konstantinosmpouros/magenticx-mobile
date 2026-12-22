@@ -51,7 +51,19 @@
     "stepMany": "{{number}} steps",
     "stepsIn": "{{steps}} in {{seconds}} s",
     "message": "Message",
-    "later": "I'll let you know when it's ready."
+    "stop": "Stop",
+    "answerFailed": "The answer was not completed.",
+    "answerStopped": "Stopped.",
+    "needsApproval": "It waits for your approval. Answer in magenticX on your computer.",
+    "needsAnswer": "It has a question for you. Answer in magenticX on your computer.",
+    "moreOnComputer": "There is more in this answer in magenticX on your computer.",
+    "problem": {
+      "offline": "No connection to magenticX.",
+      "busy": "An answer is still being written.",
+      "limit": "Too many messages. Wait a minute.",
+      "provider": "This agent's provider is off. Turn it on in magenticX on your computer.",
+      "failed": "It was not sent."
+    }
   },
   "attach": {
     "open": "Add files",
@@ -102,7 +114,11 @@
     "running": "working",
     "today": "Today",
     "yesterday": "Yesterday",
-    "week": "Previous 7 days"
+    "week": "Previous 7 days",
+    "pinned": "Pinned",
+    "older": "Older",
+    "empty": "Your conversations show up here.",
+    "untitled": "New conversation"
   },
   "notifications": {
     "title": "Notifications",
@@ -133,5 +149,11 @@
   },
   "avatar": {
     "soon": "Coming soon"
+  },
+  "load": {
+    "loading": "Loading",
+    "offline": "No connection to magenticX",
+    "failed": "It could not be loaded",
+    "again": "Try again"
   }
 }

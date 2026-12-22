@@ -1,0 +1,244 @@
+/** The person's work: asked from the platform, sent to it, followed live, and forgotten with the sign-out. */
+import { byDay } from "@/features/conversations/search";
+import { SessionAnswerSchema, useSession } from "@/shared/session";
+import { useWorkspace, type AgentMessage } from "@/shared/workspace";
+
+import { answer, LiveAnswer, platform, Refusal } from "../platform";
+
+jest.mock("expo-secure-store", () => jest.requireActual("../platform").secureStore);
+jest.mock("@/shared/workspace/readFile", () => ({ readBase64: async () => "aGk=" }));
+
+const NOW = "2026-12-22T10:00:00Z";
+const AGENT = { id: "a1", name: "Omni", description: "Anything", icon: "bot", isActive: true };
+const summary = (id: string, more = {}) => ({
+  ...{ id, title: `Title ${id}`, agent: AGENT, isPrivate: false, created_at: NOW, updated_at: NOW },
+  ...more,
+});
+const message = (id: string, sender: string, content: string, more = {}) => ({
+  ...{ id, sender, content, created_at: NOW, updated_at: NOW, attachments: [], rawEvents: [] },
+  ...more,
+});
+const text = (delta: string) => ({ type: "TEXT_MESSAGE_CHUNK", delta });
+const run = (status: string) => ({
+  ...{ id: "ai", userId: "u1", conversationId: "c1", assistantMessageId: "ai", status },
+  ...{ parentMessageId: "me", startedAt: NOW, updatedAt: NOW, messagePath: [], rawEvents: [] },
+});
+const ME = message("me", "user", "Hello");
+const WRITING = message("ai", "ai", "", { parentMessageId: "me", streamingStatus: "running" });
+const WRITTEN = message("ai", "ai", "Hi Maria", {
+  ...{ parentMessageId: "me", streamingStatus: "completed", rawEvents: [text("Hi Maria")] },
+});
+const STARTED = {
+  detail: { ...summary("c1"), messages: [ME, WRITING], activeRunId: "ai" },
+  summary: summary("c1", { activeRunId: "ai", isStreaming: true }),
+  ...{ run: run("running"), message: WRITING },
+};
+const END = { type: "terminal", run: run("completed"), message: WRITTEN, summary: summary("c1") };
+const EVENTS = "/inference/runs/u1/ai/events";
+
+const work = () => useWorkspace.getState();
+const wait = (ms = 20) => jest.advanceTimersByTimeAsync(ms);
+const words = (id: string) =>
+  work()
+    .conversations[id].messages.filter((item): item is AgentMessage => item.role === "assistant")
+    .flatMap(({ timeline }) => timeline.blocks)
+    .map((block) => (block.kind === "content" ? block.text : ""))
+    .join("");
+const starts = () => platform.calls.filter(({ path }) => path.endsWith("/start"));
+
+let live: LiveAnswer[];
+
+beforeEach(async () => {
+  jest.useFakeTimers();
+  live = [];
+  platform.reset({
+    "/catalog/agents": () => [AGENT, { ...AGENT, id: "a2", name: "Off", isActive: false }],
+    "/conversations/u1/pinned": () => ({ items: [summary("p1", { isPinned: true })] }),
+    "/conversations/u1": () => ({ items: [summary("c1"), summary("c2")] }),
+    "/conversations/u1/c1": () => ({ ...summary("c1"), messages: [ME, WRITTEN] }),
+    "/inference/runs/u1/start": () => STARTED,
+    "/inference/runs/u1/ai/cancel": () => run("cancelling"),
+    [EVENTS]: () => {
+      live.push(new LiveAnswer());
+      return live.at(-1);
+    },
+  });
+  await useSession.getState().admit(SessionAnswerSchema.parse(answer("1")), "microsoft");
+  useSession.getState().open();
+  work().forget();
+});
+afterEach(() => {
+  work().forget();
+  jest.useRealTimers();
+});
+
+it("brings the conversations and the agents that can answer", async () => {
+  await work().load();
+  expect(work()).toMatchObject({ state: "ready", agent: "a1", more: false });
+  expect(work().agents.map(({ name }) => name)).toEqual(["Omni"]);
+  expect(work().recent.map(({ id, pinned }) => [id, pinned])).toEqual([
+    ["p1", true],
+    ["c1", false],
+    ["c2", false],
+  ]);
+});
+
+it("says when there is no connection, and keeps what is already here when it is lost later", async () => {
+  platform.offline = true;
+  await work().load();
+  expect(work().state).toBe("offline");
+  platform.offline = false;
+  await work().load();
+  platform.offline = true;
+  await work().load();
+  expect(work()).toMatchObject({
+    state: "ready",
+    recent: [{ id: "p1" }, { id: "c1" }, { id: "c2" }],
+  });
+});
+
+it("puts conversations under their day", () => {
+  const at = (day: number, hour = 12) => new Date(2026, 11, day, hour).getTime();
+  const row = (id: string, when: number, pinned = false) => ({
+    ...{ id, title: id, agent: "Omni", at: when, pinned, unread: false, running: false },
+  });
+  const all = [
+    row("pin", at(1), true),
+    row("a", at(22, 0)),
+    row("b", at(21, 23)),
+    row("c", at(15)),
+    row("d", at(14)),
+  ];
+  const days = byDay(all, "", new Date(2026, 11, 22, 9)).map(({ day, data }) => [day, data[0].id]);
+  expect(days).toEqual([
+    ["pinned", "pin"],
+    ["today", "a"],
+    ["yesterday", "b"],
+    ["week", "c"],
+    ["older", "d"],
+  ]);
+});
+
+it("starts a conversation and draws the answer as it is written", async () => {
+  await work().load();
+  const files = [{ id: "f", uri: "file:///x", name: "x.png", mime: "image/png", image: true }];
+  const begun = work().begin("Hello", files);
+  await wait();
+  expect(starts()[0].body).toMatchObject({
+    ...{ mode: "new", agentId: "a1", isPrivate: false },
+    message: {
+      content: "Hello",
+      attachments: [{ name: "x.png", mime: "image/png", dataB64: "aGk=" }],
+    },
+  });
+  // The screen opened it under its first name, and goes on with the platform's.
+  expect(work().renamed[begun]).toBe("c1");
+  expect(work().conversations.c1.messages[0]).toMatchObject({ text: "Hello", files });
+
+  live[0].say("event", { type: "events", run: run("running"), events: [text("Hi ")] }, "1-0");
+  await wait(100);
+  expect(words("c1")).toBe("Hi ");
+  live[0].say("terminal", END);
+  await wait();
+  expect(words("c1")).toBe("Hi Maria");
+  expect(work().conversations.c1.messages[1]).toMatchObject({ running: false });
+  expect(work().recent[0]).toMatchObject({ id: "c1", running: false, unread: true });
+});
+
+it("goes on from the last event after a lost connection", async () => {
+  await work().load();
+  work().begin("Hello");
+  await wait();
+  live[0].say("event", { type: "events", run: run("running"), events: [text("Hi ")] }, "7-0");
+  live[0].drop();
+  await wait(600);
+  expect(platform.calls.filter(({ path }) => path === EVENTS).map(({ query }) => query)).toEqual([
+    "",
+    "?since=7-0",
+  ]);
+  live[1].say("event", { type: "events", run: run("running"), events: [text("Maria")] }, "8-0");
+  await wait(100);
+  expect(words("c1")).toBe("Hi Maria");
+});
+
+it("notices a connection that died without a word", async () => {
+  await work().load();
+  work().begin("Hello");
+  await wait();
+  await wait(39_000);
+  expect(live).toHaveLength(1);
+  await wait(2000);
+  expect(live).toHaveLength(2);
+});
+
+it("answers in a conversation after its last message, and stops when asked", async () => {
+  await work().load();
+  await work().open("c1");
+  expect(words("c1")).toBe("Hi Maria");
+  work().send("c1", "And now?");
+  await wait();
+  expect(starts()[0].body).toMatchObject({
+    ...{ mode: "send", conversationId: "c1", parentMessageId: "ai", agentId: "a1" },
+  });
+  work().stop("c1");
+  await wait();
+  expect(platform.calls.at(-1)).toMatchObject({
+    path: "/inference/runs/u1/ai/cancel",
+    method: "POST",
+  });
+});
+
+it("keeps a message that did not leave, says why, and sends it again", async () => {
+  await work().load();
+  platform.offline = true;
+  const begun = work().begin("Hello");
+  await wait();
+  const [message] = work().conversations[begun].messages;
+  expect(message).toMatchObject({ text: "Hello", problem: "offline", sending: false });
+
+  platform.offline = false;
+  platform.answers["/inference/runs/u1/start"] = () => new Refusal(409, "provider_inactive");
+  work().resend(begun, message.id);
+  await wait();
+  expect(work().conversations[begun].messages[0]).toMatchObject({ problem: "provider" });
+
+  platform.answers["/inference/runs/u1/start"] = () => STARTED;
+  work().resend(begun, message.id);
+  await wait();
+  expect(work().conversations.c1.messages.map(({ id }) => id)).toEqual(["me", "ai"]);
+});
+
+it("shows the newest branch, without the platform's own notes", async () => {
+  platform.answers["/conversations/u1/c1"] = () => ({
+    ...summary("c1"),
+    messages: [
+      ME,
+      message("old", "ai", "Old", { parentMessageId: "me", rawEvents: [text("Old")] }),
+      message("new", "ai", "New", {
+        ...{ parentMessageId: "me", created_at: "2026-12-22T10:05:00Z", rawEvents: [text("New")] },
+      }),
+      message("note", "user", "task done", {
+        ...{
+          parentMessageId: "new",
+          created_at: "2026-12-22T10:06:00Z",
+          kind: "task_notification",
+        },
+      }),
+    ],
+  });
+  await work().open("c1");
+  expect(work().conversations.c1.messages.map(({ id }) => id)).toEqual(["me", "new"]);
+});
+
+it("says when a conversation is gone", async () => {
+  await work().open("c9");
+  expect(work().conversations.c9.state).toBe("missing");
+});
+
+it("gives nothing of one person to the next", async () => {
+  await work().load();
+  const late = work().open("c1");
+  work().forget();
+  await late;
+  expect(work()).toMatchObject({ recent: [], agents: [], conversations: {} });
+});

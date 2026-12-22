@@ -15,16 +15,17 @@ type RowProps = { item: ConversationSummary; onOpen: (id: string) => void };
 export const ConversationRow = memo(function ConversationRow({ item, onOpen }: RowProps) {
   const { t } = useTranslation();
   const { colors } = useTheme();
+  const title = item.title || t("chats.untitled");
   const state = item.running ? t("chats.running") : item.unread ? t("chats.unread") : null;
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={[item.title, item.agent, state].filter(Boolean).join(", ")}
+      accessibilityLabel={[title, item.agent, state].filter(Boolean).join(", ")}
       onPress={() => onOpen(item.id)}
       style={({ pressed }) => [styles.row, { opacity: pressed ? 0.5 : 1 }]}
     >
       <Txt numberOfLines={1} style={styles.title}>
-        {item.title}
+        {title}
       </Txt>
       {item.running ? (
         <WorkingDots />

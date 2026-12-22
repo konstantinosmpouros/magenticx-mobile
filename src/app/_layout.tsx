@@ -2,7 +2,6 @@
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
-import i18n from "i18next";
 import { useEffect } from "react";
 import { KeyboardProvider } from "react-native-keyboard-controller";
 
@@ -20,11 +19,10 @@ import { useAppFonts } from "@/shared/theme/useAppFonts";
 import { useTheme } from "@/shared/theme/useTheme";
 import { Dock } from "@/shared/ui/dock";
 import { SidePanel, usePanels } from "@/shared/ui/panels";
-import { useWorkspace } from "@/shared/workspace";
+import { useWorkspaceSync } from "@/shared/workspace";
 
 readEnv();
 startI18n();
-useWorkspace.getState().loadSample(i18n.language);
 void useSession.getState().restore();
 void SplashScreen.preventAutoHideAsync();
 
@@ -38,13 +36,10 @@ export default function RootLayout() {
   const language = usePreferences((preferences) => preferences.language);
   const closeAll = usePanels((panels) => panels.closeAll);
 
+  useWorkspaceSync();
+
   useEffect(() => {
-    if (!remembered) return;
-    const next = languageFor(language);
-    void showLanguage(next).then((changed) => {
-      // The sample is written in a language too.
-      if (changed) useWorkspace.getState().loadSample(next);
-    });
+    if (remembered) void showLanguage(languageFor(language));
   }, [remembered, language]);
   useEffect(() => {
     if (ready) SplashScreen.hide();

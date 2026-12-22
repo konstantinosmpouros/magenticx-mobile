@@ -17,7 +17,7 @@ export function HomeScreen() {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   const router = useRouter();
-  const agent = useWorkspace((work) => work.agent);
+  const agent = useWorkspace((work) => work.agents.find(({ id }) => id === work.agent)?.name);
   const begin = useWorkspace((work) => work.begin);
   const [pleased, setPleased] = useState(false);
 
@@ -30,7 +30,7 @@ export function HomeScreen() {
   useDock({
     shape: "field",
     composer: {
-      placeholder: t("chat.writeTo", { agent }),
+      placeholder: agent ? t("chat.writeTo", { agent }) : t("chat.message"),
       onSend: (text, files) => router.push(`/chat/${begin(text, files)}`),
     },
     pet: { state: pleased ? "happy" : "idle", label: "Omni", onPress: () => setPleased(true) },

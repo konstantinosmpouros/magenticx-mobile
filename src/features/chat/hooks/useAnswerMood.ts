@@ -8,14 +8,15 @@ const GLAD_MS = 2000;
 
 export function useAnswerMood(messages: ChatMessage[]): CompanionState {
   const last = messages.at(-1);
-  const running = last?.role === "assistant" && last.running;
-  const writing = running && last.timeline.blocks.at(-1)?.kind === "content";
+  const answering = last?.role === "assistant" && last.running;
+  const running = answering || (last?.role === "user" && last.sending === true);
+  const writing = answering && last.timeline.blocks.at(-1)?.kind === "content";
   const [wasRunning, setWasRunning] = useState(false);
   const [glad, setGlad] = useState(false);
   // Adjusted while rendering, not in an effect: the change of `running` is the event.
   if (running !== wasRunning) {
     setWasRunning(running);
-    setGlad(!running);
+    setGlad(last?.role === "assistant" && last.timeline.terminalStatus === "completed");
   }
   useEffect(() => {
     if (!glad) return;

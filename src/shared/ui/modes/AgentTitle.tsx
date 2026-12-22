@@ -13,12 +13,11 @@ import { useWorkspace } from "@/shared/workspace";
 export function AgentTitle({ line }: { line?: string }) {
   const { t } = useTranslation();
   const { colors } = useTheme();
-  const agent = useWorkspace((work) => work.agent);
-  const purpose = useWorkspace(
-    (work) => work.agents.find(({ name }) => name === work.agent)?.purpose,
-  );
+  const chosen = useWorkspace((work) => work.agents.find(({ id }) => id === work.agent));
+  const state = useWorkspace((work) => work.state);
+  const agent = chosen?.name ?? t("app.name");
   const openSheet = usePanels((panels) => panels.openSheet);
-  const below = line ?? purpose ?? "";
+  const below = line ?? chosen?.purpose ?? (state === "ready" ? "" : t(`load.${state}`));
   return (
     <View style={styles.place}>
       <Pressable
@@ -36,7 +35,7 @@ export function AgentTitle({ line }: { line?: string }) {
         </View>
       </Pressable>
       <Animated.View key={below} entering={FadeIn} accessibilityLiveRegion="polite">
-        <Txt variant="small" color="muted">
+        <Txt variant="small" color="muted" numberOfLines={2}>
           {below}
         </Txt>
       </Animated.View>

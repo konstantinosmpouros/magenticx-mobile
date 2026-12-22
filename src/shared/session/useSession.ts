@@ -8,9 +8,9 @@
  */
 import { create } from "zustand";
 
-import { AUTH_BASE_PATH } from "@/core";
+import { AUTH_BASE_PATH, carryRequestsWith } from "@/core";
 
-import { ApiError, ask, OfflineError, send } from "./http";
+import { ApiError, ask, OfflineError, send, type RequestOptions } from "./http";
 import { SessionAnswerSchema, type KeptSession, type SessionAnswer, type User } from "./schemas";
 import { clearVault, readVault, writeVault } from "./vault";
 
@@ -78,8 +78,8 @@ async function forget(): Promise<void> {
 /** A request as the person who is signed in. Renews the session when it has to, and ends it when it is over. */
 export async function authorized(
   path: string,
-  options: { method?: "GET" | "POST"; body?: unknown } = {},
-) {
+  options: Omit<RequestOptions, "token"> = {},
+): Promise<Response> {
   if (!kept) throw new ApiError(401);
   const fresh = kept.accessUntil - MARGIN_MS > Date.now();
   const token = fresh ? kept.access : await renew();
@@ -90,6 +90,9 @@ export async function authorized(
     return send(path, { ...options, token: await renew() });
   }
 }
+
+// The platform's own calls, copied into the core, go out as this person too.
+carryRequestsWith(authorized);
 
 /** The next access token. Requests that need it at the same moment share one renewal. */
 function renew(): Promise<string> {

@@ -13,14 +13,15 @@ import { Txt } from "@/shared/ui/Txt";
 import { useWorkspace } from "@/shared/workspace";
 
 import { useVoiceSession } from "../hooks/useVoiceSession";
+import { sampleLines } from "../sampleLines";
 
 export function VoiceScreen() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   const router = useRouter();
-  const lines = useWorkspace((work) => work.voice);
-  const agent = useWorkspace((work) => work.agent);
+  const lines = sampleLines(i18n.language);
+  const agent = useWorkspace((work) => work.agents.find(({ id }) => id === work.agent)?.name);
   const { phase, muted, toggleMute } = useVoiceSession();
 
   useDock({
@@ -35,7 +36,7 @@ export function VoiceScreen() {
         onPress: () => (router.canGoBack() ? router.back() : router.replace("/")),
       },
     },
-    pet: { state: muted ? "muted" : phase, label: agent },
+    pet: { state: muted ? "muted" : phase, label: agent ?? t("app.name") },
   });
 
   const words = phase === "speaking" ? lines.reply : lines.question;

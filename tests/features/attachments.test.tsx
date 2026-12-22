@@ -10,7 +10,6 @@ import { useDraftFiles } from "@/shared/attachments";
 import { DockComposerField } from "@/shared/ui/dock/DockComposerField";
 import { DockFiles } from "@/shared/ui/dock/DockFiles";
 import { usePanels } from "@/shared/ui/panels";
-import { useWorkspace } from "@/shared/workspace";
 
 jest.mock("expo-document-picker", () => ({ getDocumentAsync: jest.fn() }));
 jest.mock("expo-image-picker", () => ({
@@ -110,10 +109,12 @@ it("sends files on their own, once, and drops them with the draft", async () => 
   expect(names()).toEqual([]);
 });
 
-it("names a conversation after its file when there are no words, and shows the file in it", async () => {
-  useWorkspace.getState().loadSample("en");
-  const id = useWorkspace.getState().begin("", [{ id: "f", ...file("offer.pdf") }]);
-  expect(useWorkspace.getState().recent[0].title).toBe("offer.pdf");
-  await render(<MessageRow message={useWorkspace.getState().conversations[id].messages[0]} />);
+it("shows a sent file in its message", async () => {
+  await render(
+    <MessageRow
+      conversationId="c"
+      message={{ id: "m", role: "user", text: "", files: [{ id: "f", ...file("offer.pdf") }] }}
+    />,
+  );
   expect(screen.getByText("offer.pdf")).toBeTruthy();
 });
