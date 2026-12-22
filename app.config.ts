@@ -28,6 +28,7 @@ function readVariant(): Variant {
 
 const INK = "#0a0a0c";
 const PAPER = "#ffffff";
+const MICROPHONE = "Talk to your agents.";
 
 export default ({ config }: ConfigContext): ExpoConfig => {
   const variant = VARIANTS[readVariant()];
@@ -69,11 +70,21 @@ export default ({ config }: ConfigContext): ExpoConfig => {
       "expo-web-browser",
       "expo-document-picker",
       [
+        "expo-audio",
+        {
+          microphonePermission: MICROPHONE,
+          // Voice lives while its screen does: nothing plays or listens behind the person's back.
+          enableBackgroundPlayback: false,
+          enableBackgroundRecording: false,
+        },
+      ],
+      [
         "expo-image-picker",
         {
           cameraPermission: "Take a photo to send with your message.",
           photosPermission: "Choose photos to send with your message.",
-          microphonePermission: false,
+          // Not for the pictures: a no here would take the microphone from the voice too.
+          microphonePermission: MICROPHONE,
         },
       ],
       [

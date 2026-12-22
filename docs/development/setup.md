@@ -12,7 +12,7 @@
 | --- | --- | --- |
 | **Expo Go** on your phone | Screens and design, from day one | The Expo Go app. `npm start`, scan the code, same Wi-Fi |
 | **Browser** | A quick look, and sign-in with the local platform | `npm run web:local`, then open `http://localhost:8081` |
-| **Development build** | Notifications, voice | An Expo account and a cloud build ([releasing.md](releasing.md)), or Android Studio |
+| **Development build** | Notifications, real-time voice | An Expo account and a cloud build ([releasing.md](releasing.md)), or Android Studio |
 | **Android emulator** | Working without a phone | The Android SDK's emulator, with or without Android Studio |
 | **iPhone simulator** | | A Mac |
 

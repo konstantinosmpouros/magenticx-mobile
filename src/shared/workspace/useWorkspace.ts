@@ -88,8 +88,8 @@ type Workspace = Work & {
   /** The person has seen what is in it. */
   read: (conversationId: string) => void;
   /** Start a conversation with the chosen agent and return its id. */
-  begin: (text: string, files?: PickedFile[]) => string;
-  send: (conversationId: string, text: string, files?: PickedFile[]) => void;
+  begin: (text: string, files?: PickedFile[], spoken?: boolean) => string;
+  send: (conversationId: string, text: string, files?: PickedFile[], spoken?: boolean) => void;
   /** Send a message that did not leave once more. */
   resend: (conversationId: string, messageId: string) => void;
   /** Stop the answer being written. */
@@ -294,6 +294,7 @@ export const useWorkspace = create<Workspace>()((set, get) => {
         agentId,
         text: message.text,
         files: message.files ?? [],
+        spoken: message.spoken,
         after: before.saved && last ? { conversationId, messageId: last.id } : undefined,
       });
       if (mine !== person) return;
@@ -478,7 +479,7 @@ export const useWorkspace = create<Workspace>()((set, get) => {
           : { decision: "reject" },
       );
     },
-    begin: (text, files) => {
+    begin: (text, files, spoken) => {
       const id = nextId();
       const chosen = get().agents.find((agent) => agent.id === get().agent);
       set(({ conversations }) => ({
@@ -490,12 +491,12 @@ export const useWorkspace = create<Workspace>()((set, get) => {
           },
         },
       }));
-      get().send(id, text, files);
+      get().send(id, text, files, spoken);
       return id;
     },
-    send: (conversationId, text, files = []) => {
+    send: (conversationId, text, files = [], spoken) => {
       const message: UserMessage = {
-        ...{ id: nextId(), role: "user", text, sending: true },
+        ...{ id: nextId(), role: "user", text, sending: true, spoken },
         files: files.length > 0 ? files : undefined,
       };
       change(conversationId, (now) => ({ ...now, messages: [...now.messages, message] }));

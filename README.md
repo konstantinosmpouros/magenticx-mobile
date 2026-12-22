@@ -4,7 +4,7 @@ The iPhone and Android app of [magenticX](https://github.com/konstantinosmpouros
 
 It is its own product with its own design. It talks to the same platform and follows the same rules for conversations, answers and approvals.
 
-**Status:** sign-in, conversations, live answers, approvals and questions are real, against the local platform. Voice and push notifications come next.
+**Status:** sign-in, conversations, live answers, approvals, questions and voice are real, against the local platform. Push notifications come next.
 
 ## Start
 

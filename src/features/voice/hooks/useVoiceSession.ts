@@ -1,23 +1,31 @@
-/** The voice conversation's phase. It plays the sample in a loop until the app is connected to the platform. */
+/** The spoken conversation for as long as its screen is in front of the person. */
+import { useKeepAwake } from "expo-keep-awake";
+import { useIsFocused } from "expo-router";
 import { useEffect, useState } from "react";
+import { AppState } from "react-native";
 
-export type VoicePhase = "listening" | "thinking" | "speaking";
+import { useVoice } from "../useVoice";
 
-const TURN: { phase: VoicePhase; ms: number }[] = [
-  { phase: "listening", ms: 2600 },
-  { phase: "thinking", ms: 1600 },
-  { phase: "speaking", ms: 6000 },
-];
+export function useVoiceSession(conversationId?: string) {
+  const voice = useVoice();
+  const { enter, leave, reset } = voice;
+  const focused = useIsFocused();
+  const [awake, setAwake] = useState(true);
+  // Talking is not touching: the screen would go dark in the middle of an answer.
+  useKeepAwake();
 
-export function useVoiceSession() {
-  const [turn, setTurn] = useState(0);
-  const [muted, setMuted] = useState(false);
-  const { phase, ms } = TURN[turn];
   useEffect(() => {
-    // Muted, nobody is speaking to it: the turn waits.
-    if (muted) return;
-    const timer = setTimeout(() => setTurn((now) => (now + 1) % TURN.length), ms);
-    return () => clearTimeout(timer);
-  }, [muted, ms, turn]);
-  return { phase, muted, toggleMute: () => setMuted((now) => !now) };
+    const change = AppState.addEventListener("change", (state) => {
+      // "inactive" is also the moment the phone asks for the microphone.
+      if (state !== "inactive") setAwake(state === "active");
+    });
+    return () => change.remove();
+  }, []);
+  useEffect(() => {
+    if (!focused || !awake) return;
+    void enter(conversationId);
+    return leave;
+  }, [focused, awake, conversationId, enter, leave]);
+  useEffect(() => reset, [reset]);
+  return voice;
 }

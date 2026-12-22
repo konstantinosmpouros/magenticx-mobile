@@ -28,18 +28,20 @@ export type RequestOptions = PlatformRequest & {
   token?: string;
   /** An answer that arrives piece by piece. React Native's own `fetch` would hold it back to the end. */
   live?: boolean;
+  /** Fields and files, in place of `body`. */
+  form?: FormData;
   /** Ends the request, and a live answer with it. */
   signal?: AbortSignal;
 };
 
 export async function send(path: string, options: RequestOptions = {}): Promise<Response> {
-  const { method = "GET", token, body, live = false, signal } = options;
+  const { method = "GET", token, body, form, live = false, signal } = options;
   const text = body === undefined ? undefined : JSON.stringify(body);
   const abort = new AbortController();
   const end = () => abort.abort();
   if (signal?.aborted) end();
   signal?.addEventListener("abort", end);
-  const large = text !== undefined && text.length > LARGE;
+  const large = form !== undefined || (text !== undefined && text.length > LARGE);
   const timer = setTimeout(end, large ? UPLOAD_TIMEOUT_MS : TIMEOUT_MS);
   const request = {
     method,
@@ -50,7 +52,7 @@ export async function send(path: string, options: RequestOptions = {}): Promise<
       ...(text === undefined ? {} : { "Content-Type": "application/json" }),
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
     },
-    body: text,
+    body: form ?? text,
   };
   let response: Response;
   try {

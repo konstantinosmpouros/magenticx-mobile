@@ -27,6 +27,8 @@ type Outgoing = {
   agentId: string;
   text: string;
   files: PickedFile[];
+  /** Answered without long thinking, so the first words come soon. As the platform's own voice mode. */
+  spoken?: boolean;
   /** Where it goes: after this message of this conversation. A new conversation has neither. */
   after?: { conversationId: string; messageId: string };
 };
@@ -34,7 +36,7 @@ type Outgoing = {
 /** Send the person's message. The platform keeps it and starts the answer. */
 export async function sendMessage(
   userId: string,
-  { agentId, text, files, after }: Outgoing,
+  { agentId, text, files, spoken, after }: Outgoing,
 ): Promise<InferenceStartResponse> {
   const attachments = await Promise.all(
     files.map(async ({ uri, name, mime }) => ({
@@ -48,7 +50,10 @@ export async function sendMessage(
       ? { mode: "send", conversationId: after.conversationId, parentMessageId: after.messageId }
       : { mode: "new", isPrivate: false }),
     agentId,
-    message: { sender: "user", content: text, attachments, parentMessageId: after?.messageId },
+    message: {
+      ...{ sender: "user", content: text, attachments, parentMessageId: after?.messageId },
+      ...(spoken ? { effort: "none" } : {}),
+    },
   });
 }
 

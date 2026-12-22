@@ -18,6 +18,15 @@ jest.mock("@react-native-async-storage/async-storage", () =>
 );
 // The streaming fetch is native too. In a test both are the same stand-in.
 jest.mock("expo/fetch", () => ({ fetch: (...request) => globalThis.fetch(...request) }));
+// No microphone and no speaker in a test, and nobody to allow them.
+jest.mock("expo-audio", () => ({
+  AudioModule: {},
+  getRecordingPermissionsAsync: async () => ({ granted: false }),
+  requestRecordingPermissionsAsync: async () => ({ granted: false }),
+  setAudioModeAsync: async () => undefined,
+}));
+jest.mock("expo-file-system", () => ({ File: class {}, Paths: {} }));
+jest.mock("expo-keep-awake", () => ({ useKeepAwake: () => undefined }));
 // Skia is native code: the tests draw the still body, as the web preview does.
 jest.mock("@/shared/ui/pet/LiquidBody", () => jest.requireActual("@/shared/ui/pet/LiquidBody.web"));
 jest.mock(

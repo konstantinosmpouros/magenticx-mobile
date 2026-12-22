@@ -93,7 +93,19 @@
     "muted": "Muted",
     "listening": "Listening",
     "thinking": "Thinking",
-    "speaking": "Talking"
+    "speaking": "Talking",
+    "opening": "One moment",
+    "waiting": "Waiting for you",
+    "interrupt": "Touch to interrupt",
+    "settings": "Open the settings",
+    "problem": {
+      "microphone": "Voice needs the microphone. Allow it in the phone's settings.",
+      "offline": "No connection to magenticX.",
+      "provider": "Voice needs OpenAI. Turn it on in magenticX on your computer.",
+      "unheard": "I did not catch that. Say it again.",
+      "failed": "It was not sent. Say it again."
+    },
+    "silent": "No microphone"
   },
   "modes": {
     "text": "Text",

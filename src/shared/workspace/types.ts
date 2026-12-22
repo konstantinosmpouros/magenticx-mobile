@@ -52,6 +52,8 @@ export type UserMessage = {
   role: "user";
   text: string;
   files?: PickedFile[];
+  /** Said and not written: the person is waiting to hear the answer. */
+  spoken?: boolean;
   /** Still on its way. */
   sending?: boolean;
   problem?: SendProblem;

@@ -91,7 +91,7 @@ export function ChatScreen({ conversationId: opened }: ChatScreenProps) {
       onPress: () => {
         // Voice goes on with whoever this conversation is with.
         if (conversation) choose(conversation.agent.id);
-        router.push("/voice");
+        router.push(`/voice?conversation=${encodeURIComponent(conversationId)}`);
       },
     },
   });

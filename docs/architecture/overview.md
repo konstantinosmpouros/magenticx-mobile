@@ -64,7 +64,22 @@ Packages for these are added with the feature that first needs them.
 - A message shows at once. If it does not leave, it stays in its place with the reason and a way to send it again.
 - What is already on the screen stays there when the connection is lost.
 
-Still sample: the words of the voice screen (`features/voice/sampleLines.ts`).
+### Voice
+
+Voice is not a second way to run an agent: every turn is an ordinary message of a conversation (`features/voice/useVoice.ts`).
+
+| Step | Where |
+| --- | --- |
+| Find where the person starts and stops | On the phone: the platform's own turn detector, from the core |
+| What was said, in words | `POST /voice/agent/{user}/transcribe`, the turn as a WAV that is never written on the phone |
+| The answer | A normal run with `effort: "none"`, so the first words come soon |
+| Read it out | `POST /voice/agent/{user}/speak`, piece by piece while it is written; each sound file is deleted once heard |
+
+**One speaks at a time.** The microphone is closed while the agent thinks or speaks: `expo-audio`'s stream does not cancel echo, and on an iPhone it takes the sound for itself. The person cuts in by touching the pet.
+
+**A question is answered by voice, an approval never is.** A yes heard in the room must not run a command: voice says that something waits, and the card is on the screen.
+
+It closes the microphone when muted, after three silent minutes, when the screen or the app is left, and at the end.
 
 ### What waits for the person
 

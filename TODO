@@ -15,7 +15,8 @@ App
 - Link the terms and the privacy policy from the sign-in screen
 - Bring the approvals of background tasks, which wait outside the answer's own events
 - Let a person change how much an agent may do without asking, per conversation
-- Connect the voice
+- Speak in real time over WebRTC, and let the person cut in by talking (needs a native package that cancels echo)
+- Dictate a message, and read an answer aloud
 - Let a message be written while an answer runs, and be sent after it (the platform's queue)
 - Edit a message, retry an answer, and move between the branches
 - Show an answer's sources in place of their marks

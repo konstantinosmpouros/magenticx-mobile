@@ -73,7 +73,10 @@ export const platform = {
         query: new URL(address).search,
         method: init.method ?? "GET",
         token: headers.Authorization?.replace("Bearer ", ""),
-        body: init.body ? JSON.parse(String(init.body)) : undefined,
+        body:
+          init.body instanceof FormData
+            ? init.body
+            : (JSON.parse(String(init.body ?? "null")) ?? undefined),
         credentials: init.credentials,
       };
       this.calls.push(call);
@@ -84,7 +87,8 @@ export const platform = {
       }
       const status = said instanceof Refusal ? said.status : typeof said === "number" ? said : 200;
       const body = said instanceof Refusal ? { detail: { code: said.code } } : said;
-      return { ok: status < 400, status, json: async () => body };
+      const bytes = async () => new ArrayBuffer(8);
+      return { ok: status < 400, status, json: async () => body, arrayBuffer: bytes };
     }) as unknown as typeof fetch;
   },
 };
