@@ -31,7 +31,7 @@ export function HomeScreen() {
     shape: "field",
     composer: {
       placeholder: t("chat.writeTo", { agent }),
-      onSend: (text) => router.push(`/chat/${begin(text)}`),
+      onSend: (text, files) => router.push(`/chat/${begin(text, files)}`),
     },
     pet: { state: pleased ? "happy" : "idle", label: "Omni", onPress: () => setPleased(true) },
   });

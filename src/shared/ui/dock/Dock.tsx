@@ -31,6 +31,7 @@ import { useScreenSize } from "../useScreenSize";
 
 import { DockActionButton } from "./DockActionButton";
 import { DockComposerField } from "./DockComposerField";
+import { DockFiles, useFilesHeight } from "./DockFiles";
 import { useDockStore, type DockConfig } from "./dockStore";
 import {
   actionRects,
@@ -158,7 +159,9 @@ function DockView({ config }: { config: DockConfig }) {
   const rects = actionRects(target);
   const free = target.open === 1 && target.hidden === 0;
   // Where the page starts to fade, a line higher when a hint sits above the dock.
-  const floor = target.bottom - DOCK_CLEARANCE - (config.hint ? HINT_HEIGHT : 0);
+  const files = useFilesHeight();
+  const above = config.composer ? files : 0;
+  const floor = target.bottom - DOCK_CLEARANCE - (config.hint ? HINT_HEIGHT : 0) - above;
 
   return (
     <Animated.View pointerEvents="box-none" style={[StyleSheet.absoluteFill, lifted]}>
@@ -244,7 +247,10 @@ function DockView({ config }: { config: DockConfig }) {
         </View>
       ) : null}
       {config.composer ? (
-        <DockComposerField key={config.shape} composer={config.composer} rect={rects.left} />
+        <>
+          <DockFiles bottom={rects.left.top} left={rects.left.left} width={rects.left.width} />
+          <DockComposerField key={config.shape} composer={config.composer} rect={rects.left} />
+        </>
       ) : null}
 
       {config.hint ? (

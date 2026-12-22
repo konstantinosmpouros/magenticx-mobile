@@ -45,7 +45,7 @@ it("starts a conversation from home, with the agent whose name is the title", as
   expect(screen.getByRole("button", { name: "Agent: Deep Research" })).toBeTruthy();
   expect(dock()?.composer?.placeholder).toBe("Write to Deep Research");
 
-  await act(async () => dock()?.composer?.onSend("Hello"));
+  await act(async () => dock()?.composer?.onSend("Hello", []));
   const [path] = mockRouter.push.mock.calls[0];
   const id = path.replace("/chat/", "");
   expect(useWorkspace.getState().conversations[id]).toMatchObject({ agent: "Deep Research" });
@@ -142,7 +142,7 @@ it("draws the agent's text, chart and steps, then streams an answer to a new mes
   ).toBeTruthy();
   await fireEvent.press(screen.getByText("3 steps in 12 s"));
   expect(screen.getByText("bill-nov.pdf")).toBeTruthy();
-  await act(async () => dock()?.composer?.onSend("Hello"));
+  await act(async () => dock()?.composer?.onSend("Hello", []));
   expect(screen.getByText("Hello")).toBeTruthy();
   expect(dock()?.pet.state).toBe("thinking");
   await act(async () => jest.advanceTimersByTime(6000));

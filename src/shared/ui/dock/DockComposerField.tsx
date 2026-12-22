@@ -1,12 +1,14 @@
 /** The dock as a composer: where you write to the agent. Speaking is the pet, beside it. */
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Pressable, StyleSheet, TextInput, type TextInputInstance } from "react-native";
 import Animated, { FadeIn, FadeOut } from "react-native-reanimated";
 
+import { useDraftFiles } from "@/shared/attachments";
 import { typography } from "@/shared/theme/tokens";
 import { useTheme } from "@/shared/theme/useTheme";
 import { Icon } from "@/shared/ui/Icon";
+import { usePanels } from "@/shared/ui/panels";
 
 import type { DockComposer } from "./dockStore";
 import { DOCK_HEIGHT } from "./geometry";
@@ -20,12 +22,18 @@ export function DockComposerField({ composer, rect }: { composer: DockComposer; 
   const { mode, colors } = useTheme();
   const field = useRef<TextInputInstance>(null);
   const [draft, setDraft] = useState("");
-  // The button is always there and always answers: with nothing written yet, it opens the field.
+  const files = useDraftFiles((chosen) => chosen.files);
+  const clearFiles = useDraftFiles((chosen) => chosen.clear);
+  const openSheet = usePanels((panels) => panels.openSheet);
+  // They belong to this draft, and leave with it.
+  useEffect(() => clearFiles, [clearFiles]);
+  // The button is always there and always answers: with nothing chosen or written yet, it opens the field.
   const send = () => {
     const text = draft.trim();
-    if (!text) return field.current?.focus();
+    if (!text && files.length === 0) return field.current?.focus();
     setDraft("");
-    composer.onSend(text);
+    clearFiles();
+    composer.onSend(text, files);
   };
   return (
     <Animated.View
@@ -33,6 +41,15 @@ export function DockComposerField({ composer, rect }: { composer: DockComposer; 
       exiting={FadeOut.duration(80)}
       style={[styles.row, rect]}
     >
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={t("attach.open")}
+        onPress={() => openSheet("attach")}
+        hitSlop={6}
+        style={({ pressed }) => [styles.plus, { opacity: pressed ? 0.6 : 1 }]}
+      >
+        <Icon name="plus" color={colors.onInk} />
+      </Pressable>
       <TextInput
         ref={field}
         accessibilityLabel={composer.placeholder}
@@ -73,9 +90,16 @@ const styles = StyleSheet.create({
     flex: 1,
     minWidth: 0,
     height: DOCK_HEIGHT,
-    paddingLeft: 22,
+    paddingLeft: 4,
     lineHeight: undefined,
     outlineWidth: 0,
+  },
+  plus: {
+    width: SEND,
+    height: SEND,
+    marginLeft: 9,
+    alignItems: "center",
+    justifyContent: "center",
   },
   send: {
     width: SEND,

@@ -7,6 +7,7 @@
 import { create } from "zustand";
 
 import { createTimeline, finalizeTimeline, reduceTimelineEvents } from "@/core";
+import type { PickedFile } from "@/shared/attachments";
 
 import { sampleWork, type SampleWork } from "./sample";
 import type {
@@ -36,8 +37,8 @@ type Workspace = {
   /** The person has seen what is in it. */
   read: (conversationId: string) => void;
   /** Start a conversation with the chosen agent and return its id. */
-  begin: (text: string) => string;
-  send: (conversationId: string, text: string) => void;
+  begin: (text: string, files?: PickedFile[]) => string;
+  send: (conversationId: string, text: string, files?: PickedFile[]) => void;
 };
 
 let replies: SampleWork["replies"] = { suggested: "", other: "" };
@@ -104,25 +105,25 @@ export const useWorkspace = create<Workspace>()((set, get) => {
           : {},
       ),
     settle: (id) => set(({ waiting }) => ({ waiting: waiting.filter((item) => item.id !== id) })),
-    begin: (text) => {
+    begin: (text, files = []) => {
       const id = nextId();
       const { agent } = get();
       set(({ conversations, recent }) => ({
         conversations: { ...conversations, [id]: { id, agent, messages: [] } },
         recent: [
-          { id, title: text, agent, day: "today", unread: false, running: false },
+          { id, title: text || files[0].name, agent, day: "today", unread: false, running: false },
           ...recent,
         ],
       }));
-      get().send(id, text);
+      get().send(id, text, files);
       return id;
     },
-    send: (conversationId, text) => {
+    send: (conversationId, text, files = []) => {
       const suggested = get().conversations[conversationId]?.suggestion === text;
       change(conversationId, (now) => ({
         ...now,
         suggestion: undefined,
-        messages: [...now.messages, { id: nextId(), role: "user", text }],
+        messages: [...now.messages, { id: nextId(), role: "user", text, files }],
       }));
       reply(conversationId, suggested ? replies.suggested : replies.other);
     },

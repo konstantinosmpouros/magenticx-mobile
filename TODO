@@ -1,7 +1,7 @@
 magenticX mobile: pending work only. Delete a task when it is done and confirmed.
 
 Design
-- Design attachments
+- Open a sent picture or file from the message
 
 Platform (work in the magenticx repo)
 - Turn on the app's sign-in in production: a verified https link that opens the app, APP_SIGN_IN_RETURNS on Dennis, and the names of the preview and store builds in src/features/auth/api.ts
@@ -15,7 +15,8 @@ App
 - Link the terms and the privacy policy from the sign-in screen
 - Replace the sample work with the bridge's: conversations, chat, approvals, voice (src/shared/workspace)
 - Draw the rest of an answer's blocks: files, sub-agents, plans, questions
-- Build attachments
+- Upload the attachments through the bridge, and add research and commands to the plus, as on the platform
+- Try the camera from the plus on a real phone
 - Pin, rename, archive and delete conversations
 - Build push notifications
 - Connect the settings for notifications, memory, history and voice to the platform

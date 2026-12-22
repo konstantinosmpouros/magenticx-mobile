@@ -50,14 +50,16 @@ A screen says what the dock shows with `useDock(...)`. The dock is drawn once, a
 | Panel | From | Holds |
 | --- | --- | --- |
 | Conversations | Left, the app slides aside | Search, a new conversation, past ones by day, settings. Three dots: still working. One dot: a message not seen yet |
-| Agents, notifications, settings | Below, where the thumb is | One component (`shared/ui/panels/Sheet`), closed by a pull, the cross, a tap outside or Android's back |
+| Agents, files to add, notifications, settings | Below, where the thumb is | One component (`shared/ui/panels/Sheet`), closed by a pull, the cross, a tap outside or Android's back |
 
 - **Notifications hold only what waits for the person**: approvals and questions, as cards. Running work shows in the list and inside its own conversation.
 - **Settings hold what makes sense on a phone.** Providers, usage and data export stay on the platform, and the panel says so.
 
+**The plus** stands first in the field, at home and in a conversation. It opens a sheet with photos, the camera and files, each through the phone's own picker. What was chosen waits in a row above the field, a picture as itself and anything else by name, and then sits above the words of the message. The limits are the platform's: 5 files, 25 MB in total.
+
 ## Open
 
-- Attachments
+- Opening a sent file
 - The live avatar, after the platform's
 - Tablets and landscape
 

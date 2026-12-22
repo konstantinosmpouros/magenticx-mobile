@@ -3,6 +3,7 @@ import type { ReactElement } from "react";
 import { create } from "zustand";
 
 import type { CompanionState } from "@/core";
+import type { PickedFile } from "@/shared/attachments";
 import type { IconName } from "@/shared/ui/Icon";
 
 import type { DockShape, PetSpot } from "./geometry";
@@ -22,7 +23,8 @@ export type DockAction = {
 
 export type DockComposer = {
   placeholder: string;
-  onSend: (text: string) => void;
+  /** The text may be empty when files go with it. */
+  onSend: (text: string, files: PickedFile[]) => void;
 };
 
 export type DockConfig = {

@@ -5,7 +5,7 @@
 import { Keyboard } from "react-native";
 import { create } from "zustand";
 
-export type SheetName = "agents" | "notifications" | "settings";
+export type SheetName = "agents" | "attach" | "notifications" | "settings";
 
 type Panels = {
   menu: boolean;

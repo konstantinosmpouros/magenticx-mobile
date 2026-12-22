@@ -7,8 +7,8 @@ flowchart TB
     subgraph App["magenticX mobile"]
       direction TB
       app["app<br/>routes, navigation"]
-      features["features<br/>home · chat · approvals · voice · avatar<br/>auth · conversations · notifications · settings"]
-      shared["shared<br/>config · theme · ui · i18n · preferences · session · workspace"]
+      features["features<br/>home · chat · approvals · voice · avatar<br/>auth · attachments · conversations · notifications · settings"]
+      shared["shared<br/>config · theme · ui · i18n · preferences · session · attachments · workspace"]
       core["core<br/>platform (copies) + adapters"]
       app --> features --> shared --> core
     end
@@ -21,7 +21,7 @@ flowchart TB
 | --- | --- | --- |
 | `app` | One thin file per route | Logic, API calls |
 | `features` | One folder per thing a person does | Another feature's insides |
-| `shared` | Design system with the dock and the pet, language, the person's choices (`preferences`), the session and the requests made with it (`session`), the person's work (`workspace`) | Knowledge of a feature |
+| `shared` | Design system with the dock and the pet, language, the person's choices (`preferences`), the session and the requests made with it (`session`), the files waiting to be sent (`attachments`), the person's work (`workspace`) | Knowledge of a feature |
 | `core` | The platform's rules and contracts | React, screens, words |
 
 `eslint.config.js` enforces the direction, so the shape does not depend on anyone remembering it.

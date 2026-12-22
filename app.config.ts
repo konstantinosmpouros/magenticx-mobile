@@ -67,6 +67,15 @@ export default ({ config }: ConfigContext): ExpoConfig => {
       "expo-localization",
       "expo-secure-store",
       "expo-web-browser",
+      "expo-document-picker",
+      [
+        "expo-image-picker",
+        {
+          cameraPermission: "Take a photo to send with your message.",
+          photosPermission: "Choose photos to send with your message.",
+          microphonePermission: false,
+        },
+      ],
       [
         "expo-splash-screen",
         {

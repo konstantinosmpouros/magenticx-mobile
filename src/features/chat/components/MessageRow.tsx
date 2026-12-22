@@ -6,12 +6,16 @@ import { StyleSheet, View } from "react-native";
 import { prepareStreamingMarkdown, type TimelineBlock } from "@/core";
 import { radius, spacing } from "@/shared/theme/tokens";
 import { useTheme } from "@/shared/theme/useTheme";
+import { FileTile } from "@/shared/ui/FileTile";
 import { Markdown } from "@/shared/ui/Markdown";
 import { Txt } from "@/shared/ui/Txt";
 import type { ChatMessage } from "@/shared/workspace";
 
 import { ChartBlockView } from "./ChartBlockView";
 import { WorkBlock } from "./WorkBlock";
+
+/** The edge of a picture sent with a message. */
+const PICTURE = 132;
 
 /** Blocks the app does not draw yet are left out, never shown as raw data. */
 function BlockView({ block, running }: { block: TimelineBlock; running: boolean }) {
@@ -32,10 +36,21 @@ export const MessageRow = memo(function MessageRow({ message }: { message: ChatM
   const { colors } = useTheme();
   if (message.role === "user") {
     return (
-      <View style={[styles.bubble, { backgroundColor: colors.ink }]}>
-        <Txt color="onInk" selectable>
-          {message.text}
-        </Txt>
+      <View style={styles.mine}>
+        {message.files?.length ? (
+          <View style={styles.files}>
+            {message.files.map((file) => (
+              <FileTile key={file.id} file={file} size={PICTURE} />
+            ))}
+          </View>
+        ) : null}
+        {message.text ? (
+          <View style={[styles.bubble, { backgroundColor: colors.ink }]}>
+            <Txt color="onInk" selectable>
+              {message.text}
+            </Txt>
+          </View>
+        ) : null}
       </View>
     );
   }
@@ -57,9 +72,9 @@ export const MessageRow = memo(function MessageRow({ message }: { message: ChatM
 });
 
 const styles = StyleSheet.create({
+  mine: { alignSelf: "flex-end", alignItems: "flex-end", maxWidth: "86%", gap: spacing.sm },
+  files: { flexDirection: "row", flexWrap: "wrap", justifyContent: "flex-end", gap: spacing.sm },
   bubble: {
-    alignSelf: "flex-end",
-    maxWidth: "86%",
     borderRadius: radius.inner,
     paddingVertical: spacing.md,
     paddingHorizontal: 17,

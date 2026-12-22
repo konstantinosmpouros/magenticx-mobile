@@ -9,8 +9,9 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { spacing } from "@/shared/theme/tokens";
 import { useTheme } from "@/shared/theme/useTheme";
 import { BackBar } from "@/shared/ui/BackBar";
-import { useDock } from "@/shared/ui/dock";
+import { useDock, useFilesHeight } from "@/shared/ui/dock";
 import { useDockSpace } from "@/shared/ui/Screen";
+import type { PickedFile } from "@/shared/attachments";
 import { Txt } from "@/shared/ui/Txt";
 import { useWorkspace, type ChatMessage } from "@/shared/workspace";
 
@@ -27,7 +28,7 @@ export function ChatScreen({ conversationId }: { conversationId: string }) {
   const { colors } = useTheme();
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const paddingBottom = useDockSpace();
+  const paddingBottom = useDockSpace(useFilesHeight());
   const conversation = useWorkspace((work) => work.conversations[conversationId]);
   const sendTo = useWorkspace((work) => work.send);
   const read = useWorkspace((work) => work.read);
@@ -41,9 +42,9 @@ export function ChatScreen({ conversationId }: { conversationId: string }) {
   // Also when a new message comes while it is open.
   useEffect(() => read(conversationId), [read, conversationId, messages]);
 
-  const send = (text: string) => {
+  const send = (text: string, files?: PickedFile[]) => {
     following.current = true;
-    sendTo(conversationId, text);
+    sendTo(conversationId, text, files);
   };
   const follow = () => {
     if (!following.current || messages.length === 0) return;

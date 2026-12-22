@@ -6,6 +6,7 @@ import i18n from "i18next";
 import { useEffect } from "react";
 import { KeyboardProvider } from "react-native-keyboard-controller";
 
+import { AttachSheet } from "@/features/attachments/components/AttachSheet";
 import { providerName } from "@/features/auth/components/ProviderMark";
 import { ConversationsPanel } from "@/features/conversations/components/ConversationsPanel";
 import { AgentsSheet } from "@/features/home/components/AgentsSheet";
@@ -84,6 +85,7 @@ export default function RootLayout() {
           <Dock />
         </SidePanel>
         <AgentsSheet />
+        <AttachSheet />
         <NotificationsSheet />
         <SettingsSheet
           account={{

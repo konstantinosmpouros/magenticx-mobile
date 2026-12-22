@@ -1,0 +1,119 @@
+/** The plus: where files come from, what is kept, and what goes with the message. */
+import { act, fireEvent, render, screen } from "@testing-library/react-native";
+import * as DocumentPicker from "expo-document-picker";
+import * as ImagePicker from "expo-image-picker";
+
+import { AttachSheet } from "@/features/attachments/components/AttachSheet";
+import { MessageRow } from "@/features/chat/components/MessageRow";
+import { startI18n } from "@/shared/i18n";
+import { useDraftFiles } from "@/shared/attachments";
+import { DockComposerField } from "@/shared/ui/dock/DockComposerField";
+import { DockFiles } from "@/shared/ui/dock/DockFiles";
+import { usePanels } from "@/shared/ui/panels";
+import { useWorkspace } from "@/shared/workspace";
+
+jest.mock("expo-document-picker", () => ({ getDocumentAsync: jest.fn() }));
+jest.mock("expo-image-picker", () => ({
+  launchImageLibraryAsync: jest.fn(),
+  launchCameraAsync: jest.fn(),
+  requestCameraPermissionsAsync: jest.fn(),
+}));
+
+const MB = 1024 * 1024;
+const file = (name: string, size = MB, image = false) => ({
+  ...{ name, size, image },
+  uri: `file:///${name}`,
+});
+const names = () => useDraftFiles.getState().files.map(({ name }) => name);
+
+beforeAll(() => {
+  startI18n();
+});
+beforeEach(() => {
+  jest.useFakeTimers();
+  useDraftFiles.getState().clear();
+  usePanels.setState({ sheet: null });
+});
+afterEach(() => jest.useRealTimers());
+
+async function choose(label: string) {
+  await act(async () => usePanels.getState().openSheet("attach"));
+  await render(<AttachSheet />);
+  await fireEvent.press(screen.getByText(label));
+  await act(async () => jest.advanceTimersByTimeAsync(600));
+}
+
+it("keeps the photos that were chosen", async () => {
+  jest.mocked(ImagePicker.launchImageLibraryAsync).mockResolvedValue({
+    canceled: false,
+    assets: [{ uri: "file:///cache/a1.jpg", fileName: null, width: 1, height: 1 }],
+  });
+  await choose("Photos");
+  expect(useDraftFiles.getState().files).toMatchObject([{ name: "a1.jpg", image: true }]);
+  expect(usePanels.getState().sheet).toBeNull();
+});
+
+it("tells a picture from another file, and changes nothing when nobody chooses", async () => {
+  jest.mocked(DocumentPicker.getDocumentAsync).mockResolvedValue({
+    canceled: false,
+    assets: [
+      { uri: "file:///x", name: "plan.png", mimeType: "image/png", lastModified: 0 },
+      { uri: "file:///y", name: "offer.pdf", mimeType: "application/pdf", lastModified: 0 },
+    ],
+  });
+  await choose("Files");
+  expect(useDraftFiles.getState().files.map(({ image }) => image)).toEqual([true, false]);
+
+  jest.mocked(DocumentPicker.getDocumentAsync).mockResolvedValue({ canceled: true, assets: null });
+  await choose("Files");
+  expect(names()).toEqual(["plan.png", "offer.pdf"]);
+});
+
+it("says what to do when the camera is not allowed", async () => {
+  jest
+    .mocked(ImagePicker.requestCameraPermissionsAsync)
+    .mockResolvedValue({ granted: false } as ImagePicker.CameraPermissionResponse);
+  await choose("Camera");
+  expect(ImagePicker.launchCameraAsync).not.toHaveBeenCalled();
+  expect(useDraftFiles.getState().notice).toBe("camera");
+});
+
+it("stops at the platform's limits and says so", () => {
+  const { add, remove } = useDraftFiles.getState();
+  add([file("big.zip", 20 * MB), file("too-much.zip", 6 * MB), file("small.txt", MB)]);
+  expect(names()).toEqual(["big.zip", "small.txt"]);
+  expect(useDraftFiles.getState().notice).toBe("limit");
+
+  remove(useDraftFiles.getState().files[0].id);
+  expect(useDraftFiles.getState().notice).toBeNull();
+  add(["1", "2", "3", "4", "5"].map((name) => file(name)));
+  expect(names()).toHaveLength(5);
+});
+
+it("sends files on their own, once, and drops them with the draft", async () => {
+  const onSend = jest.fn();
+  const rect = { left: 0, width: 300, top: 0 };
+  const view = await render(
+    <>
+      <DockFiles bottom={100} left={0} width={300} />
+      <DockComposerField composer={{ placeholder: "Message", onSend }} rect={rect} />
+    </>,
+  );
+  await act(async () => useDraftFiles.getState().add([file("offer.pdf"), file("extra.pdf")]));
+  await fireEvent.press(screen.getByLabelText("Remove extra.pdf"));
+  await fireEvent.press(screen.getByLabelText("Send"));
+  expect(onSend).toHaveBeenCalledWith("", [expect.objectContaining({ name: "offer.pdf" })]);
+  expect(names()).toEqual([]);
+
+  await act(async () => useDraftFiles.getState().add([file("left.pdf")]));
+  await view.unmount();
+  expect(names()).toEqual([]);
+});
+
+it("names a conversation after its file when there are no words, and shows the file in it", async () => {
+  useWorkspace.getState().loadSample("en");
+  const id = useWorkspace.getState().begin("", [{ id: "f", ...file("offer.pdf") }]);
+  expect(useWorkspace.getState().recent[0].title).toBe("offer.pdf");
+  await render(<MessageRow message={useWorkspace.getState().conversations[id].messages[0]} />);
+  expect(screen.getByText("offer.pdf")).toBeTruthy();
+});

@@ -1,5 +1,6 @@
 /** What the screens know about the person's work: what waits for them, what runs, what was said. */
 import type { RunTimeline } from "@/core";
+import type { PickedFile } from "@/shared/attachments";
 
 /** An agent asks before it does something out in the world. */
 export type ApprovalRequest = {
@@ -46,7 +47,7 @@ export type ConversationSummary = {
 export type AgentSummary = { id: string; name: string; purpose: string };
 
 export type ChatMessage =
-  | { id: string; role: "user"; text: string }
+  | { id: string; role: "user"; text: string; files?: PickedFile[] }
   | { id: string; role: "assistant"; timeline: RunTimeline; running: boolean };
 
 export type Conversation = {

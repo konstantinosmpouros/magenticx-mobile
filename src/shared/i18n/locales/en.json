@@ -53,6 +53,16 @@
     "message": "Message",
     "later": "I'll let you know when it's ready."
   },
+  "attach": {
+    "open": "Add files",
+    "title": "Add to your message",
+    "photos": "Photos",
+    "camera": "Camera",
+    "files": "Files",
+    "remove": "Remove {{name}}",
+    "limitNotice": "Up to {{files}} files, {{size}} MB in total",
+    "cameraNotice": "Allow the camera in your phone's settings"
+  },
   "approval": {
     "open": "Opens the request",
     "approve": "Approve",
