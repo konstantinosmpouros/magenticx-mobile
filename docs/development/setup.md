@@ -24,6 +24,7 @@ Start the platform's Docker stack (`http://localhost:8050`). On a phone, `localh
 
 - **Android on USB, or the emulator:** `adb reverse tcp:8050 tcp:8050` and `adb reverse tcp:8081 tcp:8081`, then `npx expo start --localhost --android`. `localhost` on the phone then reaches the computer. Sign-in needs exactly this, because the identity provider allows plain http only for `localhost`, and the bridge returns to Expo Go only at `127.0.0.1:8081`.
 - **Rings around the pet's light in the emulator** are the emulator's window, not the app: made smaller than the phone, it loses the darkest tones. Put `VulkanNativeSwapchain = on` in `~/.android/advancedFeatures.ini` and start it again. `adb exec-out screencap -p` shows what the phone itself draws.
+- **Voice does not hear you in the emulator:** it gives the phone silence unless it is started with `-allow-host-audio`. It then uses the computer's default microphone. In Android Studio: Extended controls, Microphone, "Virtual microphone uses host audio input".
 - **iPhone:** the screens work in Expo Go. Sign-in does not reach the local platform; it needs a build against `agents.magenticx.com`.
 - **Browser:** nothing to set up. The page itself goes to sign in and comes back, and a reload asks for a sign-in again, because a browser has no safe place for the tokens.
 
