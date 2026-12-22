@@ -15,6 +15,7 @@ import {
 
 import { createTurnDetector } from "@/core";
 
+import { showLoudness } from "./level";
 import { loudness, RATE, wavOf } from "./pcm";
 
 /** Kept from just before a turn, a tenth of a second each, so its first syllable is not cut. */
@@ -41,7 +42,9 @@ export async function listen(onTurn: (sound: Uint8Array) => void): Promise<void>
     const frame = new Int16Array(data);
     // The time of the sound itself: buffers may arrive late, and several together.
     heardMs += (frame.length / sampleRate) * 1000;
-    const [event] = detector.push(loudness(frame), heardMs);
+    const loud = loudness(frame);
+    showLoudness(loud);
+    const [event] = detector.push(loud, heardMs);
     frames.push(frame);
     if (event === "end") {
       const turn = frames;
@@ -71,5 +74,7 @@ export async function listen(onTurn: (sound: Uint8Array) => void): Promise<void>
 export function stopListening(): void {
   const now = open;
   open = null;
-  now?.end();
+  if (!now) return;
+  now.end();
+  showLoudness(0);
 }

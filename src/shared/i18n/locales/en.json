@@ -105,7 +105,9 @@
       "unheard": "I did not catch that. Say it again.",
       "failed": "It was not sent. Say it again."
     },
-    "silent": "No microphone"
+    "silent": "No microphone",
+    "micOn": "Mic on",
+    "micOff": "Muted"
   },
   "modes": {
     "text": "Text",
@@ -162,7 +164,25 @@
     "elsewhere": "Providers, usage and data export are in magenticX on your computer."
   },
   "avatar": {
-    "soon": "Coming soon"
+    "title": "Character",
+    "current": "Character: {{name}}",
+    "change": "Opens the characters and what they wear",
+    "color": "Color",
+    "colorNumber": "Color {{number}}",
+    "hat": "Hat",
+    "glasses": "Glasses",
+    "without": "None",
+    "hats": {
+      "none": "No hat",
+      "cap": "Cap",
+      "beanie": "Beanie",
+      "top": "Top hat"
+    },
+    "glassesKinds": {
+      "none": "No glasses",
+      "round": "Round",
+      "sun": "Sunglasses"
+    }
   },
   "load": {
     "loading": "Loading",

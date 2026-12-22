@@ -1,6 +1,7 @@
 # avatar
 
-The third way to be with an agent: a character with a body, next to text and voice.
+The third way to be with an agent: the same call as in voice, with a living character instead of the pet.
 
-- **A picture for now.** The live 3D mode is built in the platform first, then here. The screen says "coming soon".
-- The pet does not disappear: it flies into the character's own orb (`avatars.ts` knows where each one carries it).
+- **Nubo, Umbro, Petro, Lumo** (`characters.ts`), each with its colours, hats and glasses, kept in the preferences.
+- They live in `stage/` (see its README), shown by `AvatarStage.tsx` in a transparent WebView.
+- The two controls, the words and the cards are voice's own: `src/shared/ui/call`. Nothing about a call is decided here.

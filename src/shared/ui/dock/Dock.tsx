@@ -30,15 +30,18 @@ import { degrees } from "../degrees";
 import { useScreenSize } from "../useScreenSize";
 
 import { DockActionButton } from "./DockActionButton";
+import { DockCallButton } from "./DockCallButton";
 import { DockComposerField } from "./DockComposerField";
 import { DockFiles, useFilesHeight } from "./DockFiles";
 import { useDockStore, type DockConfig } from "./dockStore";
 import {
   actionRects,
+  CAPTION,
   DOCK_CLEARANCE,
   frameFor,
   halfPath,
   insetUnderKeyboard,
+  isCall,
   lowered,
   mixFrames,
   playBody,
@@ -157,6 +160,8 @@ function DockView({ config }: { config: DockConfig }) {
 
   const onPet = playing ? poke : config.pet.onPress;
   const rects = actionRects(target);
+  const call = isCall(config.shape);
+  const Action = call ? DockCallButton : DockActionButton;
   const free = target.open === 1 && target.hidden === 0;
   // Where the page starts to fade, a line higher when a hint sits above the dock.
   const files = useFilesHeight();
@@ -193,8 +198,8 @@ function DockView({ config }: { config: DockConfig }) {
         {/* Only the strip the magnet lives in: Android redraws all of it on every frame it moves. */}
         <Svg
           width={width}
-          height={DOCK_CLEARANCE + 10}
-          viewBox={`0 ${target.bottom - DOCK_CLEARANCE + 2} ${width} ${DOCK_CLEARANCE + 10}`}
+          height={DOCK_CLEARANCE + CAPTION + 10}
+          viewBox={`0 ${target.bottom - DOCK_CLEARANCE + 2} ${width} ${DOCK_CLEARANCE + CAPTION + 10}`}
           pointerEvents="none"
           style={[styles.band, { top: target.bottom - DOCK_CLEARANCE + 2 }]}
         >
@@ -233,16 +238,17 @@ function DockView({ config }: { config: DockConfig }) {
 
       {config.actions ? (
         // Keyed by what they say: new actions are new buttons, fading in where the dock comes to rest.
+        // A call's two stay the same ones, whatever their state and whoever's face is above them.
         <View
-          key={`${config.shape} ${config.actions.left.label}`}
+          key={call ? "call" : `${config.shape} ${config.actions.left.label}`}
           pointerEvents="box-none"
           style={[StyleSheet.absoluteFill, playing && styles.above]}
         >
           <Animated.View pointerEvents="box-none" style={[StyleSheet.absoluteFill, leftDip]}>
-            <DockActionButton action={config.actions.left} rect={rects.left} />
+            <Action action={config.actions.left} rect={rects.left} />
           </Animated.View>
           <Animated.View pointerEvents="box-none" style={[StyleSheet.absoluteFill, rightDip]}>
-            <DockActionButton action={config.actions.right} rect={rects.right} />
+            <Action action={config.actions.right} rect={rects.right} />
           </Animated.View>
         </View>
       ) : null}

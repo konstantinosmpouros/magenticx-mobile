@@ -11,6 +11,8 @@ module.exports = {
   testMatch: ["<rootDir>/tests/**/*.test.ts?(x)"],
   transformIgnorePatterns: [packages.replace("(.pnpm|", "(.pnpm|marked|"), ...others],
   moduleNameMapper: {
+    // The avatars' models and page: only their names matter here.
+    "^@/assets/avatar/.*\\.(glb|html)$": "<rootDir>/tests/file.ts",
     "^@/assets/(.*)$": "<rootDir>/assets/$1",
     "^@/(.*)$": "<rootDir>/src/$1",
   },

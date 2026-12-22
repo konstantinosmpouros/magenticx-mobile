@@ -26,11 +26,14 @@ The app has its own look. It shares the platform's name, logo and pet, not its s
 | `composer` | Chat | The pet slides right and the bar is the text field |
 | `bar` | Approval | Two actions, the pet in the middle opens voice |
 | `play` | Sign-in | The magnet is open, its two pills are the two ways in, and the pet plays (`play.ts`). Its home is the middle of the screen, where it floats, circles and turns over. Now and then it drops onto the pills, hops, rolls, hides and springs back up. A tap makes it turn over. **It never sleeps here**: a sleeping pet does not welcome |
-| `open` | Voice | The magnet opens into two pills, mute and end, and the pet is free and large: touching it interrupts the answer. **Nothing sits over the pet** |
-| `inside` | Avatar | Two pills, one per character, and the pet flies into the character's own orb |
+| `open` | Sign-in, while it finishes | The two pills of the sign-in, with the pet free |
+| `call` | Voice | The magnet opens into two round controls, the microphone and end, and the pet is free and large: touching it interrupts the answer. **Nothing sits over the pet** |
+| `inside` | Avatar | The same two controls on the same spot, and the pet flies into the character's own orb |
 | `away` | Waiting for the browser, after an approval | Only the pet |
 
 A screen says what the dock shows with `useDock(...)`. The dock is drawn once, above the navigation (`src/shared/ui/dock`). Its shape is one set of numbers, so a change of screen is a change of numbers and the shape flows. **The send button is always there**: with nothing written yet, it opens the field.
+
+**The two controls of a call show how things are, not what a touch would do.** Only the open microphone is lit, with a ring that follows the voice, and the word under it says "Mic on" or "Muted". A screen reader hears both: the action as the name, the state as the value. Voice and avatar take them from one place (`src/shared/ui/call`), so they cannot differ.
 
 ## The screens
 
@@ -41,7 +44,7 @@ A screen says what the dock shows with `useDock(...)`. The dock is drawn once, a
 | Chat | Your message in a bubble, the answer as a page. What the agent did is one quiet line that opens |
 | Approval | Exactly what will be sent. **Yes takes a press and hold**, so a slip cannot approve. The hold runs its full time with reduced motion too. A screen reader's double tap counts as deliberate |
 | Voice | The agent's name in the same place as home, what it is doing, the words, and the pet below |
-| Avatar | The character. A picture until the platform has the live one |
+| Avatar | The same as voice, with a living character: Nubo, Umbro, Petro or Lumo. Its name is the title and opens who it is and what it wears. It turns with a finger, and a touch interrupts the answer |
 
 **The switch on top** goes between text, voice and avatar in place (`src/shared/ui/modes`). They are three routes that draw the same top on the same spot.
 
@@ -50,8 +53,9 @@ A screen says what the dock shows with `useDock(...)`. The dock is drawn once, a
 | Panel | From | Holds |
 | --- | --- | --- |
 | Conversations | Left, the app slides aside | Search, a new conversation, past ones by day, settings. Three dots: still working. One dot: a message not seen yet |
-| Agents, files to add, notifications, settings | Below, where the thumb is | One component (`shared/ui/panels/Sheet`), closed by a pull, the cross, a tap outside or Android's back |
+| Agents, characters, files to add, notifications, settings | Below, where the thumb is | One component (`shared/ui/panels/Sheet`), closed by a pull, the cross, a tap outside or Android's back |
 
+- **The characters' sheet does not darken the screen**: the character steps back above it, to be seen while it changes.
 - **Notifications hold only what waits for the person**: approvals and questions, as cards. Running work shows in the list and inside its own conversation.
 - **Settings hold what makes sense on a phone.** Providers, usage and data export stay on the platform, and the panel says so.
 
@@ -68,7 +72,6 @@ A screen says what the dock shows with `useDock(...)`. The dock is drawn once, a
 ## Open
 
 - Opening a sent file
-- The live avatar, after the platform's
 - Tablets and landscape
 
 The interactive prototype these screens come from is outside the repository, in the design previews on port 5796 (`#mobile`).

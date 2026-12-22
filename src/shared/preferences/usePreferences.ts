@@ -11,6 +11,13 @@ import { createJSONStorage, persist } from "zustand/middleware";
 
 export type ThemeChoice = "system" | "light" | "dark";
 
+/** What a character wears; `color` is its place in the character's own list. */
+export type AvatarLook = {
+  hat: "none" | "cap" | "beanie" | "top";
+  glasses: "none" | "round" | "sun";
+  color: number;
+};
+
 export type Preferences = {
   theme: ThemeChoice;
   /** `null` follows the phone. */
@@ -20,6 +27,8 @@ export type Preferences = {
   notifyAnswers: boolean;
   agentMemory: boolean;
   chatHistory: boolean;
+  avatar: string;
+  avatarLooks: Record<string, AvatarLook>;
 };
 
 /**
@@ -51,6 +60,8 @@ export const usePreferences = create<Store>()(
       notifyAnswers: true,
       agentMemory: true,
       chatHistory: false,
+      avatar: "nubo",
+      avatarLooks: {},
       change: (next) => set(next),
     }),
     { name: "preferences", version: 1, storage: createJSONStorage(() => storage) },

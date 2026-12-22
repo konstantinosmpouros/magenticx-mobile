@@ -66,7 +66,7 @@ Packages for these are added with the feature that first needs them.
 
 ### Voice
 
-Voice is not a second way to run an agent: every turn is an ordinary message of a conversation (`features/voice/useVoice.ts`).
+Voice is not a second way to run an agent: every turn is an ordinary message of a conversation (`shared/voice/useVoice.ts`).
 
 | Step | Where |
 | --- | --- |
@@ -80,6 +80,21 @@ Voice is not a second way to run an agent: every turn is an ordinary message of 
 **A question is answered by voice, an approval never is.** A yes heard in the room must not run a command: voice says that something waits, and the card is on the screen.
 
 It closes the microphone when muted, after three silent minutes, when the screen or the app is left, and at the end.
+
+**Voice and avatar are one call with two faces.** Both take it from `shared/ui/call`. When the person goes from one to the other, the conversation and the sentence being heard go on: the screen that leaves waits a moment (`TAKEOVER_MS`) for the next one to take over. The microphone never waits, it closes at once.
+
+### The characters
+
+The avatars are the platform's own Three.js characters, in a transparent WebView (`stage/`, see its README).
+
+| Choice | Why |
+| --- | --- |
+| A WebView, not `expo-gl` | The same engine as the platform, unchanged, on its own thread: the fur cannot slow the voice. It runs in Expo Go too |
+| One packed page, no network | A content policy allows nothing from outside, and the view follows no link |
+| Models sent in when first needed | About 1 MB each, only for a character that is seen |
+| A picture when 3D does not start | An old phone still has a face to talk to |
+
+It draws nothing while its screen is not in front.
 
 ### What waits for the person
 

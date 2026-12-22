@@ -1,5 +1,6 @@
 /** What the one dock shows now. Screens say it through `useDock`; only the dock reads it. */
 import type { ReactElement } from "react";
+import type { SharedValue } from "react-native-reanimated";
 import { create } from "zustand";
 
 import type { CompanionState } from "@/core";
@@ -19,6 +20,12 @@ export type DockAction = {
   onPress: () => void;
   /** The action goes out into the world: it takes a press and hold, never a tap. */
   hold?: boolean;
+  /** Under a round control: how things are, never what a touch would do. */
+  caption?: string;
+  /** A round control that is off, or that nobody should be drawn to. The one that is lit is on. */
+  quiet?: boolean;
+  /** 0..1, drawn as a ring that grows around a round control. */
+  level?: SharedValue<number>;
 };
 
 export type DockComposer = {

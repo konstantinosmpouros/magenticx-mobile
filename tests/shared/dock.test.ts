@@ -1,5 +1,6 @@
 import {
   actionRects,
+  CAPTION,
   DOCK_HEIGHT,
   dockTop,
   frameFor,
@@ -15,7 +16,7 @@ const PHONES = [
   { width: 440, height: 956, insetTop: 62, insetBottom: 34 },
 ];
 const SPOT = { x: 200, y: 400, size: 80 };
-const SHAPES: DockShape[] = ["bar", "composer", "open", "away", "play", "field", "inside"];
+const SHAPES: DockShape[] = ["bar", "composer", "open", "away", "play", "field", "call", "inside"];
 
 it("draws a complete outline at every moment of every change of shape", () => {
   for (const phone of PHONES)
@@ -78,4 +79,17 @@ it("leaves the same gap above an open keyboard on every phone", () => {
     return height - keyboard - (bottom - keyboard + insetUnderKeyboard(insetBottom));
   });
   expect(gaps).toEqual([14, 14, 14]);
+});
+
+it("gives a call two circles in the middle, with room for a word under them", () => {
+  for (const phone of PHONES) {
+    const frame = frameFor("call", phone);
+    const { left, right } = actionRects(frame);
+    expect([left.width, right.width]).toEqual([DOCK_HEIGHT, DOCK_HEIGHT]);
+    expect((left.left + right.left + right.width) / 2).toBeCloseTo(phone.width / 2);
+    expect(phone.height - phone.insetBottom - frame.bottom).toBeGreaterThanOrEqual(CAPTION);
+    expect(frame.petY + frame.petSize * 0.35).toBeLessThan(frame.topL);
+    // Whoever's face is above them, they stay where they are.
+    expect(actionRects(frameFor("inside", phone, SPOT))).toEqual({ left, right });
+  }
 });

@@ -4,11 +4,11 @@ import { useIsFocused } from "expo-router";
 import { useEffect, useState } from "react";
 import { AppState } from "react-native";
 
-import { useVoice } from "../useVoice";
+import { useVoice } from "./useVoice";
 
 export function useVoiceSession(conversationId?: string) {
   const voice = useVoice();
-  const { enter, leave, reset } = voice;
+  const { enter, release } = voice;
   const focused = useIsFocused();
   const [awake, setAwake] = useState(true);
   // Talking is not touching: the screen would go dark in the middle of an answer.
@@ -23,9 +23,10 @@ export function useVoiceSession(conversationId?: string) {
   }, []);
   useEffect(() => {
     if (!focused || !awake) return;
-    void enter(conversationId);
-    return leave;
-  }, [focused, awake, conversationId, enter, leave]);
-  useEffect(() => reset, [reset]);
+    const leave = enter(conversationId);
+    // Put away, it is silent at once. Otherwise it may be only the face that changes.
+    return () => leave(AppState.currentState === "active");
+  }, [focused, awake, conversationId, enter]);
+  useEffect(() => release, [release]);
   return voice;
 }

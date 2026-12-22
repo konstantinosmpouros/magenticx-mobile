@@ -40,11 +40,23 @@ type SheetProps = {
   title: string;
   /** As tall as the screen allows, instead of as tall as what is in it. */
   tall?: boolean;
+  /** The screen behind stays as bright as it is: the person chooses by looking at it. */
+  clear?: boolean;
+  /** Told how tall it is, for a screen that moves out of its way. */
+  onHeight?: (height: number) => void;
   onClose: () => void;
   children: ReactNode;
 };
 
-export function Sheet({ open, title, tall = false, onClose, children }: SheetProps) {
+export function Sheet({
+  open,
+  title,
+  tall = false,
+  clear = false,
+  onHeight,
+  onClose,
+  children,
+}: SheetProps) {
   const { t } = useTranslation();
   const { mode, colors } = useTheme();
   const { height } = useScreenSize();
@@ -97,11 +109,12 @@ export function Sheet({ open, title, tall = false, onClose, children }: SheetPro
             accessibilityRole="button"
             accessibilityLabel={t("common.close")}
             onPress={onClose}
-            style={[styles.scrim, { opacity: mode === "dark" ? 0.65 : 0.4 }]}
+            style={[styles.scrim, { opacity: clear ? 0 : mode === "dark" ? 0.65 : 0.4 }]}
           />
         </Animated.View>
         <Animated.View
           accessibilityViewIsModal
+          onLayout={({ nativeEvent }) => onHeight?.(nativeEvent.layout.height)}
           style={[
             styles.sheet,
             { backgroundColor: colors.background, borderColor: colors.line, maxHeight: most },

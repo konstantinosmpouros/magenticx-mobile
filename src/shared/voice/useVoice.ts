@@ -29,6 +29,9 @@ import { createSpeaker } from "./speaker";
 
 /** How much of one answer is read out before "the rest is in the chat", as on the platform. */
 const BUDGET = 1500;
+/** The time another screen has to take over before the voice stops, and before all is forgotten. */
+const TAKEOVER_MS = 150;
+const HANDOVER_MS = 700;
 /** The room's echo of the last word is not the person. */
 const ECHO_MS = 250;
 
@@ -44,12 +47,16 @@ type Voice = {
   problem: VoiceProblem | null;
   /** As it was first known here. The workspace knows the name the platform gave it. */
   conversationId: string | null;
-  /** The voice screen is in front: go on, in this conversation or in a new one. */
-  enter: (conversationId?: string) => Promise<void>;
-  /** It is not in front any more. The answer goes on being written. */
-  leave: () => void;
-  /** The screen is gone: the next one starts from nothing. */
-  reset: () => void;
+  /** The conversation began here, by voice. */
+  began: boolean;
+  /**
+   * A screen that talks is in front: go on, in this conversation or in a new one. It gives back
+   * how to stop when it is not in front any more; the answer goes on being written. With
+   * `handover`, another screen may take its place at once, and then nothing is cut short.
+   */
+  enter: (conversationId?: string) => (handover?: boolean) => void;
+  /** Its screen is gone. Another one may take over, with another face: only then is it not the end. */
+  release: () => void;
   toggleMute: () => void;
   /** Enough: stop the answer and listen. */
   interrupt: () => void;
@@ -66,12 +73,13 @@ type Reading = {
   told: Set<string>;
 };
 
-const NOTHING: Pick<Voice, "phase" | "muted" | "words" | "problem" | "conversationId"> = {
+const NOTHING: Pick<Voice, "phase" | "muted" | "words" | "problem" | "conversationId" | "began"> = {
   phase: "opening",
   muted: false,
   words: "",
   problem: null,
   conversationId: null,
+  began: false,
 };
 
 const APPROVAL = {
@@ -83,6 +91,8 @@ export const useVoice = create<Voice>()((set, get) => {
   /** Goes up whenever the screen comes or goes: what was asked for before is not wanted any more. */
   let visit = 0;
   let inFront = false;
+  /** Goes up with every screen that takes the conversation: only the last one may end it. */
+  let holder = 0;
   /** Android's own question puts the app away and back: without this it would be asked again and again. */
   let asked = false;
   let reading: Reading | null = null;
@@ -90,6 +100,8 @@ export const useVoice = create<Voice>()((set, get) => {
   let hearing = false;
   let language: "el" | "en" = "en";
   let stopFollowing = () => {};
+  let leaving: ReturnType<typeof setTimeout> | undefined;
+  let ending: ReturnType<typeof setTimeout> | undefined;
   let idle: ReturnType<typeof setTimeout> | undefined;
   const speaker = createSpeaker((text) => speak(text, usePreferences.getState().voice));
 
@@ -235,7 +247,7 @@ export const useVoice = create<Voice>()((set, get) => {
     reading = start();
     const now = conversation();
     if (now) work().send(now.id, text, [], true);
-    else set({ conversationId: work().begin(text, [], true) });
+    else set({ conversationId: work().begin(text, [], true), began: true });
     follow();
   };
 
@@ -252,46 +264,72 @@ export const useVoice = create<Voice>()((set, get) => {
     },
   });
 
+  const begin = async (mine: number) => {
+    const ask = !asked;
+    asked = true;
+    const granted = await mayListen(ask).catch(() => false);
+    if (mine !== visit) return;
+    if (!granted) return set({ problem: "microphone" });
+    await speaker.prepare().catch(() => undefined);
+    if (mine !== visit) return;
+    stopFollowing = useWorkspace.subscribe(follow);
+    // An answer already being written: only what comes from now on is read out.
+    const last = conversation()?.messages.at(-1);
+    if (!reading && last?.role === "assistant" && running())
+      reading = start(answerText({ timeline: last.timeline }).length);
+    if (reading) follow();
+    settle();
+  };
+
+  const pause = () => {
+    clearTimeout(leaving);
+    visit += 1;
+    inFront = false;
+    hearing = false;
+    clearTimeout(idle);
+    stopFollowing();
+    stopListening();
+    speaker.silence();
+    set({ phase: "opening" });
+  };
+
   return {
     ...NOTHING,
-    enter: async (conversationId) => {
-      const mine = (visit += 1);
-      inFront = true;
-      set({
-        ...{ phase: "opening", problem: null },
-        conversationId: get().conversationId ?? conversationId ?? null,
-      });
-      const ask = !asked;
-      asked = true;
-      const granted = await mayListen(ask).catch(() => false);
-      if (mine !== visit) return;
-      if (!granted) return set({ problem: "microphone" });
-      await speaker.prepare().catch(() => undefined);
-      if (mine !== visit) return;
-      stopFollowing = useWorkspace.subscribe(follow);
-      // An answer already being written: only what comes from now on is read out.
-      const last = conversation()?.messages.at(-1);
-      if (!reading && last?.role === "assistant" && running())
-        reading = start(answerText({ timeline: last.timeline }).length);
-      if (reading) follow();
-      settle();
+    enter: (conversationId) => {
+      clearTimeout(ending);
+      clearTimeout(leaving);
+      const mine = (holder += 1);
+      if (inFront && !get().problem) {
+        // Only the face changed. Its microphone was closed; what is being said goes on.
+        if (get().phase === "listening") void open();
+      } else {
+        if (inFront) pause();
+        visit += 1;
+        inFront = true;
+        set({
+          ...{ phase: "opening", problem: null },
+          conversationId: get().conversationId ?? conversationId ?? null,
+        });
+        void begin(visit);
+      }
+      return (handover) => {
+        // The next screen may already be in front when this one says it is not.
+        if (mine !== holder) return;
+        if (!handover) return pause();
+        clearTimeout(idle);
+        stopListening();
+        leaving = setTimeout(pause, TAKEOVER_MS);
+      };
     },
-    leave: () => {
-      visit += 1;
-      inFront = false;
-      hearing = false;
-      clearTimeout(idle);
-      stopFollowing();
-      stopListening();
-      speaker.silence();
-      set({ phase: "opening" });
-    },
-    reset: () => {
-      get().leave();
-      speaker.close();
-      reading = null;
-      asked = false;
-      set(NOTHING);
+    release: () => {
+      clearTimeout(ending);
+      ending = setTimeout(() => {
+        if (inFront) return;
+        speaker.close();
+        reading = null;
+        asked = false;
+        set(NOTHING);
+      }, HANDOVER_MS);
     },
     toggleMute: () => {
       const muted = !get().muted;

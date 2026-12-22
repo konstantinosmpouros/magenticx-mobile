@@ -8,7 +8,7 @@ Platform (work in the magenticx repo)
 - Add phone push as a channel of the notification plan (plans/04-notifications-and-pwa.md)
 
 App
-- Try the screens on a real iPhone and a real Android phone (seen so far: the Android 16 emulator): the pet's smoothness, the dock's place on Android 14 and older, the hold to approve with reduced motion on, the panels, the keyboard on home
+- Try the screens on a real iPhone and a real Android phone (seen so far: the Android 16 emulator): the pet's smoothness, the dock's place on Android 14 and older, the hold to approve with reduced motion on, the panels, the keyboard on home, how smoothly the characters move and what they cost the battery
 - Sign in with a real Oracle account on Android
 - Android, in a development build: close the browser's tab after a sign-in, and come back to the app when the person closes it (in Expo Go both can land elsewhere)
 - Draw the sign-in screen for one provider, and for more than two
@@ -16,6 +16,8 @@ App
 - Bring the approvals of background tasks, which wait outside the answer's own events
 - Let a person change how much an agent may do without asking, per conversation
 - Speak in real time over WebRTC, and let the person cut in by talking (needs a native package that cancels echo)
+- Move the character's mouth with the real sound of the answer
+- Bring the characters through core:sync once the platform's feat/voice-avatar is merged
 - Dictate a message, and read an answer aloud
 - Let a message be written while an answer runs, and be sent after it (the platform's queue)
 - Edit a message, retry an answer, and move between the branches
@@ -27,7 +29,6 @@ App
 - Pin, rename, archive and delete conversations
 - Build push notifications
 - Connect the settings for notifications, memory, history and voice to the platform
-- Bring the live avatar once the platform has it
 - Translate the interface into German, Spanish, French, Italian and Portuguese
 
 Release

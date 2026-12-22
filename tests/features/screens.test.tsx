@@ -2,6 +2,7 @@
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
 
 import { ApprovalScreen } from "@/features/approvals/components/ApprovalScreen";
+import { AvatarScreen } from "@/features/avatar/components/AvatarScreen";
 import { ChatScreen } from "@/features/chat/components/ChatScreen";
 import { ConversationsPanel } from "@/features/conversations/components/ConversationsPanel";
 import { AgentsSheet } from "@/features/home/components/AgentsSheet";
@@ -9,9 +10,12 @@ import { HomeScreen } from "@/features/home/components/HomeScreen";
 import { NotificationsSheet } from "@/features/notifications/components/NotificationsSheet";
 import { VoiceScreen } from "@/features/voice/components/VoiceScreen";
 import { startI18n } from "@/shared/i18n";
+import { usePreferences } from "@/shared/preferences";
 import { useSession } from "@/shared/session";
 import { useDockStore } from "@/shared/ui/dock/dockStore";
+import { isCall } from "@/shared/ui/dock/geometry";
 import { usePanels } from "@/shared/ui/panels";
+import { useVoice } from "@/shared/voice";
 import { useWorkspace } from "@/shared/workspace";
 
 import { showSample } from "../sample";
@@ -72,6 +76,41 @@ it("moves between text, voice and avatar without piling them up", async () => {
   expect(mockRouter.replace).toHaveBeenCalledWith("/avatar");
   await fireEvent.press(screen.getByRole("tab", { name: "Text" }));
   expect(mockRouter.dismissTo).toHaveBeenCalledWith("/");
+});
+
+it("gives voice and avatar the same two controls, which say how things are", async () => {
+  const controls = () => {
+    const { shape, actions } = useDockStore.getState().config!;
+    const { left, right } = actions!;
+    return {
+      round: isCall(shape),
+      left: [left.icon, left.caption, left.quiet],
+      right: right.caption,
+    };
+  };
+  useVoice.setState({ muted: false });
+  await render(<VoiceScreen />);
+  const inVoice = controls();
+  await screen.rerender(<AvatarScreen />);
+  expect(controls()).toEqual(inVoice);
+  await act(async () => useVoice.setState({ muted: true, problem: null }));
+  expect(controls()).toMatchObject({ round: true, left: ["micOff", "Muted", true], right: "End" });
+  await act(async () => useVoice.setState({ muted: false }));
+  expect(controls()).toMatchObject({ left: ["mic", "Mic on", false] });
+});
+
+it("keeps the character and what each one wears", async () => {
+  await render(<AvatarScreen />);
+  await fireEvent.press(screen.getByRole("button", { name: "Character: Nubo" }));
+  await fireEvent.press(screen.getByRole("radio", { name: "Cap" }));
+  await fireEvent.press(screen.getByRole("radio", { name: "Umbro" }));
+  // It wears a hood already.
+  expect(screen.queryByRole("radio", { name: "Cap" })).toBeNull();
+  await fireEvent.press(screen.getByRole("radio", { name: "Sunglasses" }));
+  expect(usePreferences.getState()).toMatchObject({
+    avatar: "umbro",
+    avatarLooks: { nubo: { hat: "cap", glasses: "none" }, umbro: { hat: "none", glasses: "sun" } },
+  });
 });
 
 it("lets the agent be changed in voice too", async () => {

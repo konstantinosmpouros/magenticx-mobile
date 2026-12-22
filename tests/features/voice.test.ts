@@ -1,7 +1,7 @@
 /** A spoken conversation: heard, sent as a message, read out, cut short, and closed behind the person. */
-import { captionAt } from "@/features/voice/caption";
-import { loudness, wavOf } from "@/features/voice/pcm";
-import { useVoice } from "@/features/voice/useVoice";
+import { captionAt } from "@/shared/voice/caption";
+import { loudness, wavOf } from "@/shared/voice/pcm";
+import { useVoice } from "@/shared/voice/useVoice";
 import { SessionAnswerSchema, useSession } from "@/shared/session";
 import { useWorkspace } from "@/shared/workspace";
 
@@ -45,7 +45,7 @@ jest.mock("expo-audio", () => ({
     remove: () => undefined,
   }),
 }));
-jest.mock("@/features/voice/files", () => {
+jest.mock("@/shared/voice/files", () => {
   let count = 0;
   return {
     writeSound: () => `sound-${(count += 1)}`,
@@ -109,6 +109,7 @@ const heardOut = async () => {
 };
 
 let live: LiveAnswer[];
+let leave: (handover?: boolean) => void = () => {};
 
 beforeEach(async () => {
   jest.useFakeTimers();
@@ -133,13 +134,16 @@ beforeEach(async () => {
   await useWorkspace.getState().load();
 });
 afterEach(() => {
-  voice().reset();
+  leave();
+  voice().release();
+  jest.runOnlyPendingTimers();
   useWorkspace.getState().forget();
   jest.useRealTimers();
 });
 
 it("sends what was heard as a message, reads the answer out as it is written, and listens again", async () => {
-  await voice().enter();
+  leave = voice().enter();
+  await wait();
   await wait();
   expect(voice().phase).toBe("listening");
   await talk();
@@ -169,7 +173,8 @@ it("sends what was heard as a message, reads the answer out as it is written, an
 });
 
 it("stops the answer and listens when it is cut short", async () => {
-  await voice().enter();
+  leave = voice().enter();
+  await wait();
   await wait();
   await talk();
   live[0].say("event", events(chunk("The moon is our neighbour. It is made of rock and")), "1");
@@ -189,7 +194,8 @@ it("takes the answer to a question by voice, but never an approval", async () =>
   });
   const question = { question: "Which colour?", options: [{ label: "Red" }, { label: "Blue" }] };
   platform.answers["/inference/runs/u1/ai/resume"] = () => run("running");
-  await voice().enter();
+  leave = voice().enter();
+  await wait();
   await wait();
   await talk();
   const ask = pause("i1", { type: "ask_user", questions: [question] });
@@ -215,7 +221,8 @@ it("takes the answer to a question by voice, but never an approval", async () =>
 });
 
 it("listens again after a breath, and says when it could not hear", async () => {
-  await voice().enter();
+  leave = voice().enter();
+  await wait();
   await wait();
   platform.answers[HEAR] = () => ({ text: "" });
   await talk();
@@ -230,7 +237,8 @@ it("listens again after a breath, and says when it could not hear", async () => 
 });
 
 it("closes the microphone when muted, when nobody speaks, and when the screen goes", async () => {
-  await voice().enter();
+  leave = voice().enter();
+  await wait();
   await wait();
   voice().toggleMute();
   expect(mockPhone.open).toBe(false);
@@ -242,22 +250,79 @@ it("closes the microphone when muted, when nobody speaks, and when the screen go
   expect(voice().muted).toBe(true);
   voice().toggleMute();
   await wait();
-  voice().leave();
+  leave();
   expect(mockPhone.open).toBe(false);
+});
+
+it("is the same call when another face takes over, and a new one after its end", async () => {
+  leave = voice().enter();
+  await wait();
+  await talk();
+  const { conversationId } = voice();
+  expect(conversationId).toMatch(/^local-/);
+  // The next screen comes in front before the first one is gone.
+  const first = leave;
+  leave = voice().enter();
+  first();
+  voice().release();
+  await wait(1000);
+  expect(voice()).toMatchObject({ conversationId, began: true });
+  live[0].say("event", events(chunk("The moon is our neighbour. It is made of rock and")), "1");
+  await wait(300);
+  expect(voice().phase).toBe("speaking");
+  leave();
+  voice().release();
+  await wait(1000);
+  expect(voice()).toMatchObject({ conversationId: null, began: false, words: "" });
+});
+
+it("goes on speaking when only the face changes, and stops when none comes", async () => {
+  leave = voice().enter();
+  await wait();
+  await talk();
+  live[0].say("event", events(chunk("The moon is our neighbour. It is made of rock and")), "1");
+  await wait(300);
+  const playing = mockPhone.playing;
+  expect(playing).not.toBeNull();
+  leave(true);
+  await wait(20);
+  leave = voice().enter();
+  await wait(500);
+  expect(mockPhone.playing).toBe(playing);
+  expect(voice().phase).toBe("speaking");
+  leave(true);
+  await wait(200);
+  expect(mockPhone.playing).toBeNull();
+  expect(voice().phase).toBe("opening");
+});
+
+it("closes the microphone at once, and opens it again for the next face", async () => {
+  leave = voice().enter();
+  await wait();
+  expect(mockPhone.open).toBe(true);
+  leave(true);
+  expect(mockPhone.open).toBe(false);
+  leave = voice().enter();
+  await wait();
+  expect(mockPhone.open).toBe(true);
+  expect(mockPhone.asked).toBeLessThanOrEqual(1);
 });
 
 it("asks once for the microphone, says what to do without it, and starts when it is allowed", async () => {
   mockPhone.granted = false;
-  await voice().enter();
+  leave = voice().enter();
+  await wait();
   // Android's question puts the app away and back.
-  voice().leave();
-  await voice().enter();
+  leave();
+  leave = voice().enter();
+  await wait();
   expect(mockPhone.asked).toBe(1);
   expect(voice().problem).toBe("microphone");
   expect(mockPhone.open).toBe(false);
-  voice().leave();
+  leave();
   mockPhone.granted = true;
-  await voice().enter();
+  leave = voice().enter();
+  await wait();
   await wait();
   expect(voice()).toMatchObject({ phase: "listening", problem: null });
 });

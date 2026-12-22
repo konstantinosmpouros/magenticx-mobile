@@ -1,129 +1,107 @@
-/** Avatar: the pet goes into a character. A picture for now, the live one comes from the platform. */
+/** Avatar: the same call as in voice, with a living character instead of the pet. */
+import { useIsFocused } from "expo-router";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
-import Animated, { FadeIn, FadeOut } from "react-native-reanimated";
+import Animated, { FadeIn } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import Svg, { Defs, LinearGradient, Rect, Stop } from "react-native-svg";
+import Svg, { Defs, LinearGradient, RadialGradient, Rect, Stop } from "react-native-svg";
 
-import { spacing } from "@/shared/theme/tokens";
+import { usePreferences } from "@/shared/preferences";
 import { useTheme } from "@/shared/theme/useTheme";
-import { dockTop, useDock, type DockAction } from "@/shared/ui/dock";
-import { ModeBar } from "@/shared/ui/modes";
-import { Txt } from "@/shared/ui/Txt";
+import { CallWords, useCall } from "@/shared/ui/call";
+import { CAPTION, dockTop, HINT_HEIGHT } from "@/shared/ui/dock";
+import { ModeBar, TitleButton } from "@/shared/ui/modes";
 import { useScreenSize } from "@/shared/ui/useScreenSize";
 
-import { AVATARS, orbSpot, pictureBox } from "../avatars";
-import { FLOOR, STAGE, stageAt, WALL } from "../stage";
+import { characterOf, PLAIN, type Character } from "../characters";
+import { AvatarStage } from "./AvatarStage";
+import { CharacterSheet } from "./CharacterSheet";
 
-/** How much of the picture's height fades into the stage, above and below. */
-const FADE = 0.14;
+/** The switch, the name, its line and a few words. */
+const ABOVE = 224;
+/** Without the words, while the person dresses it. */
+const ABOVE_CHOOSING = 118;
+/** The orb a character carries: how high, and how wide, as shares of its height. */
+const ORB = { up: 0.27, size: 0.16 };
 
 export function AvatarScreen() {
   const { t } = useTranslation();
-  const { mode, colors } = useTheme();
+  const { mode } = useTheme();
   const insets = useSafeAreaInsets();
   const { width, height } = useScreenSize();
-  const [chosen, setChosen] = useState(AVATARS[0]);
-  const box = pictureBox(width, dockTop({ height, insetBottom: insets.bottom }));
+  const focused = useIsFocused();
+  const [choosing, setChoosing] = useState(false);
+  const [sheet, setSheet] = useState(0);
+  const character = characterOf(usePreferences((chosen) => chosen.avatar));
+  const look = usePreferences((chosen) => chosen.avatarLooks[character.id]) ?? PLAIN;
 
-  const action = (avatar: (typeof AVATARS)[number]): DockAction => ({
-    label: avatar.name,
-    icon: avatar.id === chosen.id ? "check" : undefined,
-    selected: avatar.id === chosen.id,
-    onPress: () => setChosen(avatar),
-  });
-  useDock({
-    shape: "inside",
-    actions: { left: action(AVATARS[0]), right: action(AVATARS[1]) },
-    pet: { state: "idle", label: chosen.name, spot: orbSpot(chosen, box) },
+  const top = insets.top + ABOVE;
+  // Its feet stand above the controls and the hint, also when it leans closer to talk.
+  const controls = height - dockTop({ height, insetBottom: insets.bottom }) + CAPTION;
+  const bottom = controls + HINT_HEIGHT + 12;
+  const tall = Math.min(width * 0.85, height - top - bottom);
+  const call = useCall({
+    name: character.name,
+    spot: { x: width / 2, y: height - bottom - tall * ORB.up, size: tall * ORB.size },
   });
 
   return (
     <View style={styles.screen}>
-      <View pointerEvents="none" style={StyleSheet.absoluteFill}>
-        <Backdrop width={width} height={height} />
-        <Animated.Image
-          key={chosen.id}
-          source={chosen.picture}
-          accessibilityLabel={chosen.name}
-          entering={FadeIn.duration(350)}
-          exiting={FadeOut.duration(350)}
-          style={[styles.picture, box]}
-        />
-        <Edge box={box} width={width} height={height} side="top" />
-        <Edge box={box} width={width} height={height} side="bottom" />
-        {/* In the dark theme the whole stage is dimmed as one, so the words stay readable. */}
-        {mode === "dark" ? (
-          <View
-            style={[StyleSheet.absoluteFill, styles.dim, { backgroundColor: colors.background }]}
-          />
-        ) : null}
-      </View>
-      <View style={{ paddingTop: insets.top }}>
+      <Ground key={character.id} colors={character.ground[mode]} dark={mode === "dark"} />
+      <AvatarStage
+        {...{ character, look }}
+        // It steps back above the sheet, to be seen while it changes.
+        top={choosing ? insets.top + ABOVE_CHOOSING : top}
+        bottom={choosing ? sheet + 14 : bottom}
+        state={call.state}
+        dark={mode === "dark"}
+        running={focused}
+        onTap={call.interrupt}
+      />
+      <View pointerEvents="box-none" style={{ paddingTop: insets.top }}>
         <ModeBar mode="avatar" />
-        <View style={styles.words}>
-          <Txt variant="title" accessibilityRole="header">
-            {chosen.name}
-          </Txt>
-          <Txt variant="small">{t("avatar.soon")}</Txt>
-        </View>
+        <TitleButton
+          name={character.name}
+          line={call.line}
+          label={t("avatar.current", { name: character.name })}
+          hint={t("avatar.change")}
+          onPress={() => setChoosing(true)}
+        />
+        <CallWords call={call} />
       </View>
+      <CharacterSheet open={choosing} onClose={() => setChoosing(false)} onHeight={setSheet} />
     </View>
   );
 }
 
-function Backdrop({ width, height }: { width: number; height: number }) {
+type GroundProps = { colors: Character["ground"]["light" | "dark"]; dark: boolean };
+
+/** A calm ground, with the light behind the character. */
+function Ground({ colors: [high, low], dark }: GroundProps) {
+  const { width, height } = useScreenSize();
   return (
-    <Svg width={width} height={height} style={StyleSheet.absoluteFill}>
-      <Defs>
-        <LinearGradient id="stage" x1="0" y1="0" x2="0" y2="1">
-          <Stop offset={STAGE.wall.at} stopColor={WALL} />
-          <Stop offset={STAGE.floor.at} stopColor={FLOOR} />
-        </LinearGradient>
-      </Defs>
-      <Rect width={width} height={height} fill="url(#stage)" />
-    </Svg>
+    <Animated.View entering={FadeIn.duration(500)} style={StyleSheet.absoluteFill}>
+      <Svg width={width} height={height}>
+        <Defs>
+          <LinearGradient id="ground" x1="0" y1="0" x2="0" y2="1">
+            <Stop offset="0" stopColor={high} />
+            <Stop offset="0.85" stopColor={low} />
+          </LinearGradient>
+          <RadialGradient
+            id="light"
+            {...{ cx: width / 2, cy: height * 0.62, r: height * 0.33 }}
+            gradientUnits="userSpaceOnUse"
+          >
+            <Stop offset="0" stopColor="#ffffff" stopOpacity={dark ? 0.12 : 0.65} />
+            <Stop offset="1" stopColor="#ffffff" stopOpacity={0} />
+          </RadialGradient>
+        </Defs>
+        <Rect width={width} height={height} fill="url(#ground)" />
+        <Rect width={width} height={height} fill="url(#light)" />
+      </Svg>
+    </Animated.View>
   );
 }
 
-type EdgeProps = {
-  box: ReturnType<typeof pictureBox>;
-  /** The screen's own size. */
-  width: number;
-  height: number;
-  side: "top" | "bottom";
-};
-
-/** The picture's top or bottom edge melts into the stage behind it. */
-function Edge({ box, width, height, side }: EdgeProps) {
-  const tall = box.height * FADE;
-  const top = side === "top" ? box.top : box.top + box.height - tall;
-  // The colour the backdrop has right where the picture ends.
-  const color = stageAt((side === "top" ? box.top : box.top + box.height) / height);
-  const id = `edge-${side}`;
-  return (
-    <Svg width={width} height={tall} style={[styles.picture, { left: 0, top }]}>
-      <Defs>
-        <LinearGradient
-          id={id}
-          x1="0"
-          y1={side === "top" ? 0 : 1}
-          x2="0"
-          y2={side === "top" ? 1 : 0}
-        >
-          <Stop offset="0" stopColor={color} stopOpacity={1} />
-          <Stop offset="1" stopColor={color} stopOpacity={0} />
-        </LinearGradient>
-      </Defs>
-      <Rect width={width} height={tall} fill={`url(#${id})`} />
-    </Svg>
-  );
-}
-
-const styles = StyleSheet.create({
-  screen: { flex: 1, overflow: "hidden" },
-  picture: { position: "absolute" },
-  dim: { opacity: 0.5 },
-  words: { paddingHorizontal: spacing.lg, paddingTop: 21, gap: 8 },
-});
+const styles = StyleSheet.create({ screen: { flex: 1, overflow: "hidden" } });
