@@ -4,7 +4,7 @@ The iPhone and Android app of [magenticX](https://github.com/konstantinosmpouros
 
 It is its own product with its own design. It talks to the same platform and follows the same rules for conversations, answers and approvals.
 
-**Status:** foundation. The project builds for both systems and shows a start screen. The screens are being designed.
+**Status:** the first screens (home, chat, approval, voice) work with sample content. Signing in to the platform comes next.
 
 ## Start
 

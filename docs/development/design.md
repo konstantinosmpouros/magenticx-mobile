@@ -2,6 +2,8 @@
 
 The app has its own look. It shares the platform's name, logo and pet, not its screens.
 
+**The idea: the logo is the controls.** The magnet lies along the bottom of every screen with the pet as its ball, and its two sides hold the two things that can be done now.
+
 ## Decided
 
 | | |
@@ -9,23 +11,46 @@ The app has its own look. It shares the platform's name, logo and pet, not its s
 | Name | **magenticX**, and **MX** under the icon |
 | Logo | The magnet with the ball, flat, black and white |
 | Icon | White magnet on black. On iPhone in dark mode, black on white |
-| Colour | Black and white. Colour belongs to the pet |
+| Colour | Pure black and white with a few greys. Colour belongs to the pet, so there is no accent colour |
 | Themes | Light and dark, one design inverted, following the phone |
+| Typeface | Geologica, drawn for Greek too |
+| Sizes | **Four for the whole app**: 28 the one title of a screen, 20 what matters in it, 16 to read, 14 for details. Emphasis comes from place, not from ever larger or bolder letters |
+| Corners | **Every box is round**, 30 for cards, 24 for what sits in or beside them, 8 for small marks |
+| Pet | One pet for the whole app, never remounted: it travels between screens. The platform's midnight orb, with its liquid |
+
+## The dock
+
+| Shape | Where | What it does |
+| --- | --- | --- |
+| `bar` | Home, approval | Two actions, the pet in the middle opens voice |
+| `composer` | Chat, new chat | The pet slides right and the bar is the text field |
+| `open` | Voice | The magnet opens into two pills, mute and end, and the pet is free and large. **Nothing sits over the pet** |
+| `away` | After an approval | Only the pet, glad |
+
+A screen says what the dock shows with `useDock(...)`. The dock is drawn once, above the navigation (`src/shared/ui/dock`). Its shape is one set of numbers, so a change of screen is a change of numbers and the shape flows.
+
+## The screens
+
+| Screen | Leads with |
+| --- | --- |
+| Home | What waits for you, in full. Then what is running, then the last conversations |
+| Chat | Your message in a bubble, the answer as a page. What the agent did is one quiet line that opens |
+| Approval | Exactly what will be sent. **Yes takes a press and hold**, so a slip cannot approve. A screen reader's double tap counts as deliberate |
+| Voice | The words above, the pet below |
 
 ## Open
 
-- The first screens: home, chat, voice, approvals
-- Typeface, sizes, corner shapes, motion
-- How the pet is drawn and where it lives
+- Sign-in, settings, the full conversation list, attachments
+- Tablets and landscape
 
-The values in `src/shared/theme/tokens.ts` are a neutral start, and the current screen is a placeholder.
+The interactive prototype these screens come from is outside the repository, in the design previews on port 5796 (`#mobile`).
 
 ## Steps for a screen
 
 1. Draw it, with two directions when the choice is real.
 2. The user picks.
 3. Build it with the tokens and the parts in `shared/ui`.
-4. Look at it on a phone: light and dark, English and Greek, large text.
+4. Look at it on a phone: light and dark, English and Greek, large text, a small phone.
 
 ## Icon files
 

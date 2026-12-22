@@ -7,8 +7,8 @@ flowchart TB
     subgraph App["magenticX mobile"]
       direction TB
       app["app<br/>routes, navigation"]
-      features["features<br/>auth · chat · conversations · approvals<br/>voice · notifications · settings"]
-      shared["shared<br/>config · theme · ui · i18n"]
+      features["features<br/>home · chat · approvals · voice<br/>auth · conversations · notifications · settings"]
+      shared["shared<br/>config · theme · ui · i18n · workspace"]
       core["core<br/>platform (copies) + adapters"]
       app --> features --> shared --> core
     end
@@ -21,7 +21,7 @@ flowchart TB
 | --- | --- | --- |
 | `app` | One thin file per route | Logic, API calls |
 | `features` | One folder per thing a person does | Another feature's insides |
-| `shared` | Design system, language, settings, later the network layer | Knowledge of a feature |
+| `shared` | Design system with the dock and the pet, language, settings, the person's work (`workspace`), later the network layer | Knowledge of a feature |
 | `core` | The platform's rules and contracts | React, screens, words |
 
 `eslint.config.js` enforces the direction, so the shape does not depend on anyone remembering it.
@@ -47,6 +47,8 @@ This scope is a proposal, not yet confirmed.
 | Interface choices | On the device |
 
 Packages for these are added with the feature that first needs them.
+
+Today `shared/workspace` holds **sample work**, and its actions are the ones the screens will keep: when sign-in exists they call the bridge, and the screens stay as they are. The sample answer is a real event log folded by the core's reducer.
 
 ## Three apps from one codebase
 
