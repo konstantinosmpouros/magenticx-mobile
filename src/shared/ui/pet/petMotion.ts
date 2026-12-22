@@ -109,6 +109,12 @@ export const POSES: Record<CompanionState, PetPose> = {
   },
 };
 
+/** The pose of a state, without the moves of its own when something else carries it. */
+export function poseOf(state: CompanionState, carried: boolean): PetPose {
+  const pose = POSES[state];
+  return carried ? { ...pose, float: 0, hop: 0, jolt: 0, shadow: 0 } : pose;
+}
+
 const KEYS = Object.keys(IDLE) as (keyof PetPose)[];
 /** Everything at rest: the starting speed of each number of the pose. */
 export const AT_REST = Object.fromEntries(KEYS.map((key) => [key, 0])) as PetPose;

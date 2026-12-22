@@ -24,10 +24,10 @@ const signIn = async () => {
   await act(async () => dock()?.actions?.left.onPress());
 };
 
-it("sleeps until someone signs in, then wakes and lets them in", async () => {
+it("plays until someone signs in, then lets them in", async () => {
   answer.mockResolvedValue("signedIn");
   await render(<SignInScreen />);
-  expect(dock()?.pet.state).toBe("sleeping");
+  expect(dock()?.shape).toBe("play");
   expect(dock()?.actions?.left.spoken).toBe("Sign in with Microsoft");
   await act(async () => dock()?.actions?.right.onPress());
   expect(answer).toHaveBeenLastCalledWith("oracle");
@@ -45,7 +45,7 @@ it("asks nobody twice while the browser is open", async () => {
 it("goes back quietly when the browser is closed", async () => {
   answer.mockResolvedValue("cancelled");
   await signIn();
-  expect(screen.getByRole("header", { name: "Sign in to wake it up" })).toBeTruthy();
+  expect(screen.getByRole("header", { name: "Omni is waiting for you" })).toBeTruthy();
 });
 
 it.each([
@@ -56,6 +56,7 @@ it.each([
   await signIn();
   expect(screen.getByRole("header", { name: title })).toBeTruthy();
   expect(dock()?.actions).toBeDefined();
+  expect(dock()?.pet.state).toBe("sad");
   await act(async () => jest.advanceTimersByTime(5000));
   expect(useSession.getState().signedIn).toBe(false);
 });

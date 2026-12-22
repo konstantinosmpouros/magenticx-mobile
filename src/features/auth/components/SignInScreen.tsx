@@ -1,8 +1,8 @@
 /**
- * Signing in: the pet sleeps until you do.
+ * Signing in: the pet passes its time playing on the two ways in.
  *
- * The magnet is open, its two sides are the two ways in. Once you are in, the pet
- * wakes and the magnet closes around it, which is the home screen's dock.
+ * They are the two sides of the open magnet. Once you are in, the magnet closes
+ * around the pet, which is the home screen's dock.
  */
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
@@ -20,8 +20,8 @@ import { useSignIn, type SignInPhase } from "../hooks/useSignIn";
 import { ProviderMark, type Provider } from "./ProviderMark";
 
 const MOOD: Record<SignInPhase, CompanionState> = {
-  asleep: "sleeping",
-  waiting: "waking",
+  ready: "idle",
+  waiting: "thinking",
   signedIn: "happy",
   denied: "sad",
   offline: "sad",
@@ -44,7 +44,8 @@ export function SignInScreen() {
     onPress: () => void start(provider),
   });
   useDock({
-    shape: busy ? "away" : "open",
+    // After a refusal it is sorry, not playful.
+    shape: busy ? "away" : phase === "ready" ? "play" : "open",
     actions: busy ? undefined : { left: action("microsoft"), right: action("oracle") },
     pet: { state: MOOD[phase], label: t("signIn.pet") },
   });

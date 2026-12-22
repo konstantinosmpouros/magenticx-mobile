@@ -11,7 +11,7 @@ const PHONES = [
   { width: 393, height: 852, insetTop: 59, insetBottom: 34 },
   { width: 440, height: 956, insetTop: 62, insetBottom: 34 },
 ];
-const SHAPES: DockShape[] = ["bar", "composer", "open", "away"];
+const SHAPES: DockShape[] = ["bar", "composer", "open", "away", "play"];
 
 it("draws a complete outline at every moment of every change of shape", () => {
   for (const phone of PHONES)

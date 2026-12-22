@@ -34,9 +34,12 @@ import {
   DOCK_CLEARANCE,
   frameFor,
   halfPath,
+  lowered,
   mixFrames,
+  playBody,
   type DockShape,
 } from "./geometry";
+import { usePlay } from "./usePlay";
 
 const AnimatedPath = Animated.createAnimatedComponent(Path);
 
@@ -88,11 +91,17 @@ export function Dock() {
 function DockView({ config }: { config: DockConfig }) {
   const { colors } = useTheme();
   const { frame, target, width, height } = useFrame(config.shape);
+  const playing = config.shape === "play";
+  const { pose, mood, poke } = usePlay(playing);
   const keyboard = useReanimatedKeyboardAnimation();
   const insets = useSafeAreaInsets();
 
-  const left = useAnimatedProps(() => ({ d: halfPath(frame.value, "left") }));
-  const right = useAnimatedProps(() => ({ d: halfPath(frame.value, "right") }));
+  const left = useAnimatedProps(() => ({
+    d: halfPath(lowered(frame.value, pose.value.dipLeft * frame.value.play), "left"),
+  }));
+  const right = useAnimatedProps(() => ({
+    d: halfPath(lowered(frame.value, pose.value.dipRight * frame.value.play), "right"),
+  }));
   const sunk = useAnimatedStyle(() => ({ transform: [{ translateY: frame.value.drop }] }));
   // Above the keyboard the bottom safe area is already covered, so it is given back.
   const lifted = useAnimatedStyle(() => ({
@@ -100,14 +109,28 @@ function DockView({ config }: { config: DockConfig }) {
   }));
   // The page's fade belongs to the dock: it leaves as the magnet opens.
   const faded = useAnimatedStyle(() => ({ opacity: Math.max(0, 1 - frame.value.open * 2) }));
-  const pet = useAnimatedStyle(() => ({
-    transform: [
-      { translateX: frame.value.petX - PET_SIZE / 2 },
-      { translateY: frame.value.petY - PET_SIZE / 2 },
-      { scale: frame.value.petSize / PET_SIZE },
-    ],
-  }));
+  const reach = width / 4;
+  const body = playBody(width);
+  const pet = useAnimatedStyle(() => {
+    const { petX, petY, petSize, play } = frame.value;
+    const { x, y, turn, stretch } = pose.value;
+    // Flattened or stretched, it keeps its feet where they are.
+    const lift = (y + stretch / 2) * body;
+    return {
+      transform: [
+        { translateX: petX - PET_SIZE / 2 + x * reach * play },
+        { translateY: petY - PET_SIZE / 2 - lift * play },
+        { scale: petSize / PET_SIZE },
+        { scaleX: 1 - stretch * 0.7 * play },
+        { scaleY: 1 + stretch * play },
+        { rotate: `${turn * play}deg` },
+      ],
+    };
+  });
+  const leftDip = useAnimatedStyle(() => ({ transform: [{ translateY: pose.value.dipLeft }] }));
+  const rightDip = useAnimatedStyle(() => ({ transform: [{ translateY: pose.value.dipRight }] }));
 
+  const onPet = playing ? poke : config.pet.onPress;
   const rects = actionRects(target);
   const free = target.open === 1;
   // Where the page starts to fade, a line higher when a hint sits above the dock.
@@ -135,12 +158,16 @@ function DockView({ config }: { config: DockConfig }) {
         />
       </Animated.View>
 
-      <Animated.View pointerEvents="box-none" style={[StyleSheet.absoluteFill, sunk]}>
+      {/* While it plays, the pet passes behind the pills. */}
+      <Animated.View
+        pointerEvents="box-none"
+        style={[StyleSheet.absoluteFill, playing && styles.above, sunk]}
+      >
         {/* Only the strip the magnet lives in: Android redraws all of it on every frame it moves. */}
         <Svg
           width={width}
-          height={DOCK_CLEARANCE}
-          viewBox={`0 ${target.bottom - DOCK_CLEARANCE + 2} ${width} ${DOCK_CLEARANCE}`}
+          height={DOCK_CLEARANCE + 10}
+          viewBox={`0 ${target.bottom - DOCK_CLEARANCE + 2} ${width} ${DOCK_CLEARANCE + 10}`}
           pointerEvents="none"
           style={[styles.band, { top: target.bottom - DOCK_CLEARANCE + 2 }]}
         >
@@ -161,17 +188,19 @@ function DockView({ config }: { config: DockConfig }) {
       </Animated.View>
 
       {/* A pet that does nothing lets the touch through, such as the swipe that goes back. */}
-      <Animated.View
-        pointerEvents={config.pet.onPress ? "box-none" : "none"}
-        style={[styles.pet, pet]}
-      >
+      <Animated.View pointerEvents={onPet ? "box-none" : "none"} style={[styles.pet, pet]}>
         <Pressable
           accessibilityRole={config.pet.onPress ? "button" : "image"}
           accessibilityLabel={config.pet.label}
-          disabled={!config.pet.onPress}
-          onPress={config.pet.onPress}
+          disabled={!onPet}
+          onPress={onPet}
         >
-          <Pet size={PET_SIZE} state={config.pet.state} glow={free} />
+          <Pet
+            size={PET_SIZE}
+            state={playing ? mood : config.pet.state}
+            glow={free}
+            carried={playing}
+          />
         </Pressable>
       </Animated.View>
 
@@ -180,10 +209,14 @@ function DockView({ config }: { config: DockConfig }) {
         <View
           key={`${config.shape} ${config.actions.left.label}`}
           pointerEvents="box-none"
-          style={StyleSheet.absoluteFill}
+          style={[StyleSheet.absoluteFill, playing && styles.above]}
         >
-          <DockActionButton action={config.actions.left} rect={rects.left} />
-          <DockActionButton action={config.actions.right} rect={rects.right} />
+          <Animated.View pointerEvents="box-none" style={[StyleSheet.absoluteFill, leftDip]}>
+            <DockActionButton action={config.actions.left} rect={rects.left} />
+          </Animated.View>
+          <Animated.View pointerEvents="box-none" style={[StyleSheet.absoluteFill, rightDip]}>
+            <DockActionButton action={config.actions.right} rect={rects.right} />
+          </Animated.View>
         </View>
       ) : null}
       {config.composer ? <DockComposerField composer={config.composer} rect={rects.left} /> : null}
@@ -204,6 +237,7 @@ function DockView({ config }: { config: DockConfig }) {
 
 const styles = StyleSheet.create({
   pet: { position: "absolute", left: 0, top: 0, width: PET_SIZE, height: PET_SIZE },
+  above: { zIndex: 1 },
   band: { position: "absolute", left: 0 },
   hint: { position: "absolute", left: 0, right: 0, alignItems: "center" },
 });

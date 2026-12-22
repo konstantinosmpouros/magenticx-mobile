@@ -9,7 +9,7 @@ import { useFrameCallback, useSharedValue, type SharedValue } from "react-native
 
 import type { CompanionState } from "@/core";
 
-import { AT_REST, easePose, POSES, type PetPose } from "./petMotion";
+import { AT_REST, easePose, poseOf, type PetPose } from "./petMotion";
 
 /** One drawing of the liquid: the numbers its shader takes, by the same names. */
 export type LiquidFrame = {
@@ -50,12 +50,17 @@ function liquidOf(pose: PetPose, phase: number, at: number): LiquidFrame {
   return { phase, amount: ramp * ramp * (3 - 2 * ramp), flow, swirl, breath, dim, at };
 }
 
-export function usePetMotion(state: CompanionState, still: boolean, running: boolean): PetMotion {
+export function usePetMotion(
+  state: CompanionState,
+  still: boolean,
+  running: boolean,
+  carried: boolean,
+): PetMotion {
   const time = useSharedValue(0);
-  const pose = useSharedValue(POSES[state]);
+  const pose = useSharedValue(poseOf(state, carried));
   const velocity = useSharedValue(AT_REST);
-  const target = useSharedValue(POSES[state]);
-  const liquid = useSharedValue(liquidOf(POSES[state], 0, 0));
+  const target = useSharedValue(poseOf(state, carried));
+  const liquid = useSharedValue(liquidOf(poseOf(state, carried), 0, 0));
 
   const loop = useFrameCallback(({ timeSincePreviousFrame }) => {
     const dt = Math.min(MAX_STEP, (timeSincePreviousFrame ?? 0) / 1000);
@@ -76,11 +81,11 @@ export function usePetMotion(state: CompanionState, still: boolean, running: boo
   }, [loop, running]);
 
   useEffect(() => {
-    target.set(POSES[state]);
+    target.set(poseOf(state, carried));
     if (!still) return;
-    pose.set(POSES[state]);
-    liquid.set(liquidOf(POSES[state], 0, 0));
-  }, [state, still, target, pose, liquid]);
+    pose.set(poseOf(state, carried));
+    liquid.set(liquidOf(poseOf(state, carried), 0, 0));
+  }, [state, still, carried, target, pose, liquid]);
 
   return { time, pose, liquid, still };
 }

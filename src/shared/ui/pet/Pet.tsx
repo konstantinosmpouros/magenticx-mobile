@@ -27,12 +27,14 @@ export type PetProps = {
   size: number;
   /** A soft light in its own colours behind it. It reaches a little past the box. */
   glow?: boolean;
+  /** Something else carries it: no floating, hopping or shadow of its own. */
+  carried?: boolean;
 };
 
-export function Pet({ state = "idle", size, glow = false }: PetProps) {
+export function Pet({ state = "idle", size, glow = false, carried = false }: PetProps) {
   const still = useReducedMotion();
   const running = useAppInFront() && !still;
-  const motion = usePetMotion(state, still, running);
+  const motion = usePetMotion(state, still, running, carried);
   const gaze = useGaze(state, running);
 
   const unit = size / 100;

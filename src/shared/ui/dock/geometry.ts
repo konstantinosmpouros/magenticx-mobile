@@ -7,8 +7,8 @@
  * here is a worklet: it runs on the UI thread, once per frame while it moves.
  */
 
-/** `bar` two actions, `composer` a text field, `open` two separate pills with the pet free, `away` only the pet. */
-export type DockShape = "bar" | "composer" | "open" | "away";
+/** `bar` two actions, `composer` a text field, `open` two separate pills with the pet free, `away` only the pet, `play` the pet small on the two pills. */
+export type DockShape = "bar" | "composer" | "open" | "away" | "play";
 
 export type DockFrame = {
   left: number;
@@ -29,6 +29,8 @@ export type DockFrame = {
   petX: number;
   petY: number;
   petSize: number;
+  /** 0 the pet stays in its place, 1 it moves as its game says (play.ts). */
+  play: number;
 };
 
 export type Screen = { width: number; height: number; insetTop: number; insetBottom: number };
@@ -47,6 +49,14 @@ const FILLET = 12;
 /** Half the space between the two pills. */
 const HALF_GAP = 5;
 const PET_IN_DOCK = 82;
+
+/** The pet's body takes this much of its box. */
+export const BODY_SHARE = 0.7;
+
+/** The body's width while it plays: small enough to have room, large enough to be the star. */
+export function playBody(width: number): number {
+  return Math.min(150, width * 0.385);
+}
 
 /** Where everything sits for a shape on this screen. */
 export function frameFor(shape: DockShape, screen: Screen): DockFrame {
@@ -69,11 +79,16 @@ export function frameFor(shape: DockShape, screen: Screen): DockFrame {
     petX: width / 2,
     petY: bottom - 30,
     petSize: PET_IN_DOCK,
+    play: 0,
   };
   if (shape === "bar") return bar;
   if (shape === "composer") {
     const cx = width - MARGIN - OUTER;
     return { ...bar, cx, topR: cy, petX: cx };
+  }
+  if (shape === "play") {
+    const body = playBody(width);
+    return { ...bar, open: 1, petY: top - body / 2 + 4, petSize: body / BODY_SHARE, play: 1 };
   }
   // The pet is free: as large as the room between the words above and the pills below.
   const words = insetTop + (height < 720 ? 172 : 196);
@@ -106,7 +121,16 @@ export function mixFrames(from: DockFrame, to: DockFrame, progress: number): Doc
     petX: mix(from.petX, to.petX),
     petY: mix(from.petY, to.petY),
     petSize: mix(from.petSize, to.petSize),
+    play: mix(from.play, to.play),
   };
+}
+
+/** The same frame with its controls pressed down by `by` points. */
+export function lowered(frame: DockFrame, by: number): DockFrame {
+  "worklet";
+  if (by === 0) return frame;
+  const { topL, topR, cy, bottom } = frame;
+  return { ...frame, topL: topL + by, topR: topR + by, cy: cy + by, bottom: bottom + by };
 }
 
 /**

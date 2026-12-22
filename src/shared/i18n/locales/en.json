@@ -11,12 +11,12 @@
   "signIn": {
     "with": "Sign in with {{name}}",
     "pet": "Omni",
-    "asleep": {
-      "title": "Sign in to wake it up",
-      "body": "Use the account you already have on magenticX."
+    "ready": {
+      "title": "Omni is waiting for you",
+      "body": "Sign in with the account you already have on magenticX."
     },
     "waiting": {
-      "title": "Waking up",
+      "title": "One moment",
       "body": "Finish signing in in your browser."
     },
     "signedIn": {
