@@ -99,7 +99,7 @@ A screen says what the dock shows with `useDock(...)`. The dock is drawn once, a
 | A workflow | What it does, what it assumed and what is still wrong. Its steps and its publishing are on the platform, and the panel says so |
 | A sub-agent, or work in the background | What it was asked, what it did and what it said. Work in the background can be stopped there. The card leads with the name: what a sub-agent was asked often begins like what the one above it was asked |
 
-**Sources** are named by their site after the sentence, small and grey. In the row under the answer, right after its buttons, the pictures of the first three sites lie one over the other, with how many pages there are; a tap opens the list with a title and a few words of each. A site's own small picture keeps its colours.
+**Sources** stand after the sentence as small round chips: the site's own picture and its name, in grey. In the row under the answer, right after its buttons, the pictures of the first three sites lie one over the other, with how many pages there are; a tap opens the list with a title and a few words of each. A site's own small picture keeps its colours.
 
 **An agent that waits** has a card in the conversation and the same one behind the bell. An approval is the loudest thing on the screen and opens to be read in full; several at once are asked one by one and sent together. Work in the background asks in the same way, with its own name on the card. A question is answered with a tap, or in the person's own words in the bar below, which says so.
 

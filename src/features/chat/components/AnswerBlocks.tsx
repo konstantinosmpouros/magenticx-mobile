@@ -14,7 +14,7 @@ import {
 } from "@/core";
 import { radius, spacing } from "@/shared/theme/tokens";
 import { useTheme } from "@/shared/theme/useTheme";
-import { Markdown } from "@/shared/ui/Markdown";
+import { DrawSource, Markdown } from "@/shared/ui/Markdown";
 import { Txt } from "@/shared/ui/Txt";
 import { useTasks } from "@/shared/workspace";
 
@@ -27,6 +27,7 @@ import { ChartBlockView } from "./ChartBlockView";
 import { FileCard } from "./FileCard";
 import { HelperCard, TaskCard, titled } from "./HelperCard";
 import { ResearchCard } from "./ResearchCard";
+import { sourceChip } from "./SourceChip";
 import { Steps } from "./Steps";
 import { WorkBlock } from "./WorkBlock";
 import { WorkLine } from "./WorkLine";
@@ -71,9 +72,14 @@ function Blocks({ blocks, ...rest }: BlocksProps) {
 /** An agent's text, with the sites its sentences come from. */
 export function AnswerText({ text, running = false }: { text: string; running?: boolean }) {
   const registry = use(Sources);
-  if (!running) return <Markdown text={cited(text, registry)} />;
-  const soFar = cited(hideUnclosedCitationMarker(text), registry);
-  return <Markdown text={prepareStreamingMarkdown(soFar, true)} />;
+  const shown = running
+    ? prepareStreamingMarkdown(cited(hideUnclosedCitationMarker(text), registry), true)
+    : cited(text, registry);
+  return (
+    <DrawSource value={sourceChip}>
+      <Markdown text={shown} />
+    </DrawSource>
+  );
 }
 
 type BlockViewProps = Omit<BlocksProps, "blocks"> & {

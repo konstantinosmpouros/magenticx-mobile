@@ -10,7 +10,6 @@ import {
   type TimelineBlock,
 } from "@/core";
 import { Sheet } from "@/shared/ui/panels";
-import { OnSource } from "@/shared/ui/Markdown";
 import { useTasks, type AgentMessage, type ChatMessage } from "@/shared/workspace";
 
 import { workedLine } from "../../answer";
@@ -138,7 +137,7 @@ export function LookPanel({ looks, conversationId, messages }: LookPanelProps) {
   };
   return (
     <AnswerPlace value={{ conversationId, messageId, made: message?.made ?? NONE, look }}>
-      <OnSource value={(ids) => look({ kind: "sources", ids })}>{content()}</OnSource>
+      {content()}
     </AnswerPlace>
   );
 }

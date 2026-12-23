@@ -21,28 +21,13 @@ export const openLink = (href: string) => {
 
 /** The scheme of a link that names sources of the answer, instead of a place on the web. */
 export const SOURCE = "source:";
-/** Told which sources were touched. Without it they are only named. */
-export const OnSource = createContext<((ids: string[]) => void) | null>(null);
+export type SourceProps = { ids: string[]; name: string };
+/** Draws them. Without it they are only named. */
+export const DrawSource = createContext<(source: SourceProps) => ReactNode>(({ name }) => name);
 
-/** Where a sentence comes from: the site's name, quiet, after it. */
-function Cited({ ids, children }: { ids: string[]; children: ReactNode }) {
-  const { colors } = useTheme();
-  const show = use(OnSource);
-  return (
-    <Text
-      accessibilityRole="link"
-      onPress={() => show?.(ids)}
-      style={[styles.cited, { color: colors.muted, backgroundColor: colors.soft }]}
-    >
-      {"\u00a0"}
-      {children}
-      {"\u00a0"}
-    </Text>
-  );
-}
+const Source = (source: SourceProps): ReactNode => use(DrawSource)(source);
 
 function Inline({ tokens }: { tokens: Token[] | undefined }): ReactNode {
-  const { colors } = useTheme();
   return tokens?.map((token, index) => {
     switch (token.type) {
       case "strong":
@@ -65,7 +50,7 @@ function Inline({ tokens }: { tokens: Token[] | undefined }): ReactNode {
         );
       case "codespan":
         return (
-          <Text key={index} style={{ backgroundColor: colors.soft }}>
+          <Text key={index} style={styles.codespan}>
             <Found>{(token as Tokens.Codespan).text}</Found>
           </Text>
         );
@@ -73,9 +58,7 @@ function Inline({ tokens }: { tokens: Token[] | undefined }): ReactNode {
         const { href } = token as Tokens.Link;
         if (href.startsWith(SOURCE))
           return (
-            <Cited key={index} ids={href.slice(SOURCE.length).split(",")}>
-              <Inline tokens={token.tokens} />
-            </Cited>
+            <Source key={index} ids={href.slice(SOURCE.length).split(",")} name={token.text} />
           );
         return (
           <Text
@@ -193,7 +176,8 @@ const styles = StyleSheet.create({
   strong: { fontFamily: fonts.medium },
   em: { fontStyle: "italic" },
   del: { textDecorationLine: "line-through" },
-  cited: { fontSize: typography.small.fontSize },
+  // No box: the phone cannot round one inside a line of text.
+  codespan: { fontFamily: fonts.mono, fontSize: typography.small.fontSize },
   link: { textDecorationLine: "underline" },
   rule: { height: StyleSheet.hairlineWidth, marginVertical: spacing.sm },
   code: { borderRadius: radius.inner },

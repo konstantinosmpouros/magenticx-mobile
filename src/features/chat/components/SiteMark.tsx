@@ -22,8 +22,8 @@ export function SiteMark({ url, size = 24 }: { url: string; size?: number }) {
     // On white in both themes: most of them are drawn for it.
     <Image source={{ uri: picture }} style={[round, styles.picture]} />
   ) : (
-    <View style={[styles.letter, round, { backgroundColor: colors.soft }]}>
-      <Txt variant="small" color="muted" style={{ fontSize: size / 2, lineHeight: size }}>
+    <View style={[styles.letter, round, { backgroundColor: colors.line }]}>
+      <Txt variant="small" color="muted" style={{ fontSize: size * 0.6, lineHeight: size }}>
         {site.charAt(0).toUpperCase()}
       </Txt>
     </View>
