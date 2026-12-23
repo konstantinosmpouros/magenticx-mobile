@@ -61,6 +61,7 @@ A screen says what the dock shows with `useDock(...)`. The dock is drawn once, a
 - **The characters' sheet does not darken the screen**: the character steps back above it, to be seen while it changes. The 24 are two rows that slide sideways, so the sheet stays low.
 - **A panel with a field stands on the keyboard.**
 - **Notifications hold only what waits for the person**: approvals and questions, as cards. Running work shows in the list and inside its own conversation.
+- **The icons are the platform's own drawings** (`shared/ui/drawings.ts`), never ones that only look like them. A thing the platform has an icon for gets that one here too.
 - **Settings start with the person**, large in the middle. Every line under them has an icon and says how it stands now; a line with more options opens in place, and closes once one is chosen.
 - **Settings hold what makes sense on a phone.** Providers, usage and data export stay on the platform, and the panel says so.
 

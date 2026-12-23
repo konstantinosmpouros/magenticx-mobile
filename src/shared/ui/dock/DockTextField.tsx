@@ -327,7 +327,7 @@ export function DockTextField({ composer, frame, target, turned, button }: DockT
               { opacity: pressed ? 0.6 : 1 },
             ]}
           >
-            <Icon name={onStop ? "stop" : "mic"} color={onStop ? colors.ink : colors.onInk} />
+            <Icon name={onStop ? "stop" : "dictate"} color={onStop ? colors.ink : colors.onInk} />
           </Pressable>
         </Animated.View>
       )}

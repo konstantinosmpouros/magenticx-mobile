@@ -94,7 +94,7 @@ export function SettingsSheet({ account, onSignOut }: SettingsSheetProps) {
       </Group>
       <Group title={t("settings.personalization")}>
         <Toggle
-          icon="mark"
+          icon="memory"
           label={t("settings.agentMemory")}
           line={t("settings.agentMemoryLine")}
           on={chosen.agentMemory}

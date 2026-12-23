@@ -27,7 +27,7 @@ export function useConversationMenu() {
     };
     openMenu(touched, [
       {
-        icon: "pin",
+        icon: pinned ? "unpin" : "pin",
         label: t(pinned ? "manage.unpin" : "manage.pin"),
         onPress: () => void change(),
       },

@@ -94,7 +94,7 @@ export function AnswerActions({ message, conversationId }: ActionsProps) {
           />
           <ActionButton
             ref={thumbs}
-            icon={liked === false ? "bad" : "good"}
+            icon={liked === undefined ? "opinion" : liked ? "good" : "bad"}
             label={t(
               liked === undefined
                 ? "actions.feedback"

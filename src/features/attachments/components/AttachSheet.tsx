@@ -14,7 +14,7 @@ import { pickFrom, type FileSource } from "../pick";
 const SOURCES: { source: FileSource; icon: IconName }[] = [
   { source: "photos", icon: "image" },
   { source: "camera", icon: "camera" },
-  { source: "files", icon: "file" },
+  { source: "files", icon: "clip" },
 ];
 /** An iPhone cannot open a picker over a sheet that is still leaving, so it leaves first. */
 const SHEET_GONE_MS = 480;
