@@ -1,6 +1,6 @@
 /** A list: points that change with their depth, numbers in one line, and tasks with a box each. */
 import type { Token, Tokens } from "marked";
-import type { ReactNode } from "react";
+import { memo, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 
@@ -16,33 +16,64 @@ const BOX = 20;
 
 type ListProps = {
   list: Tokens.List;
+  /** The addresses its links may name. */
+  links: string;
   /** How many lists it is inside of. */
   depth: number;
   draw: (tokens: Token[]) => ReactNode;
 };
 
-export function List({ list, depth, draw }: ListProps) {
+export function List({ list, links, depth, draw }: ListProps) {
   const from = Number(list.start || 1);
   const digits = String(from + list.items.length - 1).length;
   return (
     <View style={styles.list}>
       {list.items.map((item, index) => (
-        <View key={index} style={styles.item}>
-          {item.task ? (
-            <Box done={item.checked === true} />
-          ) : list.ordered ? (
-            <Txt color="muted" style={[styles.number, { minWidth: 9 * digits + 6 }]}>
-              {`${from + index}.`}
-            </Txt>
-          ) : (
-            <Point depth={depth} />
-          )}
-          <View style={styles.words}>{draw(item.tokens)}</View>
-        </View>
+        <Item
+          key={index}
+          item={item}
+          number={list.ordered ? from + index : null}
+          digits={digits}
+          links={links}
+          depth={depth}
+          draw={draw}
+        />
       ))}
     </View>
   );
 }
+
+type ItemProps = Omit<ListProps, "list"> & {
+  item: Tokens.ListItem;
+  number: number | null;
+  /** Of the longest number, so all of them stand in one line. */
+  digits: number;
+};
+
+/** A long list is one block: while it is written, its earlier items stay as they were drawn. */
+const isSame = (before: ItemProps, now: ItemProps): boolean =>
+  before.item.raw === now.item.raw &&
+  before.number === now.number &&
+  before.digits === now.digits &&
+  before.links === now.links &&
+  before.depth === now.depth;
+
+const Item = memo(function Item({ item, number, digits, depth, draw }: ItemProps) {
+  return (
+    <View style={styles.item}>
+      {item.task ? (
+        <Box done={item.checked === true} />
+      ) : number !== null ? (
+        <Txt color="muted" style={[styles.number, { minWidth: 9 * digits + 6 }]}>
+          {`${number}.`}
+        </Txt>
+      ) : (
+        <Point depth={depth} />
+      )}
+      <View style={styles.words}>{draw(item.tokens)}</View>
+    </View>
+  );
+}, isSame);
 
 function Point({ depth }: { depth: number }) {
   const { colors } = useTheme();

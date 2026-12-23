@@ -12,10 +12,11 @@ import Animated, {
 
 import { useTheme } from "@/shared/theme/useTheme";
 
-function Dot({ delay }: { delay: number }) {
+function Dot({ delay, moves }: { delay: number; moves: boolean }) {
   const { colors } = useTheme();
   const opacity = useSharedValue(1);
   useEffect(() => {
+    if (!moves) return opacity.set(1);
     const breathe = withRepeat(
       withTiming(0.25, { duration: 600 }),
       -1,
@@ -24,17 +25,18 @@ function Dot({ delay }: { delay: number }) {
       ReduceMotion.System,
     );
     opacity.set(withDelay(delay, breathe));
-  }, [delay, opacity]);
+  }, [delay, moves, opacity]);
   const style = useAnimatedStyle(() => ({ opacity: opacity.get() }));
   return <Animated.View style={[styles.dot, { backgroundColor: colors.ink }, style]} />;
 }
 
-export function WorkingDots() {
+/** `moves`: false in a panel that is closed, where they would only cost the phone its battery. */
+export function WorkingDots({ moves }: { moves: boolean }) {
   return (
     <View style={styles.dots}>
-      <Dot delay={0} />
-      <Dot delay={200} />
-      <Dot delay={400} />
+      <Dot delay={0} moves={moves} />
+      <Dot delay={200} moves={moves} />
+      <Dot delay={400} moves={moves} />
     </View>
   );
 }

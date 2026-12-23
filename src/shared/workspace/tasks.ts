@@ -201,6 +201,18 @@ export async function stopTask(conversationId: string, taskId: string): Promise<
   }
 }
 
+/** Whether anything of it still goes on, or waits for the person. */
+export const hasTasks = (conversationId: string): boolean =>
+  Object.values(treeOf(conversationId).tasks).some(({ status }) => !isTaskSettled(status));
+
+/** Let go of what is known about these conversations. It is asked again when one is opened. */
+export const leaveTasks = (conversationIds: string[]): void =>
+  useTasks.setState(({ trees }) => ({
+    trees: Object.fromEntries(
+      Object.entries(trees).filter(([id]) => !conversationIds.includes(id)),
+    ),
+  }));
+
 export function forgetTasks(): void {
   person += 1;
   for (const end of lines.values()) end.abort();

@@ -78,9 +78,10 @@ export async function rate(
   );
   if (!done) return problem;
   const liked = done.liked ?? undefined;
-  useWorkspace.setState(({ conversations }) => {
+  useWorkspace.setState((work) => {
+    const { conversations } = work;
     const now = conversations[conversationId];
-    if (!now) return {};
+    if (!now) return work;
     const { tree, messages } = now;
     const next = {
       ...now,

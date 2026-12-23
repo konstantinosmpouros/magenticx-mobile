@@ -11,11 +11,16 @@ import type { ConversationSummary } from "@/shared/workspace";
 
 import { WorkingDots } from "./WorkingDots";
 
-type RowProps = { item: ConversationSummary; onOpen: (id: string) => void };
+type RowProps = {
+  item: ConversationSummary;
+  /** Its dots move: only while somebody can see them. */
+  moves: boolean;
+  onOpen: (id: string) => void;
+};
 
 const HOLD_MS = 320;
 
-export const ConversationRow = memo(function ConversationRow({ item, onOpen }: RowProps) {
+export const ConversationRow = memo(function ConversationRow({ item, moves, onOpen }: RowProps) {
   const { t } = useTranslation();
   const { colors } = useTheme();
   const row = useRef<ViewInstance>(null);
@@ -40,7 +45,7 @@ export const ConversationRow = memo(function ConversationRow({ item, onOpen }: R
         {title}
       </Txt>
       {item.running ? (
-        <WorkingDots />
+        <WorkingDots moves={moves} />
       ) : item.unread ? (
         <View style={[styles.dot, { backgroundColor: colors.ink }]} />
       ) : null}

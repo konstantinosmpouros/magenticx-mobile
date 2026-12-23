@@ -99,3 +99,30 @@ it("never loads a picture of another site by itself", async () => {
   );
   expect(draw).toHaveBeenCalledWith({ url: "https://example.com/cat.png", about: "A cat" });
 });
+
+it("does not draw an earlier block or item again while the answer goes on", async () => {
+  const draw = jest.fn((_: { url: string }) => null);
+  const drawn = () => draw.mock.calls.map(([{ url }]) => url.slice(-5, -4));
+  const show = (text: string) => (
+    <DrawPicture value={draw}>
+      <Markdown text={text} />
+    </DrawPicture>
+  );
+  const start = "![a](https://x.io/a.png)\n\n- ![b](https://x.io/b.png)\n- one";
+  const { rerender } = await render(show(start));
+  expect(drawn()).toEqual(["a", "b"]);
+  await rerender(show(`${start} more\n- two`));
+  await rerender(show(`${start} more\n- two\n\nThe end`));
+  expect(screen.getByText("one more")).toBeTruthy();
+  expect(screen.getByText("The end")).toBeTruthy();
+  expect(drawn().filter((name) => name === "a")).toHaveLength(1);
+  expect(drawn().filter((name) => name === "b")).toHaveLength(1);
+});
+
+it("finds the address of a link that comes later in the answer", async () => {
+  const text = "- See [the site][1]\n\n";
+  const { rerender } = await render(<Markdown text={text} />);
+  expect(screen.queryByRole("link")).toBeNull();
+  await rerender(<Markdown text={`${text}[1]: https://example.com`} />);
+  expect(screen.getByRole("link")).toHaveTextContent("the site");
+});

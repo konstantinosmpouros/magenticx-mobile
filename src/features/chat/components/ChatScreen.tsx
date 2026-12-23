@@ -6,42 +6,33 @@ import { BackHandler, FlatList, StyleSheet, View, type FlatListInstance } from "
 import { KeyboardAvoidingView } from "react-native-keyboard-controller";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { useDraftFiles, type PickedFile } from "@/shared/attachments";
-import { useAim, useDraftCommand } from "@/shared/commands";
+import { useAim } from "@/shared/commands";
 import { spacing } from "@/shared/theme/tokens";
 import { useTheme } from "@/shared/theme/useTheme";
-import { giveBack, useDock, useDockGrowth } from "@/shared/ui/dock";
+import { useDockGrowth } from "@/shared/ui/dock";
 import { LoadState } from "@/shared/ui/LoadState";
 import { useDockSpace } from "@/shared/ui/Screen";
 import { Finding } from "@/shared/ui/Found";
 import { Txt } from "@/shared/ui/Txt";
 import { ApprovalCard, QuestionCard } from "@/shared/ui/waiting";
-import { toast } from "@/shared/ui/toast";
 import { useReading } from "@/shared/voice";
-import {
-  MOST_WAITING,
-  useQueue,
-  useWorkspace,
-  type ChatMessage,
-  type UserMessage,
-  type WaitingWords as Words,
-} from "@/shared/workspace";
+import { useWorkspace, type ChatMessage, type UserMessage } from "@/shared/workspace";
 
 import { jobOf } from "../answer";
 import { useAnswerMood } from "../hooks/useAnswerMood";
+import { useConversation } from "../hooks/useConversation";
 import { useFind } from "../hooks/useFind";
 import { ServerNames, useServers } from "../hooks/useServers";
 import { Sources, useSources } from "../hooks/useSources";
 import { useLooks } from "../look";
 import { ChatBar } from "./ChatBar";
+import { ChatDock } from "./ChatDock";
 import { FindBar } from "./FindBar";
 import { JobProgress } from "./JobProgress";
 import { LookPanel } from "./looks/LookPanel";
 import { MessageRow } from "./MessageRow";
-import { waitingHeight, WaitingWords } from "./WaitingWords";
 
 const NONE: ChatMessage[] = [];
-const NO_WORDS: Words[] = [];
 /** Closer to the end than this, the list keeps following the answer. */
 const FOLLOW_DISTANCE = 120;
 /** The time messages far away take to be drawn. */
@@ -59,22 +50,21 @@ export function ChatScreen({ conversationId: opened }: ChatScreenProps) {
   const insets = useSafeAreaInsets();
   const paddingBottom = useDockSpace(useDockGrowth());
   const conversationId = useWorkspace((work) => work.renamed[opened] ?? opened);
-  const conversation = useWorkspace((work) => work.conversations[conversationId]);
+  const focused = useIsFocused();
+  const conversation = useConversation(conversationId, focused);
   const open = useWorkspace((work) => work.open);
-  const stop = useWorkspace((work) => work.stop);
-  const sendTo = useWorkspace((work) => work.send);
-  const edit = useWorkspace((work) => work.edit);
   const read = useWorkspace((work) => work.read);
   const face = useWorkspace((work) => work.face);
-  const choose = useWorkspace((work) => work.choose);
-  const reply = useWorkspace((work) => work.answer);
+  const unread = useWorkspace((work) =>
+    work.recent.some((row) => row.id === conversationId && row.unread),
+  );
   const waiting = useWorkspace((work) => work.waiting).filter(
     (item) => item.conversationId === conversationId,
   );
   /** The question the bar answers, in the person's own words. */
   const question = waiting.find((item) => item.kind === "question");
-  const queued = useQueue(({ queues }) => queues[conversationId] ?? NO_WORDS);
-  const { aim, direct } = useAim(conversationId);
+  // Behind another screen nothing is written here, so there is nothing to follow either.
+  const { aim, direct } = useAim(focused ? conversationId : undefined);
   const messages = conversation?.messages ?? NONE;
   const mood = useAnswerMood(messages);
   const list = useRef<FlatListInstance>(null);
@@ -84,7 +74,6 @@ export function ChatScreen({ conversationId: opened }: ChatScreenProps) {
   const pushed = useRef(false);
   const [editing, setEditing] = useState<UserMessage | null>(null);
   const { find, start: startFinding, index: found } = useFind(messages);
-  const focused = useIsFocused();
   const sources = useSources(conversationId, messages);
   const servers = useServers();
   const looks = useLooks();
@@ -99,8 +88,10 @@ export function ChatScreen({ conversationId: opened }: ChatScreenProps) {
   useEffect(() => {
     if (focused) void open(conversationId);
   }, [focused, open, conversationId]);
-  // Also when a new message comes while it is open.
-  useEffect(() => read(conversationId), [read, conversationId, messages]);
+  // Also when a new message comes while it is open, or is heard in the voice in front of it.
+  useEffect(() => {
+    if (unread) read(conversationId);
+  }, [unread, read, conversationId]);
 
   // What is read aloud belongs to the conversation in front.
   useEffect(() => {
@@ -134,29 +125,8 @@ export function ChatScreen({ conversationId: opened }: ChatScreenProps) {
   const job = answer && jobOf(answer.timeline);
   const talking = Boolean(answer) || (last?.role === "user" && last.sending === true);
 
-  /** False when it has to stay where it is written. */
-  const send = (text: string, files: PickedFile[]) => {
-    if (editing) {
-      setEditing(null);
-      edit(conversationId, editing.id, text);
-    } else {
-      if (answer && files.length > 0) {
-        useDraftFiles.getState().say("busy");
-        return false;
-      }
-      if (answer && queued.length >= MOST_WAITING) {
-        toast(t("queue.full", { count: MOST_WAITING }));
-        return false;
-      }
-      const { text: words, ...manner } = direct(text);
-      if (!sendTo(conversationId, words, files, manner)) return false;
-    }
+  const toEnd = () => {
     following.current = true;
-    return true;
-  };
-  const takeBack = ({ text, command }: Words) => {
-    if (command) useDraftCommand.setState({ chosen: { name: command, alone: !text } });
-    giveBack(text);
   };
   const follow = () => {
     if (messages.length === 0) return;
@@ -171,48 +141,6 @@ export function ChatScreen({ conversationId: opened }: ChatScreenProps) {
     clearTimeout(settling.current);
     settling.current = setTimeout(go, NEAR_MS);
   };
-
-  const talk = () => {
-    // Voice goes on with whoever this conversation is with.
-    if (conversation) choose(conversation.agent.id);
-    router.push(`/voice?conversation=${encodeURIComponent(conversationId)}`);
-  };
-  useDock({
-    shape: "composer",
-    composer:
-      conversation?.state === "ready"
-        ? {
-            placeholder: question
-              ? t("question.own")
-              : editing
-                ? t("actions.edit")
-                : (aim?.placeholder ?? t("chat.message")),
-            aim: question ? undefined : (aim ?? undefined),
-            wordsOnly: Boolean(question),
-            onSend: question ? (text) => void reply(question.id, { selected: [], text }) : send,
-            onStop: answer && !question ? () => stop(conversationId) : undefined,
-            onTalk: talk,
-            editing: editing
-              ? { id: editing.id, text: editing.text, onCancel: () => setEditing(null) }
-              : undefined,
-          }
-        : undefined,
-    pet: { state: mood, label: t("voice.talk"), onPress: talk },
-    above:
-      queued.length > 0
-        ? {
-            height: waitingHeight(queued),
-            content: (
-              <WaitingWords
-                conversationId={conversationId}
-                words={queued}
-                onBack={takeBack}
-                onNow={answer ? () => stop(conversationId) : undefined}
-              />
-            ),
-          }
-        : undefined,
-  });
 
   const state = conversation?.state ?? "loading";
   return (
@@ -305,6 +233,18 @@ export function ChatScreen({ conversationId: opened }: ChatScreenProps) {
             </KeyboardAvoidingView>
           </Finding>
         </View>
+        <ChatDock
+          conversationId={conversationId}
+          agentId={state === "ready" ? conversation?.agent.id : undefined}
+          answering={Boolean(answer)}
+          question={question}
+          mood={mood}
+          aim={aim}
+          direct={direct}
+          editing={editing}
+          onEditing={setEditing}
+          onSent={toEnd}
+        />
         <LookPanel looks={looks} conversationId={conversationId} messages={messages} />
       </ServerNames>
     </Sources>

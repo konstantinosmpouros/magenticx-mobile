@@ -43,7 +43,16 @@ import { ApiError, OfflineError, useSession } from "@/shared/session";
 
 import { answerAgain, loadAgents, problemOf, sendMessage } from "./api";
 import { followRun } from "./follow";
-import { newestAfter, pathTo, toChatMessage, toChatMessages } from "./messages";
+import { forgetUsed, markUsed, outOfUse, renameUsed } from "./memory";
+import {
+  lineFrom,
+  newestAfter,
+  pathTo,
+  toChatMessage,
+  treeFrom,
+  withoutPictures,
+  withOwnPictures,
+} from "./messages";
 import {
   dropFromQueue,
   forgetQueue,
@@ -54,6 +63,8 @@ import {
 } from "./queue";
 import {
   forgetTasks,
+  hasTasks,
+  leaveTasks,
   lookAtTasks,
   resumeTask,
   tellAboutTasks,
@@ -74,6 +85,10 @@ import type {
 import { waitingIn } from "./waiting";
 
 const PAGE = 50;
+/** The menu and the app are opened again and again: lists this young are not asked for once more. */
+const FRESH_MS = 15_000;
+/** Agents, and how freely they work, change now and then. */
+const AGENTS_FRESH_MS = 5 * 60_000;
 /** An answer that began by itself may be the one the person asked for: this long for it to say so. */
 const OWN_MS = 1200;
 /** What waited is sent as an answer ends: its last word gets here first. */
@@ -183,6 +198,9 @@ let expiry: ReturnType<typeof setTimeout> | undefined;
 let person = 0;
 let counter = 0;
 let page = 1;
+/** When the lists last came, and when the agents did. */
+let listed = 0;
+let met = 0;
 const nextId = () => `local-${(counter += 1)}`;
 
 const userId = () => {
@@ -200,14 +218,28 @@ const withLive = (message: ChatMessage): ChatMessage => {
     ? { ...message, timeline }
     : message;
 };
+const sameRow = (before: ConversationSummary, now: ConversationSummary) =>
+  (Object.keys(now) as (keyof ConversationSummary)[]).every((key) => before[key] === now[key]);
+/** The first part of the list is whole: there may be more after it. */
+const isFull = (first: ConversationSummary[]) =>
+  first.filter(({ pinned }) => !pinned).length === PAGE;
+/** The rows brought before that come after this first part. One that belongs in it and is not there is gone. */
+const olderThan = (first: ConversationSummary[], before: ConversationSummary[]) => {
+  const here = new Set(first.map(({ id }) => id));
+  const last = Math.min(...first.filter(({ pinned }) => !pinned).map(({ at }) => at));
+  return isFull(first)
+    ? before.filter(({ id, pinned, at }) => !pinned && at <= last && !here.has(id))
+    : [];
+};
 const stateAfter = (error: unknown): Loading =>
   error instanceof OfflineError ? "offline" : "failed";
 
 export const useWorkspace = create<Workspace>()((set, get) => {
   const change = (id: string, edit: (now: Conversation) => Conversation) =>
-    set(({ conversations }) => {
-      const now = conversations[id];
-      return now ? { conversations: { ...conversations, [id]: edit(now) } } : {};
+    set((work) => {
+      const now = work.conversations[id];
+      // The same work back: nobody is told that something changed.
+      return now ? { conversations: { ...work.conversations, [id]: edit(now) } } : work;
     });
   const changeMessage = (id: string, messageId: string, next: ChatMessage) =>
     change(id, (now) => ({
@@ -218,6 +250,26 @@ export const useWorkspace = create<Workspace>()((set, get) => {
           : message,
       ),
     }));
+  /** Let go of the conversations nobody used for a while. */
+  const tidy = () => {
+    const { conversations, waiting, front } = get();
+    const listened = new Set([...live.values()].map(({ conversationId }) => conversationId));
+    const old = outOfUse(
+      conversations,
+      ({ id, saved, messages }) =>
+        id === front ||
+        !saved ||
+        listened.has(id) ||
+        hasTasks(id) ||
+        waitingWords(id).length > 0 ||
+        waiting.some(({ conversationId }) => conversationId === id) ||
+        messages.some((message) => unsent(message) || ("running" in message && message.running)),
+    );
+    if (old.length === 0) return;
+    const kept = Object.entries(conversations).filter(([id]) => !old.includes(id));
+    set({ conversations: Object.fromEntries(kept) });
+    leaveTasks(old);
+  };
   /** The platform's last word on an answer, for when the person comes back to it from another version. */
   const keep = (id: string, message: MessageOut) =>
     change(id, (now) => ({
@@ -232,7 +284,7 @@ export const useWorkspace = create<Workspace>()((set, get) => {
   ): ConversationSummary => {
     const before = get().recent.find(({ id }) => id === summary.id);
     const running = Boolean(summary.isStreaming) || Boolean(summary.hasActiveTasks);
-    return {
+    const row: ConversationSummary = {
       id: summary.id,
       title: summary.title ?? "",
       agent: summary.agent.name,
@@ -242,6 +294,8 @@ export const useWorkspace = create<Workspace>()((set, get) => {
       unread: unread ?? (before ? before.unread || (before.running && !running) : false),
       running,
     };
+    // A row that says the same is the same one, so it is not drawn again.
+    return before && sameRow(before, row) ? before : row;
   };
   const place = (row: ConversationSummary) =>
     set(({ recent }) => ({ recent: [row, ...recent.filter(({ id }) => id !== row.id)] }));
@@ -353,8 +407,9 @@ export const useWorkspace = create<Workspace>()((set, get) => {
     };
     const onEvent = (event: InferenceRunEvent) => {
       if (mine !== person) return;
-      entry.run = mergeRunEvent(entry.run, event);
+      // The last frame holds the whole answer once more. It is read below, from its message.
       if (event.type !== "terminal") {
+        entry.run = mergeRunEvent(entry.run, event);
         const pending = pendingTimelineInterrupts(entry.run?.timeline).map(({ id }) => id);
         const progress = { runId, active: true, pendingInterruptIds: pending };
         const streamed = event.type === "events";
@@ -368,8 +423,9 @@ export const useWorkspace = create<Workspace>()((set, get) => {
       entry.run = null;
       wait(runId);
       if (event.message) {
-        keep(conversationId, event.message);
-        changeMessage(conversationId, runId, toChatMessage(event.message));
+        const message = withoutPictures(event.message);
+        keep(conversationId, message);
+        changeMessage(conversationId, runId, toChatMessage(message));
       }
       if (event.summary) place(rowOf(event.summary, true));
     };
@@ -397,13 +453,14 @@ export const useWorkspace = create<Workspace>()((set, get) => {
     message?: UserMessage,
   ) => {
     const { id, agent } = detail;
-    const tree = detail.messages ?? [];
+    renameUsed(conversationId, id);
     set(({ conversations, renamed }) => {
       const { [conversationId]: before, ...others } = conversations;
-      const messages = toChatMessages(tree, run.id).map((item) =>
+      const tree = treeFrom(detail.messages ?? [], before.tree);
+      const messages = lineFrom(before, tree, run.id).map((item) =>
         // The phone's own pictures are already on the screen; no need to draw their copies.
         message && item.role === "user" && item.id === run.parentMessageId
-          ? { ...item, files: message.files }
+          ? { ...item, files: withOwnPictures(item.files, message.files) }
           : item,
       );
       const conversation: Conversation = {
@@ -480,25 +537,36 @@ export const useWorkspace = create<Workspace>()((set, get) => {
     ...NOTHING,
     load: async () => {
       const mine = person;
-      if (get().state !== "ready") set({ state: "loading" });
+      const ready = get().state === "ready";
+      if (ready && Date.now() - listed < FRESH_MS) return;
+      const knows = ready && Date.now() - met < AGENTS_FRESH_MS;
+      if (!ready) set({ state: "loading" });
       try {
         const [agents, rows] = await Promise.all([
-          loadAgents(),
+          knows ? get().agents : loadAgents(),
           getSidebarConversations(userId(), PAGE),
         ]);
         if (mine !== person) return;
-        page = 1;
-        set(({ agent }) => ({
-          state: "ready",
-          agents,
-          agent: agents.some(({ id }) => id === agent) ? agent : (agents[0]?.id ?? ""),
-          recent: rows.map((row) => rowOf(row)),
-          more: rows.filter(({ isPinned }) => !isPinned).length === PAGE,
-        }));
+        listed = Date.now();
+        set(({ agent, recent, more }) => {
+          const first = rows.map((row) => rowOf(row));
+          const older = olderThan(first, recent);
+          if (older.length === 0) page = 1;
+          return {
+            state: "ready",
+            agents,
+            agent: agents.some(({ id }) => id === agent) ? agent : (agents[0]?.id ?? ""),
+            recent: [...first, ...older],
+            more: older.length > 0 ? more : isFull(first),
+          };
+        });
         void get().look();
+        if (knows) return;
         // Until it is here, the careful one.
         const mode = await getLastApprovalMode(userId()).catch(() => null);
-        if (mode && mine === person) set({ mode });
+        if (!mode || mine !== person) return;
+        met = Date.now();
+        set({ mode });
       } catch (error) {
         // What is already on the screen stays: old is better than nothing.
         if (mine === person && get().state !== "ready") set({ state: stateAfter(error) });
@@ -525,8 +593,10 @@ export const useWorkspace = create<Workspace>()((set, get) => {
         for (const { id, conversationId } of found) follow(conversationId, id);
         // It began on another device after the list was brought.
         const { recent } = get();
-        if (found.some((run) => !recent.some(({ id }) => id === run.conversationId)))
+        if (found.some((run) => !recent.some(({ id }) => id === run.conversationId))) {
+          listed = 0;
           await get().load();
+        }
       } catch {
         // It looks again in a while.
       }
@@ -556,6 +626,8 @@ export const useWorkspace = create<Workspace>()((set, get) => {
     },
     forget: () => {
       person += 1;
+      listed = 0;
+      met = 0;
       for (const { end, drawing } of live.values()) {
         clearTimeout(drawing);
         end.abort();
@@ -564,6 +636,7 @@ export const useWorkspace = create<Workspace>()((set, get) => {
       keepSent(new Map());
       forgetTasks();
       forgetQueue();
+      forgetUsed();
       set(NOTHING);
     },
     open: async (id) => {
@@ -589,7 +662,7 @@ export const useWorkspace = create<Workspace>()((set, get) => {
         const detail = await getConversationDetail(userId(), id);
         if (outdated()) return;
         const { agent, activeRunId } = detail;
-        const tree = detail.messages ?? [];
+        const tree = treeFrom(detail.messages ?? [], asked.tree);
         // It stays on the version the person was reading.
         const reading = asked.messages.findLast((message) => !unsent(message))?.id;
         const leaf =
@@ -603,7 +676,7 @@ export const useWorkspace = create<Workspace>()((set, get) => {
           state: "ready",
           agent: { id: agent.id, name: agent.name },
           mode: detail.approvalMode ?? undefined,
-          messages: [...toChatMessages(tree, leaf).map(withLive), ...now.messages.filter(unsent)],
+          messages: [...lineFrom(now, tree, leaf).map(withLive), ...now.messages.filter(unsent)],
         }));
         if (!get().recent.some((row) => row.id === id)) {
           // Older than the part of the list that is here.
@@ -619,6 +692,9 @@ export const useWorkspace = create<Workspace>()((set, get) => {
     },
     face: (id) => {
       set({ front: id });
+      markUsed(id);
+      // Only now: a call goes on with the conversation used last, and has ended by the time one is opened.
+      tidy();
       for (const entry of beside(id).slice(LISTEN_BESIDE)) {
         entry.dropped = true;
         entry.end.abort();
@@ -657,13 +733,14 @@ export const useWorkspace = create<Workspace>()((set, get) => {
       }
     },
     choose: (agent) =>
-      set(({ agents }) => (agents.some(({ id }) => id === agent) ? { agent } : {})),
+      set((work) => (work.agents.some(({ id }) => id === agent) ? { agent } : work)),
     read: (id) =>
-      set(({ recent }) =>
-        recent.some((item) => item.id === id && item.unread)
+      set((work) => {
+        const { recent } = work;
+        return recent.some((item) => item.id === id && item.unread)
           ? { recent: recent.map((item) => (item.id === id ? { ...item, unread: false } : item)) }
-          : {},
-      ),
+          : work;
+      }),
     decide: async (id, decisions) => {
       const item = get().waiting.find((waiting) => waiting.id === id);
       if (item?.kind !== "approval" || item.sending) return false;
@@ -705,6 +782,7 @@ export const useWorkspace = create<Workspace>()((set, get) => {
       return id;
     },
     send: (conversationId, text, files = [], manner = {}) => {
+      markUsed(conversationId);
       const message: UserMessage = {
         ...{ id: nextId(), role: "user", text, sending: true, ...manner },
         files: files.length > 0 ? files : undefined,
@@ -787,7 +865,7 @@ export const useWorkspace = create<Workspace>()((set, get) => {
       change(conversationId, (now) => ({
         ...now,
         messages: [
-          ...toChatMessages(now.tree, newestAfter(now.tree, versionId)).map(withLive),
+          ...lineFrom(now, now.tree, newestAfter(now.tree, versionId)).map(withLive),
           ...now.messages.filter(unsent),
         ],
       })),

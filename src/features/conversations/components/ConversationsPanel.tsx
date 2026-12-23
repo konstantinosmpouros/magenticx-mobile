@@ -36,7 +36,8 @@ export function ConversationsPanel() {
   const load = useWorkspace((work) => work.load);
   const loadMore = useWorkspace((work) => work.loadMore);
   const opened = usePanels((panels) => panels.menu);
-  const { closeAll, openSheet } = usePanels.getState();
+  const closeAll = usePanels((panels) => panels.closeAll);
+  const openSheet = usePanels((panels) => panels.openSheet);
   const name = useSession(nameOf);
   const [query, setQuery] = useState("");
   const field = useRef<TextInputInstance>(null);
@@ -99,7 +100,9 @@ export function ConversationsPanel() {
         style={styles.list}
         sections={byDay(recent, query)}
         keyExtractor={(item) => item.id}
-        renderItem={({ item }) => <ConversationRow item={item} onOpen={open} />}
+        renderItem={({ item }) => (
+          <ConversationRow item={item} moves={opened && item.running} onOpen={open} />
+        )}
         renderSectionHeader={({ section }) => (
           <Txt variant="small" color="muted" accessibilityRole="header" style={styles.day}>
             {t(`chats.${section.day}`)}

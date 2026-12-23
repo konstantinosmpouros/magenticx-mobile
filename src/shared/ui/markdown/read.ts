@@ -42,7 +42,49 @@ const marked = new Marked({
   ],
 });
 
-export const read = (text: string): Token[] => marked.lexer(text);
+type Read = {
+  tokens: Token[];
+  /** The addresses it gives at its end, or anywhere else, to links in other blocks. */
+  links: string;
+};
+
+/** Shorter than this a text is read whole, however often. */
+const LONG = 1000;
+/** `$$` that has not closed yet: it may take the blocks after it with it. */
+const OPENS_FORMULA = /^ {0,3}(?:\$\$|\\\[)/;
+
+/** The start of the long text read last that will not change, however the text goes on. */
+let settled: { text: string; tokens: Token[] } | null = null;
+
+/**
+ * An answer comes a word at a time, and is read with every one. What stands before its last two
+ * blocks is not read again. Two, because a list goes on with a "-" that is a paragraph at first.
+ */
+export function read(text: string): Read {
+  const known = settled && text.startsWith(settled.text) ? settled : { text: "", tokens: [] };
+  const rest = marked.lexer(text.slice(known.text.length));
+  const links = JSON.stringify(rest.links);
+  if (links !== "{}" && known.text) {
+    // The address of a link reaches back to every block.
+    settled = null;
+    return read(text);
+  }
+  const tokens = [...known.tokens, ...rest];
+  if (text.length > LONG) settled = links === "{}" ? settledIn(text, tokens) : null;
+  return { tokens, links };
+}
+
+function settledIn(text: string, tokens: Token[]): typeof settled {
+  const blocks = tokens.flatMap(({ type }, index) => (type === "space" ? [] : [index]));
+  const open = tokens.findIndex(({ type, raw }) => type !== "formula" && OPENS_FORMULA.test(raw));
+  const end = Math.min(blocks.at(-2) ?? 0, open < 0 ? Infinity : open);
+  const start = tokens
+    .slice(0, end)
+    .map(({ raw }) => raw)
+    .join("");
+  // The reader may tidy what it reads. Then its pieces do not add up to the text.
+  return end > 0 && text.startsWith(start) ? { text: start, tokens: tokens.slice(0, end) } : null;
+}
 
 const NAMED: Record<string, string> = {
   ...{ amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: "\u00a0", mdash: "—" },
@@ -86,7 +128,7 @@ export function noteOf(quote: Tokens.Blockquote): { kind: NoteKind; tokens: Toke
   return found
     ? {
         kind: found[1].toLowerCase() as NoteKind,
-        tokens: read(quote.text.slice(found[0].length)),
+        tokens: read(quote.text.slice(found[0].length)).tokens,
       }
     : null;
 }

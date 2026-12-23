@@ -112,6 +112,7 @@ it("says when there is no connection, and keeps what is already here when it is 
   platform.offline = false;
   await work().load();
   platform.offline = true;
+  await wait(16_000);
   await work().load();
   expect(work()).toMatchObject({
     state: "ready",
@@ -144,6 +145,11 @@ it("puts conversations under their day", () => {
 it("starts a conversation and draws the answer as it is written", async () => {
   await work().load();
   const files = [{ id: "f", uri: "file:///x", name: "x.png", mime: "image/png", image: true }];
+  const kept = { id: "s", blobId: "b", name: "x.png", mime: "image/png", data: "aGk=" };
+  platform.answers["/inference/runs/u1/start"] = () => ({
+    ...STARTED,
+    detail: { ...STARTED.detail, messages: [{ ...ME, attachments: [kept] }, WRITING] },
+  });
   const begun = work().begin("Hello", files);
   await wait();
   expect(starts()[0].body).toMatchObject({
@@ -155,7 +161,13 @@ it("starts a conversation and draws the answer as it is written", async () => {
   });
   // The screen opened it under its first name, and goes on with the platform's.
   expect(work().renamed[begun]).toBe("c1");
-  expect(work().conversations.c1.messages[0]).toMatchObject({ text: "Hello", files });
+  expect(work().conversations.c1.messages[0]).toMatchObject({
+    text: "Hello",
+    // The platform's file, with the picture the phone already has.
+    files: [{ id: "s", blobId: "b", uri: "file:///x", image: true }],
+  });
+  // The picture itself, many times the size of its message, is not kept.
+  expect(JSON.stringify(work().conversations.c1)).not.toContain("aGk=");
 
   live[0].say("event", { type: "events", run: run("running"), events: [text("Hi ")] }, "1-0");
   await wait(100);
@@ -530,4 +542,124 @@ it("keeps how freely the agent works only if the platform does", async () => {
   expect(await work().allow("autopilot", "c1")).toBe(true);
   expect(platform.calls.at(-1)).toMatchObject({ path: here, method: "PUT" });
   expect(work().conversations.c1.mode).toBe("autopilot");
+});
+
+const lists = () => platform.calls.filter(({ path }) => path === "/conversations/u1");
+const agents = () => platform.calls.filter(({ path }) => path === "/catalog/agents");
+
+it("does not ask for young lists again, and for the agents only now and then", async () => {
+  platform.answers["/preferences/u1/approval-mode"] = () => ({ mode: "always_ask" });
+  await work().load();
+  await wait();
+  await work().load();
+  expect([lists().length, agents().length]).toEqual([1, 1]);
+  await wait(16_000);
+  await work().load();
+  expect([lists().length, agents().length]).toEqual([2, 1]);
+  await wait(6 * 60_000);
+  await work().load();
+  expect([lists().length, agents().length]).toEqual([3, 2]);
+  // Somebody else signs in: nothing of it counts.
+  work().forget();
+  await work().load();
+  expect([lists().length, agents().length]).toEqual([4, 3]);
+});
+
+it("asks again at once when the lists did not come", async () => {
+  platform.offline = true;
+  await work().load();
+  platform.offline = false;
+  await work().load();
+  expect(work().state).toBe("ready");
+});
+
+it("keeps the older conversations when the first ones are asked for again", async () => {
+  const row = (at: number) =>
+    summary(`n${at}`, { updated_at: new Date(Date.UTC(2026, 0, 1) - at * 60_000).toISOString() });
+  const all = Array.from({ length: 70 }, (_, at) => row(at));
+  let gone = "";
+  platform.answers["/conversations/u1/pinned"] = () => ({ items: [] });
+  platform.answers["/conversations/u1"] = ({ query }) => {
+    const left = all.filter(({ id }) => id !== gone);
+    return { items: query.includes("page=2") ? left.slice(50) : left.slice(0, 50) };
+  };
+  await work().load();
+  await work().loadMore();
+  expect(work().recent).toHaveLength(70);
+  const [first] = work().recent;
+  gone = "n3";
+  await wait(16_000);
+  await work().load();
+  const ids = work().recent.map(({ id }) => id);
+  expect(ids).toEqual(all.map(({ id }) => id).filter((id) => id !== gone));
+  expect(work().more).toBe(false);
+  // A row that says the same is the same one.
+  expect(work().recent[0]).toBe(first);
+});
+
+it("keeps what did not change as it is when a conversation is asked for again", async () => {
+  await branched();
+  const before = work().conversations.c1.messages;
+  const changed = BRANCHES.map((item) =>
+    item.id === "a3" ? { ...item, liked: true, updated_at: LATER(9) } : item,
+  );
+  platform.answers["/conversations/u1/c1"] = () => ({ ...summary("c1"), messages: changed });
+  await work().open("c1");
+  const after = work().conversations.c1.messages;
+  expect(after[0]).toBe(before[0]);
+  expect(after[1]).not.toBe(before[1]);
+  expect(after[1]).toMatchObject({ id: "a3", liked: true });
+
+  // A picture that joins a message does not move its time.
+  const picture = { id: "p", name: "p.png", mime: "image/png", blobId: "b" };
+  platform.answers["/conversations/u1/c1"] = () => ({
+    ...summary("c1"),
+    messages: changed.map((item) =>
+      item.id === "me2" ? { ...item, attachments: [picture] } : item,
+    ),
+  });
+  await work().open("c1");
+  expect(work().conversations.c1.messages[0]).toMatchObject({ files: [{ id: "p" }] });
+  expect(work().conversations.c1.messages[1]).toBe(after[1]);
+});
+
+it("keeps the last conversations only, and every one that still needs the person or the phone", async () => {
+  const ids = ["live", "unsent", "asks", "task", "old", "k1", "k2", "k3", "k4", "k5"];
+  for (const id of ids)
+    platform.answers[`/conversations/u1/${id}`] = () => ({
+      ...summary(id),
+      messages: [ME, WRITTEN],
+      activeRunId: id === "live" ? "ai" : undefined,
+    });
+  platform.answers["/conversations/u1/task/tasks"] = () => [
+    { task_id: "t", conversation_id: "task", root_run_id: "ai", name: "n", status: "running" },
+  ];
+  await work().load();
+  const visit = async (id: string) => {
+    await work().open(id);
+    const leave = work().face(id);
+    await wait();
+    leave();
+    await wait();
+  };
+  await visit("live");
+  await visit("unsent");
+  platform.answers["/inference/runs/u1/start"] = () => 429;
+  work().send("unsent", "Not gone yet");
+  await visit("asks");
+  useWorkspace.setState({
+    waiting: [
+      {
+        ...{ kind: "approval", id: "w", conversationId: "asks", runId: "r", content: null },
+        ...{ interruptId: "i", threadId: "t", task: "n" },
+      },
+    ],
+  });
+  await visit("task");
+  await visit("old");
+  for (const id of ["k1", "k2", "k3", "k4", "k5"]) await visit(id);
+  expect(Object.keys(work().conversations).sort()).toEqual(ids.filter((id) => id !== "old").sort());
+  // Opened again, it is asked for like any other.
+  await work().open("old");
+  expect(work().conversations.old.state).toBe("ready");
 });

@@ -59,11 +59,14 @@ export type AgentSummary = { id: string; name: string; purpose: string };
 /** Editing and answering again keep what was there before: which of them this is, and all their ids. */
 export type Versions = { at: number; ids: string[] };
 
+/** A file of a message. One the platform keeps has a `blobId`, and a `uri` only if the phone has it too. */
+export type SentFile = PickedFile & { blobId?: string };
+
 export type UserMessage = {
   id: string;
   role: "user";
   text: string;
-  files?: PickedFile[];
+  files?: SentFile[];
   /** Said and not written: the person is waiting to hear the answer. */
   spoken?: boolean;
   /** The command it runs, by its name on the platform. */
@@ -104,6 +107,6 @@ export type Conversation = {
   messages: ChatMessage[];
   /** What its agent may do without asking, if it was ever chosen here. */
   mode?: ApprovalMode;
-  /** Every version of every message, as the platform has them. `messages` is one line through it. */
+  /** Every version of every message, as the platform has them. `messages` is one line through it. Without the pictures themselves. */
   tree: MessageOut[];
 };

@@ -1,6 +1,6 @@
 /** An agent's text: every piece of it has a look of its own here, in the app's own hand. */
 import type { Token, Tokens } from "marked";
-import { use, type ReactNode } from "react";
+import { memo, use, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 
@@ -23,26 +23,43 @@ const NOTE_ICON: Record<NoteKind, IconName> = {
 };
 
 export function Markdown({ text, small = false }: { text: string; small?: boolean }) {
+  const { tokens, links } = read(text);
   return (
     <WordSize value={small ? "small" : "body"}>
       <View style={small ? styles.close : styles.blocks}>
-        <Blocks tokens={read(text)} />
+        <Blocks tokens={tokens} links={links} />
       </View>
     </WordSize>
   );
 }
 
-type BlocksProps = { tokens: Token[]; depth?: number };
+type BlocksProps = {
+  tokens: Token[];
+  /** Where the links go whose address stands elsewhere in the text (`[site][1]`). */
+  links: string;
+  depth?: number;
+};
 
-function Blocks({ tokens, depth = 0 }: BlocksProps): ReactNode {
+function Blocks({ tokens, links, depth = 0 }: BlocksProps): ReactNode {
   return tokens.map((token, index) => (
-    <Block key={index} token={token} first={index === 0} depth={depth} />
+    <Block key={index} token={token} links={links} first={index === 0} depth={depth} />
   ));
 }
 
-type BlockProps = { token: Token; first: boolean; depth: number };
+type BlockProps = { token: Token; links: string; first: boolean; depth: number };
 
-function Block({ token, first, depth }: BlockProps): ReactNode {
+/**
+ * An answer is read anew with every word that comes, but only its last block is another one.
+ * The rest stays as it was drawn, unless the address of a link in it came later.
+ */
+const isSame = (before: BlockProps, now: BlockProps): boolean =>
+  before.token.raw === now.token.raw &&
+  before.token.type === now.token.type &&
+  before.links === now.links &&
+  before.first === now.first &&
+  before.depth === now.depth;
+
+const Block = memo(function Block({ token, links, first, depth }: BlockProps): ReactNode {
   const { colors } = useTheme();
   switch (token.type) {
     case "space":
@@ -85,13 +102,14 @@ function Block({ token, first, depth }: BlockProps): ReactNode {
         </View>
       );
     case "blockquote":
-      return <Quote quote={token as Tokens.Blockquote} depth={depth} />;
+      return <Quote quote={token as Tokens.Blockquote} links={links} depth={depth} />;
     case "list":
       return (
         <List
           list={token as Tokens.List}
+          links={links}
           depth={depth}
-          draw={(tokens) => <Blocks tokens={tokens} depth={depth + 1} />}
+          draw={(tokens) => <Blocks tokens={tokens} links={links} depth={depth + 1} />}
         />
       );
     case "table":
@@ -101,7 +119,7 @@ function Block({ token, first, depth }: BlockProps): ReactNode {
     default:
       return <Words tokens={"tokens" in token && token.tokens ? token.tokens : [token]} />;
   }
-}
+}, isSame);
 
 const pictureIn = (token: Token): Tokens.Image | null =>
   token.type === "image"
@@ -137,7 +155,9 @@ function Words({ tokens }: { tokens: Token[] }): ReactNode {
 }
 
 /** Somebody's words, or something to notice. */
-function Quote({ quote, depth }: { quote: Tokens.Blockquote; depth: number }) {
+type QuoteProps = { quote: Tokens.Blockquote; links: string; depth: number };
+
+function Quote({ quote, links, depth }: QuoteProps) {
   const { t } = useTranslation();
   const { colors } = useTheme();
   const note = noteOf(quote);
@@ -149,7 +169,7 @@ function Quote({ quote, depth }: { quote: Tokens.Blockquote; depth: number }) {
           <Txt variant="label">{t(`markdown.${note.kind}`)}</Txt>
         </View>
         <Ground value="soft">
-          <Blocks tokens={note.tokens} depth={depth} />
+          <Blocks tokens={note.tokens} links={links} depth={depth} />
         </Ground>
       </View>
     );
@@ -157,7 +177,7 @@ function Quote({ quote, depth }: { quote: Tokens.Blockquote; depth: number }) {
     <View style={styles.quote}>
       <View style={[styles.bar, { backgroundColor: colors.ink }]} />
       <View style={styles.quoted}>
-        <Blocks tokens={quote.tokens} depth={depth} />
+        <Blocks tokens={quote.tokens} links={links} depth={depth} />
       </View>
     </View>
   );

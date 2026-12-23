@@ -65,7 +65,7 @@ export function DockTextField({ composer, frame, target, turned, button }: DockT
   const files = useDraftFiles((chosen) => chosen.files);
   const clearFiles = useDraftFiles((chosen) => chosen.clear);
   const { phase, start, finish, cancel } = useDictation();
-  const { openSheet } = usePanels.getState();
+  const openSheet = usePanels((panels) => panels.openSheet);
   const sheet = usePanels((panels) => panels.sheet);
 
   const field = useRef<TextInputInstance>(null);
@@ -126,7 +126,7 @@ export function DockTextField({ composer, frame, target, turned, button }: DockT
   };
   const enter = useEffectEvent(() => {
     if (editing) {
-      aside.current ??= draft.current;
+      if (aside.current === null) aside.current = draft.current;
       put(editing.text, true);
     } else if (aside.current !== null) {
       put(aside.current);
