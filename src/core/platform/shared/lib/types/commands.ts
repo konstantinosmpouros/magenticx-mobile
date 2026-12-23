@@ -1,5 +1,5 @@
 // Copied from the platform by `npm run core:sync`. Do not edit: change it there, then sync.
-import type { LucideIcon } from "lucide-react";
+import type { LucideIcon } from "@/core/adapters/lucide";
 
 // ------------------------------------------------------
 // Slash commands (plan 35)

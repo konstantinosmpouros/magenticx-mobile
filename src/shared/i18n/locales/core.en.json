@@ -76,5 +76,40 @@
       "resolved": "resolved",
       "all": "all"
     }
+  },
+  "research": {
+    "stage": {
+      "searching": "Searching the web",
+      "reading": "Reading sources",
+      "writing": "Writing the report",
+      "done": "Done",
+      "failed": "Failed"
+    },
+    "writingAfterBudget": "{{reason}} · writing the report",
+    "exhausted": {
+      "sources": "Source budget reached",
+      "tool_calls": "Search budget reached",
+      "time": "Time budget reached",
+      "tokens": "Length budget reached"
+    },
+    "planProgress": "{{done}} of {{count}} done",
+    "mode": {
+      "research": "Research",
+      "deep": "Deep research"
+    }
+  },
+  "workflowBuild": {
+    "stage": {
+      "asking": "Asking what it needs",
+      "planning": "Choosing steps",
+      "building": "Adding steps",
+      "checking": "Checking it",
+      "done": "Done",
+      "failed": "Failed"
+    },
+    "issues_one": "{{count}} issue to fix",
+    "issues_other": "{{count}} issues to fix",
+    "steps_one": "{{count}} step",
+    "steps_other": "{{count}} steps"
   }
 }

@@ -1,6 +1,6 @@
 // Copied from the platform by `npm run core:sync`. Do not edit: change it there, then sync.
 import type { ComponentType } from "react";
-import type { LucideIcon } from "lucide-react";
+import type { LucideIcon } from "@/core/adapters/lucide";
 
 import type { CompanionState } from "./companion";
 

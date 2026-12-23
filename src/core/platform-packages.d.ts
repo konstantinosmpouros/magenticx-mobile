@@ -3,10 +3,6 @@
  * They appear in types only, for screens that exist on the web (the canvas, the
  * persona, icon pickers), so an opaque type is enough and nothing reaches the app.
  */
-declare module "lucide-react" {
-  export type LucideIcon = unknown;
-}
-
 declare module "framer-motion" {
   export type TargetAndTransition = unknown;
 }

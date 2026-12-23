@@ -104,6 +104,8 @@ function sync(ref) {
       if (isTest && specifier === "vitest") return `${lead}${quote}../vitest${quote}`;
       const module = moduleOf(file, specifier);
       if (module === null) {
+        // A web package whose values are used, not only its types.
+        if (adapters[specifier]) return `${lead}${quote}${adapters[specifier]}${quote}`;
         const name = specifier
           .split("/")
           .slice(0, specifier.startsWith("@") ? 2 : 1)

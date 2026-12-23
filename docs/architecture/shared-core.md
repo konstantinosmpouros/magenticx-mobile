@@ -46,10 +46,11 @@ The platform is looked for in `../magenticx`; set `MAGENTICX_PLATFORM_DIR` for a
 
 Its typed API modules (`shared/lib/api/*`) are copied too, as each is needed. They all ask through one file, `shared/lib/http.ts`, and the adapter in its place hands every request to whoever carries it: `shared/session` says so once at start (`carryRequestsWith`), with the person's token. That way the core still knows nothing of the app.
 
-`inference-stream.ts` is not copied: it lives on the browser's own events. `shared/workspace/follow.ts` does its work for a phone, with the same frames and the same reader.
+The streams are carried in the same way (`carryStreamsWith`): the platform's own reconnecting stream lives on the browser's events, so `shared/workspace/listen.ts` does its work for a phone, with the same frames and the same reader. `inference-stream.ts` is not copied for the same reason; `follow.ts` stands in its place.
 
 ## Sharp edges
 
-- The shared types mention three web packages (`lucide-react`, `framer-motion`, `platejs`). They are declared as opaque types in `src/core/platform-packages.d.ts` and never reach the app.
+- A web package whose values are used gets an adapter too, under its own name: `lucide-react` is the names of the app's own drawings.
+- The shared types mention other web packages (`framer-motion`, `platejs`, `shiki`). They are declared as opaque types in `src/core/platform-packages.d.ts` and never reach the app.
 - The platform tests with Vitest, this app with Jest. `tests/core/vitest.ts` bridges the difference.
 - The app must keep `zod` and `@ag-ui/core` on the platform's major versions.

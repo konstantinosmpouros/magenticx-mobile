@@ -7,6 +7,8 @@ import {
   remove,
   rename,
   share,
+  stopTask,
+  useTasks,
   useWorkspace,
   type AgentMessage,
 } from "@/shared/workspace";
@@ -299,6 +301,15 @@ it("listens to a few answers only, and leaves lines free for the person", async 
   await work().look();
   await wait();
   expect(live).toHaveLength(3);
+
+  // A conversation in front needs lines of its own.
+  const open = () => live.filter((line) => !line.ended).length;
+  const leave = work().face("c2");
+  await wait();
+  expect(open()).toBe(1);
+  leave();
+  await wait();
+  expect(open()).toBe(3);
 });
 
 it("shows the newest branch, without the platform's own notes", async () => {
@@ -454,4 +465,69 @@ it("remembers what the person thought of an answer", async () => {
   platform.answers["/messages/u1/c1/a3/like"] = () => ({ ...BRANCHES[4], liked: true });
   expect(await rate("c1", "a3", true)).toBeUndefined();
   expect(work().conversations.c1.messages.at(-1)).toMatchObject({ liked: true });
+});
+
+describe("work in the background", () => {
+  const task = (status: string, more = {}) => ({
+    ...{ task_id: "t1", conversation_id: "c2", root_run_id: "ai", name: "web_researcher", status },
+    ...{ depth: 1, description: "Look it up", started_at: NOW, ...more },
+  });
+  const RESUME_TASK = "/tasks/u1/t1/resume";
+  const add = (status = "waiting") => {
+    Object.assign(platform.answers, {
+      "/tasks/u1/active-conversations": () => ({ conversationIds: ["c2"] }),
+      "/conversations/u1/c2/tasks": () => [task(status)],
+      "/tasks/u1/t1/events": () => {
+        live.push(new LiveAnswer());
+        return live.at(-1);
+      },
+      [RESUME_TASK]: () => task("running"),
+      "/tasks/u1/t1/cancel": () => task("cancelled"),
+    });
+  };
+
+  it("finds what a task waits for in another conversation, and answers the task itself", async () => {
+    add();
+    await work().load();
+    await wait();
+    live[0].say("event", { type: "event", seq: "1-0", event: pause("i1", WRITE) }, "1-0");
+    await wait();
+    const [item] = work().waiting;
+    expect(item).toMatchObject({ conversationId: "c2", runId: "t1", task: "web_researcher" });
+
+    expect(await work().decide(item.id, ["approve"])).toBe(true);
+    expect(platform.calls.find(({ path }) => path === RESUME_TASK)?.body).toMatchObject({
+      ...{ interruptId: "i1", threadId: "thread", decision: "approve" },
+    });
+    expect(work().waiting).toEqual([]);
+  });
+
+  it("stops a task, and says when it could not", async () => {
+    add("running");
+    await work().load();
+    await wait();
+    platform.offline = true;
+    expect(await stopTask("c2", "t1")).toBe(false);
+    expect(useTasks.getState().trees.c2.stopRequestedAt).toEqual({});
+    platform.offline = false;
+    expect(await stopTask("c2", "t1")).toBe(true);
+    expect(useTasks.getState().trees.c2.tasks.t1.status).toBe("cancelled");
+  });
+});
+
+it("keeps how freely the agent works only if the platform does", async () => {
+  const here = "/conversations/u1/c1/approval-mode";
+  const next = "/preferences/u1/approval-mode";
+  platform.answers[next] = () => ({ mode: "always_ask" });
+  await work().load();
+  await wait();
+  expect(work().mode).toBe("always_ask");
+  await work().open("c1");
+  expect(await work().allow("autopilot", "c1")).toBe(false);
+  expect([work().mode, work().conversations.c1.mode]).toEqual(["always_ask", undefined]);
+
+  platform.answers[here] = () => ({ mode: "autopilot" });
+  expect(await work().allow("autopilot", "c1")).toBe(true);
+  expect(platform.calls.at(-1)).toMatchObject({ path: here, method: "PUT" });
+  expect(work().conversations.c1.mode).toBe("autopilot");
 });

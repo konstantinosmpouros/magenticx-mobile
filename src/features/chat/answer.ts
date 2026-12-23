@@ -3,43 +3,62 @@ import {
   answerText,
   pendingTimelineInterrupts,
   replaceCitationMarkers,
+  subagentRunStatus,
+  subagentTree,
   type RunTimeline,
   type TimelineBlock,
 } from "@/core";
 import type { AgentMessage, ChatMessage } from "@/shared/workspace";
 
-/** The marks an agent leaves for its sources, until the app draws the sources themselves. */
+/** Without the marks an agent leaves for its sources. */
 export const withoutMarks = (text: string) => replaceCitationMarkers(text, () => "");
 
 /** A message as plain words: to copy, to look into, to read aloud. */
 export const wordsOf = (message: ChatMessage): string =>
   message.role === "user" ? message.text : withoutMarks(answerText(message));
 
-/** Results the app does not draw yet. */
-const ELSEWHERE: TimelineBlock["kind"][] = ["artifact", "workflow_build", "research"];
+/** What of a timeline there is to see, in its order. */
+export function drawnBlocks(timeline: RunTimeline, running: boolean): TimelineBlock[] {
+  const { blocks } = timeline;
+  const helpers = subagentTree(timeline);
+  // A research has its own card: its steps and its report are in there, not beside it.
+  const studies = blocks.filter((block) => block.kind === "research");
+  const reports = studies.flatMap(({ documentPath, report }) => [
+    documentPath,
+    report?.documentPath,
+  ]);
+  return blocks.filter((block) => {
+    switch (block.kind) {
+      case "thinking":
+        return studies.length === 0 && block.items.some(({ kind }) => kind === "tool");
+      case "content":
+        return block.text.trim() !== "";
+      case "artifact":
+        return !reports.includes(block.path);
+      case "subagent":
+        // The ones it called itself are inside it. A call that was refused never was one.
+        return !helpers.isNested(block) && subagentRunStatus(block, timeline, running) !== null;
+      default:
+        return true;
+    }
+  });
+}
 
-/** There is something of it to see on the screen. */
-export const isDrawn = (block: TimelineBlock): boolean => {
-  if (block.kind === "thinking") return block.items.some(({ kind }) => kind === "tool");
-  if (block.kind === "content") return block.text.trim() !== "";
-  return block.kind === "chart" || block.kind === "user_interjection";
-};
-
-export type AnswerNote =
-  "chat.thinking" | "chat.answerFailed" | "chat.answerStopped" | "chat.moreOnComputer";
-
-/** The one line under an answer that the reader has to know, or none. */
-export function noteOf({ timeline, running }: AgentMessage): AnswerNote | null {
+/** The one line under an answer that the reader has to know, or none. `count` is in minutes. */
+export function noteOf({
+  timeline,
+  running,
+}: AgentMessage):
+  { key: "thinking" | "answerFailed" | "answerStopped" } | { minutes: number } | null {
+  if (timeline.pauseExpiredAfter !== undefined)
+    return { minutes: Math.max(1, Math.round(timeline.pauseExpiredAfter / 60)) };
   if (running) {
     // Then a card of its own says what it waits for.
     if (pendingTimelineInterrupts(timeline).length > 0) return null;
-    return timeline.blocks.some(isDrawn) ? null : "chat.thinking";
+    return drawnBlocks(timeline, running).length > 0 ? null : { key: "thinking" };
   }
-  if (timeline.terminalStatus === "failed") return "chat.answerFailed";
-  if (timeline.terminalStatus === "cancelled") return "chat.answerStopped";
-  return timeline.blocks.some(({ kind }) => ELSEWHERE.includes(kind))
-    ? "chat.moreOnComputer"
-    : null;
+  if (timeline.terminalStatus === "failed") return { key: "answerFailed" };
+  return timeline.terminalStatus === "cancelled" ? { key: "answerStopped" } : null;
 }
 
 /** Work in steps: the one being done, and how many there are. */

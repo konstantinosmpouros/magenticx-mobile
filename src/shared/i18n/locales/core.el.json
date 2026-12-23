@@ -76,5 +76,40 @@
       "resolved": "επιλυμένα",
       "all": "όλα"
     }
+  },
+  "research": {
+    "stage": {
+      "searching": "Αναζήτηση στον ιστό",
+      "reading": "Διαβάζει πηγές",
+      "writing": "Γράφει την αναφορά",
+      "done": "Ολοκληρώθηκε",
+      "failed": "Απέτυχε"
+    },
+    "writingAfterBudget": "{{reason}} · γράφει την αναφορά",
+    "exhausted": {
+      "sources": "Εξαντλήθηκε το όριο πηγών",
+      "tool_calls": "Εξαντλήθηκε το όριο αναζητήσεων",
+      "time": "Εξαντλήθηκε ο χρόνος",
+      "tokens": "Εξαντλήθηκε το όριο μήκους"
+    },
+    "planProgress": "{{done}} από {{count}} έτοιμα",
+    "mode": {
+      "research": "Έρευνα",
+      "deep": "Βαθιά έρευνα"
+    }
+  },
+  "workflowBuild": {
+    "stage": {
+      "asking": "Ρωτά τι χρειάζεται",
+      "planning": "Επιλογή βημάτων",
+      "building": "Προσθήκη βημάτων",
+      "checking": "Έλεγχος",
+      "done": "Ολοκληρώθηκε",
+      "failed": "Απέτυχε"
+    },
+    "issues_one": "{{count}} πρόβλημα προς διόρθωση",
+    "issues_other": "{{count}} προβλήματα προς διόρθωση",
+    "steps_one": "{{count}} βήμα",
+    "steps_other": "{{count}} βήματα"
   }
 }

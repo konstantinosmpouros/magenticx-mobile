@@ -20,7 +20,7 @@ type ApprovalCardProps = {
 export function ApprovalCard({ request, onPress, named = false }: ApprovalCardProps) {
   const { t } = useTranslation();
   const { colors } = useTheme();
-  const { agent, title } = useWhere(request.conversationId);
+  const { agent, title } = useWhere(request);
   const ask = approvalHeadline(useRequest(request.content));
   return (
     <Pressable
@@ -37,9 +37,9 @@ export function ApprovalCard({ request, onPress, named = false }: ApprovalCardPr
         <Txt variant="small" color="onInk">
           {named ? agent : t("approval.waits")}
         </Txt>
-        {named ? (
+        {named || request.task ? (
           <Txt variant="small" color="onInk" numberOfLines={1} style={styles.title}>
-            {title}
+            {named ? title : agent}
           </Txt>
         ) : null}
       </View>

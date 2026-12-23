@@ -83,6 +83,7 @@ export function toChatMessage(message: MessageOut): ChatMessage {
     // The words of an answer still being written come from its live events.
     timeline: works ? createTimeline() : settledTimeline(message),
     running: works,
+    made: message.attachments?.filter(({ origin }) => origin === "generated"),
     liked: message.liked ?? undefined,
   };
 }

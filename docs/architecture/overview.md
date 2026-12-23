@@ -55,7 +55,9 @@ Packages for these are added with the feature that first needs them.
 | File | Does |
 | --- | --- |
 | `api.ts` | Asks and sends, through the platform's own calls in the core |
-| `follow.ts` | Listens to a running answer until its end, whatever happens to the connection |
+| `listen.ts` | Listens to anything the platform tells piece by piece, whatever happens to the connection |
+| `follow.ts` | A running answer, until its end |
+| `tasks.ts` | Work an agent handed to others in the background: a tree for each conversation, what waits in it, and stopping it |
 | `messages.ts` | Turns the platform's messages into the ones the screens draw: one branch, the newest |
 | `waiting.ts` | What a paused answer needs from the person: a yes or no, or answers |
 | `useWorkspace.ts` | The store the screens read, and what a person can do |
@@ -99,9 +101,12 @@ It draws nothing while its screen is not in front.
 
 ### What waits for the person
 
-A paused answer says so in its own events, so the app only knows what waits in an answer it listens to. It asks for the running ones after the sign-in, when it comes back to the front, when the bell opens and every 30 seconds, and listens to up to three on its own. Android holds five connections to one place at a time: the other two are for what the person does.
+A paused answer says so in its own events, so the app only knows what waits in an answer it listens to. It asks for the running ones after the sign-in, when it comes back to the front, when the bell opens and every 30 seconds, and listens to up to three on its own. Work in the background is asked for in the same way, and the conversation in front is told about its own as it happens.
+
+Android holds five connections to one place at a time, so the lines are counted. At home: three answers and one task. With a conversation in front: its own events, its own answer, one other answer and one task. One line is always left for what the person does.
 
 - `decide` and `answer` tell the platform. What was said leaves the list when the platform took it, not before.
+- What a task waits for goes to the task, not to the answer that began it, which may be long over.
 - A decision that never shows in the answer's events comes back to the list after 20 seconds of silence, as on the web. Sent twice, the platform counts it once.
 - The words of a request come from the core (`presentInterrupt`), in the app's own tone (`shared/i18n/locales/core.*.json`).
 - The cards are in `shared/ui/waiting`, the same behind the bell and in the conversation.

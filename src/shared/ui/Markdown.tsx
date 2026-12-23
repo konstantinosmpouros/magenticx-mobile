@@ -5,7 +5,7 @@
  * an answer cannot carry markup of its own.
  */
 import { marked, type Token, type Tokens } from "marked";
-import { type ReactNode } from "react";
+import { createContext, use, type ReactNode } from "react";
 import { Linking, ScrollView, StyleSheet, Text, View } from "react-native";
 
 import { fonts, radius, spacing, typography } from "@/shared/theme/tokens";
@@ -15,9 +15,31 @@ import { Found } from "./Found";
 import { Txt } from "./Txt";
 
 /** Only web addresses open: an answer must not reach another app through its own link. */
-const openLink = (href: string) => {
+export const openLink = (href: string) => {
   if (/^https?:\/\//i.test(href)) void Linking.openURL(href);
 };
+
+/** The scheme of a link that names sources of the answer, instead of a place on the web. */
+export const SOURCE = "source:";
+/** Told which sources were touched. Without it they are only named. */
+export const OnSource = createContext<((ids: string[]) => void) | null>(null);
+
+/** Where a sentence comes from: the site's name, quiet, after it. */
+function Cited({ ids, children }: { ids: string[]; children: ReactNode }) {
+  const { colors } = useTheme();
+  const show = use(OnSource);
+  return (
+    <Text
+      accessibilityRole="link"
+      onPress={() => show?.(ids)}
+      style={[styles.cited, { color: colors.muted, backgroundColor: colors.soft }]}
+    >
+      {"\u00a0"}
+      {children}
+      {"\u00a0"}
+    </Text>
+  );
+}
 
 function Inline({ tokens }: { tokens: Token[] | undefined }): ReactNode {
   const { colors } = useTheme();
@@ -47,17 +69,25 @@ function Inline({ tokens }: { tokens: Token[] | undefined }): ReactNode {
             <Found>{(token as Tokens.Codespan).text}</Found>
           </Text>
         );
-      case "link":
+      case "link": {
+        const { href } = token as Tokens.Link;
+        if (href.startsWith(SOURCE))
+          return (
+            <Cited key={index} ids={href.slice(SOURCE.length).split(",")}>
+              <Inline tokens={token.tokens} />
+            </Cited>
+          );
         return (
           <Text
             key={index}
             accessibilityRole="link"
-            onPress={() => openLink((token as Tokens.Link).href)}
+            onPress={() => openLink(href)}
             style={styles.link}
           >
             <Inline tokens={token.tokens} />
           </Text>
         );
+      }
       case "br":
         return "\n";
       default:
@@ -163,6 +193,7 @@ const styles = StyleSheet.create({
   strong: { fontFamily: fonts.medium },
   em: { fontStyle: "italic" },
   del: { textDecorationLine: "line-through" },
+  cited: { fontSize: typography.small.fontSize },
   link: { textDecorationLine: "underline" },
   rule: { height: StyleSheet.hairlineWidth, marginVertical: spacing.sm },
   code: { borderRadius: radius.inner },

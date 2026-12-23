@@ -1,35 +1,12 @@
 /** Work that is still running, inside its own conversation: where it has got to, one block per step. */
-import { useEffect } from "react";
 import { StyleSheet, View } from "react-native";
-import Animated, {
-  ReduceMotion,
-  useAnimatedStyle,
-  useSharedValue,
-  withRepeat,
-  withTiming,
-} from "react-native-reanimated";
 
 import { radius } from "@/shared/theme/tokens";
 import { useTheme } from "@/shared/theme/useTheme";
 import { Txt } from "@/shared/ui/Txt";
 
 import type { RunningJob } from "../answer";
-
-/** The step being worked on breathes: the only sign that time is passing. */
-function CurrentStep({ color }: { color: string }) {
-  const opacity = useSharedValue(1);
-  useEffect(() => {
-    opacity.value = withRepeat(
-      withTiming(0.25, { duration: 800 }),
-      -1,
-      true,
-      undefined,
-      ReduceMotion.System,
-    );
-  }, [opacity]);
-  const style = useAnimatedStyle(() => ({ opacity: opacity.value }));
-  return <Animated.View style={[styles.step, { backgroundColor: color }, style]} />;
-}
+import { Breathing } from "./Breathing";
 
 export function JobProgress({ job }: { job: RunningJob }) {
   const { colors } = useTheme();
@@ -44,7 +21,7 @@ export function JobProgress({ job }: { job: RunningJob }) {
       <View style={styles.steps}>
         {Array.from({ length: job.total }, (_, index) =>
           index === job.done - 1 ? (
-            <CurrentStep key={index} color={colors.ink} />
+            <Breathing key={index} style={[styles.step, { backgroundColor: colors.ink }]} />
           ) : (
             <View
               key={index}

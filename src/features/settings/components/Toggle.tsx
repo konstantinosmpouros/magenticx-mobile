@@ -6,7 +6,7 @@ import Animated, { useAnimatedStyle, useSharedValue, withTiming } from "react-na
 import { useTheme } from "@/shared/theme/useTheme";
 import type { IconName } from "@/shared/ui/Icon";
 
-import { Row } from "./Row";
+import { Row } from "@/shared/ui/Row";
 
 type ToggleProps = {
   icon: IconName;

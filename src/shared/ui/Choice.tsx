@@ -20,7 +20,7 @@ type ChoiceProps<T extends string> = {
   icon: IconName;
   label: string;
   value: T;
-  options: readonly { id: T; label: string }[];
+  options: readonly { id: T; label: string; line?: string }[];
   onChange: (id: T) => void;
 };
 
@@ -80,9 +80,16 @@ export function Choice<T extends string>({
                 }}
                 style={({ pressed }) => [styles.option, { opacity: pressed ? 0.6 : 1 }]}
               >
-                <Txt variant={chosen ? "label" : "body"} color={chosen ? "ink" : "muted"}>
-                  {option.label}
-                </Txt>
+                <View style={styles.words}>
+                  <Txt variant={chosen ? "label" : "body"} color={chosen ? "ink" : "muted"}>
+                    {option.label}
+                  </Txt>
+                  {option.line ? (
+                    <Txt variant="small" color="muted">
+                      {option.line}
+                    </Txt>
+                  ) : null}
+                </View>
                 {chosen ? <Icon name="check" size={18} color={colors.ink} /> : null}
               </Pressable>
             );
@@ -101,5 +108,8 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
+    gap: 12,
+    paddingVertical: 5,
   },
+  words: { flex: 1 },
 });

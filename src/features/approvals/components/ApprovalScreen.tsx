@@ -46,7 +46,7 @@ export function ApprovalScreen({ requestId, fromNotifications = false }: Approva
   const [made, setMade] = useState<Decision[]>([]);
   const [done, setDone] = useState<Outcome | null>(null);
   const request = found?.kind === "approval" ? found : held;
-  const { agent } = useWhere(request?.conversationId);
+  const { agent } = useWhere(request);
   const problem = useProblem(request);
   const summaries = useRequest(request?.content);
   const summary = summaries[Math.min(made.length, summaries.length - 1)];

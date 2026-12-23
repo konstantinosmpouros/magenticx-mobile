@@ -8,9 +8,14 @@ export type {
   Agent,
   AskUserAnswer,
   AskUserQuestion,
+  ApprovalMode,
+  ArtifactBlock,
   AsyncTask,
+  AsyncTaskTreeState,
+  AttachmentOut,
   ChartBlock,
   CitationSource,
+  CitationSourceMap,
   CompanionState,
   ConversationDetail,
   ConversationSummary,
@@ -19,19 +24,29 @@ export type {
   InferenceStartRequest,
   InferenceStartResponse,
   MessageOut,
+  ResearchBlock,
   RunTimeline,
+  SubagentBlock,
+  SubagentRunStatus,
+  TaskRefBlock,
   TimelineBlock,
   TimelineHitlApproval,
+  TimelineTerminalStatus,
+  WorkflowBuildBlock,
 } from "./platform/shared/lib/types";
 
 export { carryRequestsWith, requestJson, type PlatformRequest } from "./adapters/http";
+export { carryStreamsWith, type StreamHandlers } from "./adapters/stream";
 export {
+  ATTACHMENTS_BASE_PATH,
   AUTH_BASE_PATH,
   avatarPathFor,
   CATALOG_BASE_PATH,
   CONVERSATIONS_BASE_PATH,
+  FAVICONS_BASE_PATH,
   INFERENCE_BASE_PATH,
   SPEECH_BASE_PATH,
+  TASKS_BASE_PATH,
   VOICE_BASE_PATH,
 } from "./platform/shared/lib/api/paths";
 export {
@@ -51,14 +66,38 @@ export {
   transformInferenceRunEvent,
   type ResumeInferenceRunBody,
 } from "./platform/shared/lib/api/inference";
-export { dislikeMessage, likeMessage } from "./platform/shared/lib/api/messages";
-export { readSseStream, type SseEvent } from "./platform/shared/lib/api/sse";
 export {
+  cancelAsyncTask,
+  connectConversationChannel,
+  connectTaskStream,
+  listConversationTasks,
+  listTaskBusyConversations,
+  resumeAsyncTask,
+} from "./platform/shared/lib/api/asyncTasks";
+export {
+  getLastApprovalMode,
+  setConversationApprovalMode,
+  setLastApprovalMode,
+} from "./platform/shared/lib/api/approvalModes";
+export { APPROVAL_MODES, DEFAULT_APPROVAL_MODE } from "./platform/shared/lib/consts/approvalModes";
+export { dislikeMessage, likeMessage } from "./platform/shared/lib/api/messages";
+export { getConversationSources } from "./platform/shared/lib/api/citations";
+export {
+  fileExtension,
+  fileIcon,
+  filePreviewKind,
+  fileTypeOf,
+} from "./platform/shared/lib/fileKind";
+export { readSseStream, type SseEvent } from "./platform/shared/lib/api/sse";
+export { canvasDocumentPath, canvasDocumentTitle } from "./platform/shared/lib/canvasDocuments";
+export {
+  citationHostname,
   hideUnclosedCitationMarker,
+  plainSnippet,
   replaceCitationMarkers,
 } from "./platform/shared/lib/citations";
 export { transformAgent } from "./platform/shared/lib/consts/transforms/agent";
-export { WireObjectArraySchema } from "./platform/shared/lib/schemas";
+export { CanvasDocumentVersionSchema, WireObjectArraySchema } from "./platform/shared/lib/schemas";
 export { VOICE_IDLE_MS } from "./platform/shared/lib/consts/voice";
 export {
   answerText,
@@ -77,6 +116,29 @@ export {
   type ApprovalSummary,
 } from "./platform/features/chat/lib/approvalPresentation";
 export {
+  markerIds,
+  splitAnswerSources,
+  type AnswerSources,
+} from "./platform/features/chat/lib/answerSources";
+export { buildSourceRegistry, sameRegistry } from "./platform/features/chat/lib/sources";
+export {
+  exhaustedLabel,
+  planProgressLabel,
+  RESEARCH_MODE_ICONS,
+  researchCardPhase,
+  researchLiveLine,
+  researchModeLabel,
+  researchProgress,
+} from "./platform/features/chat/lib/researchView";
+export {
+  buildCardPhase,
+  issuesLabel,
+  stageLabel,
+  stepsLabel,
+} from "./platform/features/chat/lib/workflowBuildView";
+export { canStopTask, taskSubagentStatus } from "./platform/features/chat/lib/taskTreeAdapter";
+export { titleFromArgs } from "./platform/features/chat/lib/toolPresentation";
+export {
   isDecisionInFlight,
   markDecisionSent,
   nextDecisionDeadline,
@@ -88,8 +150,24 @@ export { isAskUserAnswered } from "./platform/features/inference/hitl";
 export { isActiveRun, mergeRunEvent } from "./platform/features/inference/runState";
 export { settledTimeline } from "./platform/features/inference/settledTimeline";
 export {
+  applyTaskFrame,
+  applyTaskSocketFrame,
+  createTaskTree,
+  failTaskStop,
+  hydrateTaskTree,
+  isTaskSettled,
+  requestTaskStop,
+  STOP_GRACE_MS,
+  taskChildrenIndex,
+  taskDisplayStatus,
+  waitingTasks,
+} from "./platform/features/inference/taskTree";
+export {
   createTimeline,
   finalizeTimeline,
   pendingTimelineInterrupts,
   reduceTimelineEvents,
+  subagentRunStatus,
+  subagentTree,
+  toTitleCase,
 } from "./platform/features/inference/timeline";

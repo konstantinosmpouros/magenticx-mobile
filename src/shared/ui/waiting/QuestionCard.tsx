@@ -19,7 +19,7 @@ type QuestionCardProps = {
 export function QuestionCard({ request, onOpen }: QuestionCardProps) {
   const { t } = useTranslation();
   const { colors } = useTheme();
-  const { agent, title } = useWhere(request.conversationId);
+  const { agent, title } = useWhere(request);
   const problem = useProblem(request);
   const answer = useWorkspace((work) => work.answer);
   const { id, questions, given, sending } = request;
@@ -44,7 +44,9 @@ export function QuestionCard({ request, onOpen }: QuestionCardProps) {
             ? t("question.step", { number: given.length + 1, total: questions.length })
             : onOpen
               ? title
-              : ""}
+              : request.task
+                ? agent
+                : ""}
         </Txt>
       </View>
       <Txt variant="heading" accessibilityLiveRegion="polite">

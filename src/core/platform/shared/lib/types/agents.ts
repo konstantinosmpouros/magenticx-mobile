@@ -5,7 +5,7 @@
 // `Agent` is cross-cutting (conversations, sharing, transforms all reference
 // it), so this module is deliberately a LEAF: it imports nothing from the rest
 // of `types/` — only the Lucide icon type and the Zod-inferred wire contracts.
-import type { LucideIcon } from "lucide-react";
+import type { LucideIcon } from "@/core/adapters/lucide";
 import type { AgentFile, AgentKind, ClientClock, CustomAgentSummary, EffortLevel } from "../schemas";
 
 // `AgentFile`, `CustomAgentDetail`, `CustomAgentValidation`, `AgentToolRow`,

@@ -10,9 +10,11 @@ import { create } from "zustand";
 import {
   cancelInferenceRun,
   createTimeline,
+  DEFAULT_APPROVAL_MODE,
   getActiveInferenceRuns,
   getConversationDetail,
   getConversations,
+  getLastApprovalMode,
   getSidebarConversations,
   isAskUserAnswered,
   isDecisionInFlight,
@@ -22,7 +24,11 @@ import {
   pendingTimelineInterrupts,
   pruneExpiredDecisions,
   resumeInferenceRun,
+  setConversationApprovalMode,
+  setLastApprovalMode,
   settleDecisionsForRun,
+  waitingTasks,
+  type ApprovalMode,
   type AskUserAnswer,
   type ConversationSummary as PlatformSummary,
   type DecisionsInFlight,
@@ -38,6 +44,14 @@ import { ApiError, OfflineError, useSession } from "@/shared/session";
 import { answerAgain, loadAgents, problemOf, sendMessage } from "./api";
 import { followRun } from "./follow";
 import { newestAfter, pathTo, toChatMessage, toChatMessages } from "./messages";
+import {
+  forgetTasks,
+  lookAtTasks,
+  resumeTask,
+  tellAboutTasks,
+  useTasks,
+  watchTasks,
+} from "./tasks";
 import type {
   AgentSummary,
   ChatMessage,
@@ -51,6 +65,8 @@ import type {
 import { waitingIn } from "./waiting";
 
 const PAGE = 50;
+/** An answer that began by itself may be the one the person asked for: this long for it to say so. */
+const OWN_MS = 1200;
 /** Words arrive faster than a phone needs to draw them. */
 const DRAW_MS = 60;
 /**
@@ -58,6 +74,8 @@ const DRAW_MS = 60;
  * Android holds five connections to one place at a time: the rest are for the person.
  */
 const LISTEN = 3;
+/** The same while a conversation is in front, which needs lines of its own. */
+const LISTEN_BESIDE = 1;
 
 type Work = {
   /** How far the lists of conversations and agents have come. */
@@ -70,6 +88,10 @@ type Work = {
   /** The id of the agent the next conversation is with, in text and in voice. */
   agent: string;
   conversations: Record<string, Conversation>;
+  /** What an agent may do without asking, as it was last chosen: a new conversation begins with it. */
+  mode: ApprovalMode;
+  /** The conversation on the screen. */
+  front: string | null;
   /** The id the platform gave to a conversation that began here under another. */
   renamed: Record<string, string>;
 };
@@ -82,6 +104,10 @@ type Workspace = Work & {
   forget: () => void;
   /** Bring a conversation's messages, and follow its answer if one is being written. */
   open: (conversationId: string) => Promise<void>;
+  /** This conversation is on the screen, until what it returns is called. */
+  face: (conversationId: string) => () => void;
+  /** What the agent may do without asking: here, or in the next conversation. False when it was not kept. */
+  allow: (mode: ApprovalMode, conversationId?: string) => Promise<boolean>;
   /** Find the answers being written that began elsewhere, and listen to them. */
   look: () => Promise<void>;
   /** Yes or no, to each thing the agent asked to do. False when it did not get there. */
@@ -116,6 +142,8 @@ const NOTHING: Work = {
   agents: [],
   agent: "",
   conversations: {},
+  mode: DEFAULT_APPROVAL_MODE,
+  front: null,
   renamed: {},
 };
 
@@ -124,6 +152,8 @@ type Live = {
   run: InferenceRun | null;
   end: AbortController;
   drawing?: ReturnType<typeof setTimeout>;
+  /** Not listened to any more, though it is not over. */
+  dropped?: boolean;
 };
 
 /** The answers this phone listens to, by the id they share with their message. */
@@ -208,16 +238,43 @@ export const useWorkspace = create<Workspace>()((set, get) => {
       ),
     }));
 
+  /** Put what waits in one answer or task in the place of what it waited for before. */
+  const replaceWaiting = (runId: string, find: (before: WaitingItem[]) => WaitingItem[]) => {
+    const { waiting } = get();
+    const before = waiting.filter((item) => item.runId === runId);
+    const next = find(before);
+    const same =
+      next.length === before.length && next.every((item, index) => item === before[index]);
+    if (!same) set({ waiting: [...waiting.filter((item) => item.runId !== runId), ...next] });
+  };
+  const isSent = (runId: string) => (interruptId: string) =>
+    isDecisionInFlight(sent, runId, interruptId, Date.now());
   /** Bring the list of what waits in step with one answer. */
   const wait = (runId: string) => {
-    const { waiting } = get();
     const entry = live.get(runId);
-    const mine = waiting.filter((item) => item.runId === runId);
-    const isSent = (interruptId: string) =>
-      isDecisionInFlight(sent, runId, interruptId, Date.now());
-    const next = entry?.run ? waitingIn(entry.run, entry.conversationId, mine, isSent) : [];
-    if (next.length === mine.length && next.every((item, index) => item === mine[index])) return;
-    set({ waiting: [...waiting.filter((item) => item.runId !== runId), ...next] });
+    const { conversationId = "", run } = entry ?? {};
+    replaceWaiting(runId, (before) =>
+      run
+        ? waitingIn({ id: runId, timeline: run.timeline, conversationId }, before, isSent(runId))
+        : [],
+    );
+  };
+  /** The same with the tasks of a conversation. */
+  const waitTasks = (conversationId: string) => {
+    const tree = useTasks.getState().trees[conversationId];
+    const paused = tree ? waitingTasks(tree) : [];
+    const ids = new Set(paused.map(({ taskId }) => taskId));
+    for (const item of get().waiting)
+      if (item.task && item.conversationId === conversationId && !ids.has(item.runId))
+        replaceWaiting(item.runId, () => []);
+    for (const { taskId, name } of paused)
+      replaceWaiting(taskId, (before) =>
+        waitingIn(
+          { id: taskId, task: name, timeline: tree.nodes[taskId]?.timeline, conversationId },
+          before,
+          isSent(taskId),
+        ),
+      );
   };
   const keepSent = (next: DecisionsInFlight) => {
     if (next === sent) return;
@@ -229,6 +286,7 @@ export const useWorkspace = create<Workspace>()((set, get) => {
       () => {
         keepSent(pruneExpiredDecisions(sent, Date.now()));
         for (const runId of live.keys()) wait(runId);
+        for (const id of Object.keys(useTasks.getState().trees)) waitTasks(id);
       },
       Math.max(0, deadline - Date.now()) + 50,
     );
@@ -236,22 +294,29 @@ export const useWorkspace = create<Workspace>()((set, get) => {
 
   /** Tell a paused answer what the person said. */
   const resume = async (
-    { id, runId, interruptId, threadId }: WaitingItem,
+    { id, runId, interruptId, threadId, task, conversationId }: WaitingItem,
     said: Pick<ResumeInferenceRunBody, "decision" | "decisions" | "value">,
   ): Promise<boolean> => {
     const mine = person;
     changeWaiting(id, { sending: true, problem: undefined });
     try {
-      await resumeInferenceRun(userId(), runId, { interruptId, threadId, ...said });
+      const body = { interruptId, threadId, ...said };
+      if (task) await resumeTask(conversationId, runId, body);
+      else await resumeInferenceRun(userId(), runId, body);
       if (mine !== person) return false;
       keepSent(markDecisionSent(sent, runId, interruptId, Date.now()));
-      wait(runId);
+      if (task) waitTasks(conversationId);
+      else wait(runId);
       return true;
     } catch (error) {
       if (mine === person) changeWaiting(id, { sending: false, problem: problemOf(error) });
       return false;
     }
   };
+
+  /** The answers listened to in other conversations than this one. */
+  const beside = (front: string | null) =>
+    [...live.values()].filter(({ conversationId }) => conversationId !== front);
 
   /** Listen to an answer until its end, drawing it as it grows. */
   const follow = (conversationId: string, runId: string) => {
@@ -299,6 +364,8 @@ export const useWorkspace = create<Workspace>()((set, get) => {
       .then(() => {
         clearTimeout(entry.drawing);
         live.delete(runId);
+        // It gave its line away: what it waits for still stands.
+        if (entry.dropped) return;
         if (mine === person) wait(runId);
         // Its end was lost or refused: the platform's own copy has the last word.
         const still = get().conversations[conversationId]?.messages.some(
@@ -325,7 +392,7 @@ export const useWorkspace = create<Workspace>()((set, get) => {
           : item,
       );
       const conversation: Conversation = {
-        ...{ id, saved: true, state: "ready", tree },
+        ...{ id, saved: true, state: "ready", tree, mode: detail.approvalMode ?? undefined },
         messages: [
           ...messages,
           ...before.messages.filter((item) => item.id !== message?.id && unsent(item)),
@@ -370,6 +437,18 @@ export const useWorkspace = create<Workspace>()((set, get) => {
     }
   };
 
+  tellAboutTasks({
+    changed: waitTasks,
+    began: ({ id, conversationId }) => {
+      const mine = person;
+      setTimeout(() => {
+        if (mine !== person || live.has(id)) return;
+        // Its message is new too: the conversation is asked as it is now.
+        void get().open(conversationId);
+      }, OWN_MS);
+    },
+  });
+
   return {
     ...NOTHING,
     load: async () => {
@@ -390,6 +469,9 @@ export const useWorkspace = create<Workspace>()((set, get) => {
           more: rows.filter(({ isPinned }) => !isPinned).length === PAGE,
         }));
         void get().look();
+        // Until it is here, the careful one.
+        const mode = await getLastApprovalMode(userId()).catch(() => null);
+        if (mode && mine === person) set({ mode });
       } catch (error) {
         // What is already on the screen stays: old is better than nothing.
         if (mine === person && get().state !== "ready") set({ state: stateAfter(error) });
@@ -397,12 +479,22 @@ export const useWorkspace = create<Workspace>()((set, get) => {
     },
     look: async () => {
       const mine = person;
+      void lookAtTasks().catch(() => undefined);
       try {
         const runs = await getActiveInferenceRuns(userId());
         if (mine !== person) return;
-        const found = runs
-          .filter(({ id }) => !live.has(id))
-          .slice(0, Math.max(0, LISTEN - live.size));
+        const { front, waiting } = get();
+        const unheard = runs.filter(({ id }) => !live.has(id));
+        const free = (front ? LISTEN_BESIDE : LISTEN) - beside(front).length;
+        const found = [
+          ...unheard.filter((run) => run.conversationId === front),
+          ...unheard.filter((run) => run.conversationId !== front).slice(0, Math.max(0, free)),
+        ];
+        // Answered elsewhere, and over, while nobody here was listening.
+        const over = waiting.filter(
+          ({ task, runId }) => !task && !live.has(runId) && !runs.some(({ id }) => id === runId),
+        );
+        if (over.length > 0) set({ waiting: waiting.filter((item) => !over.includes(item)) });
         for (const { id, conversationId } of found) follow(conversationId, id);
         // It began on another device after the list was brought.
         const { recent } = get();
@@ -443,6 +535,7 @@ export const useWorkspace = create<Workspace>()((set, get) => {
       }
       live.clear();
       keepSent(new Map());
+      forgetTasks();
       set(NOTHING);
     },
     open: async (id) => {
@@ -481,6 +574,7 @@ export const useWorkspace = create<Workspace>()((set, get) => {
           tree,
           state: "ready",
           agent: { id: agent.id, name: agent.name },
+          mode: detail.approvalMode ?? undefined,
           messages: [...toChatMessages(tree, leaf).map(withLive), ...now.messages.filter(unsent)],
         }));
         if (!get().recent.some((row) => row.id === id)) {
@@ -493,6 +587,45 @@ export const useWorkspace = create<Workspace>()((set, get) => {
         if (outdated() || asked.state === "ready") return;
         const gone = error instanceof ApiError && error.status === 404;
         change(id, (now) => ({ ...now, state: gone ? "missing" : stateAfter(error) }));
+      }
+    },
+    face: (id) => {
+      set({ front: id });
+      for (const entry of beside(id).slice(LISTEN_BESIDE)) {
+        entry.dropped = true;
+        entry.end.abort();
+      }
+      // Until the platform has it there is nothing to listen to.
+      const stop = get().conversations[id]?.saved === false ? undefined : watchTasks(id);
+      return () => {
+        stop?.();
+        if (get().front !== id) return;
+        set({ front: null });
+        // The lines are free again, unless it only went to the next conversation.
+        const mine = person;
+        setTimeout(() => {
+          if (mine === person && !get().front) void get().look();
+        }, 0);
+      };
+    },
+    allow: async (mode, opened) => {
+      const mine = person;
+      // One that is only beginning is the next one: it begins with what is chosen now.
+      const id = opened && get().conversations[opened]?.saved ? opened : undefined;
+      const before = { mode: get().mode, here: id ? get().conversations[id]?.mode : undefined };
+      const show = (last: ApprovalMode, here: ApprovalMode | undefined) => {
+        set({ mode: last });
+        if (id) change(id, (now) => ({ ...now, mode: here }));
+      };
+      // The platform too begins the next conversation with the one chosen last.
+      show(mode, mode);
+      try {
+        if (id) await setConversationApprovalMode(userId(), id, mode);
+        else await setLastApprovalMode(userId(), mode);
+        return true;
+      } catch {
+        if (mine === person) show(before.mode, before.here);
+        return false;
       }
     },
     choose: (agent) =>

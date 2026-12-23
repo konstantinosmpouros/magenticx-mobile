@@ -25,7 +25,7 @@ import { scheduleOnRN } from "react-native-worklets";
 
 import { colors as palette, radius, spacing, TOUCH } from "@/shared/theme/tokens";
 import { useTheme } from "@/shared/theme/useTheme";
-import { Icon } from "@/shared/ui/Icon";
+import { Icon, type IconName } from "@/shared/ui/Icon";
 import { Txt } from "@/shared/ui/Txt";
 import { useScreenSize } from "../useScreenSize";
 
@@ -46,6 +46,10 @@ type SheetProps = {
   /** Told how tall it is, for a screen that moves out of its way. */
   onHeight?: (height: number) => void;
   onClose: () => void;
+  /** It was opened from another one, which is still under it. */
+  onBack?: () => void;
+  /** The one thing to do with all of it. */
+  action?: { icon: IconName; label: string; onPress: () => void };
   children: ReactNode;
 };
 
@@ -56,6 +60,8 @@ export function Sheet({
   clear = false,
   onHeight,
   onClose,
+  onBack,
+  action,
   children,
 }: SheetProps) {
   const { t } = useTranslation();
@@ -106,7 +112,7 @@ export function Sheet({
       animationType="none"
       statusBarTranslucent
       navigationBarTranslucent
-      onRequestClose={onClose}
+      onRequestClose={onBack ?? onClose}
     >
       <GestureHandlerRootView pointerEvents={open ? "auto" : "none"} style={styles.root}>
         <Animated.View style={[StyleSheet.absoluteFill, dim]}>
@@ -132,9 +138,34 @@ export function Sheet({
           <GestureDetector gesture={pull}>
             <View style={styles.head}>
               <View style={[styles.grip, { backgroundColor: colors.line }]} />
-              <Txt variant="heading" accessibilityRole="header" style={styles.title}>
+              {onBack ? (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={t("common.back")}
+                  onPress={onBack}
+                  style={[styles.close, styles.back]}
+                >
+                  <Icon name="back" color={colors.ink} />
+                </Pressable>
+              ) : null}
+              <Txt
+                variant="heading"
+                accessibilityRole="header"
+                numberOfLines={2}
+                style={styles.title}
+              >
                 {title}
               </Txt>
+              {action ? (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={action.label}
+                  onPress={action.onPress}
+                  style={styles.close}
+                >
+                  <Icon name={action.icon} color={colors.ink} />
+                </Pressable>
+              ) : null}
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel={t("common.close")}
@@ -190,5 +221,6 @@ const styles = StyleSheet.create({
   },
   title: { flex: 1 },
   close: { width: TOUCH, height: TOUCH, alignItems: "center", justifyContent: "center" },
+  back: { marginLeft: -14 },
   within: { paddingHorizontal: 14 },
 });

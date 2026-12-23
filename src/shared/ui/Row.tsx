@@ -1,4 +1,4 @@
-/** What every line of the settings is made of: an icon, what it is about, and how it stands now at the end. */
+/** A line that says how something stands: an icon, what it is about, and how it stands now at the end. */
 import type { ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
 

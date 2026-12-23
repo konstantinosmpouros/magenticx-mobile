@@ -4,7 +4,7 @@ import { AppState } from "react-native";
 
 import { useSession } from "@/shared/session";
 
-import { hurryFollowers } from "./follow";
+import { hurryListeners } from "./listen";
 import { useWorkspace } from "./useWorkspace";
 
 /** How often it asks for answers that began elsewhere, while the app is in front. */
@@ -18,7 +18,7 @@ export function useWorkspaceSync(): void {
     void load();
     const back = AppState.addEventListener("change", (state) => {
       if (state !== "active") return;
-      hurryFollowers();
+      hurryListeners();
       void load();
     });
     const looking = setInterval(() => {

@@ -8,6 +8,7 @@ import type { ZodType } from "zod";
 export type PlatformRequest = {
   method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
   body?: unknown;
+  signal?: AbortSignal;
 };
 type Carrier = (path: string, request: PlatformRequest) => Promise<Response>;
 
@@ -18,6 +19,7 @@ type Options<T> = {
   csrf?: boolean;
   fallbackMessage?: string;
   schema?: ZodType<T>;
+  signal?: AbortSignal;
 };
 
 let carry: Carrier = () => Promise.reject(new Error("Nobody carries the requests yet"));
@@ -26,9 +28,10 @@ export function carryRequestsWith(carrier: Carrier): void {
   carry = carrier;
 }
 
-const plain = ({ method, body }: Options<unknown>): PlatformRequest => ({
+const plain = ({ method, body, signal }: Options<unknown>): PlatformRequest => ({
   method: method as PlatformRequest["method"],
   body,
+  signal,
 });
 
 export async function requestJson<T = unknown>(path: string, options: Options<T> = {}): Promise<T> {

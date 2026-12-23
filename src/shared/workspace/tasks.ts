@@ -1,0 +1,203 @@
+/**
+ * Work an agent handed to others in the background. It outlives the answer that began it,
+ * so it belongs to the conversation: a tree of tasks, each with a story of its own.
+ *
+ * The conversation in front is told live. The others are asked now and then, only to
+ * find what waits for the person in them.
+ */
+import { create } from "zustand";
+
+import {
+  applyTaskFrame,
+  applyTaskSocketFrame,
+  cancelAsyncTask,
+  connectConversationChannel,
+  connectTaskStream,
+  createTaskTree,
+  failTaskStop,
+  hydrateTaskTree,
+  isTaskSettled,
+  listConversationTasks,
+  listTaskBusyConversations,
+  requestTaskStop,
+  resumeAsyncTask,
+  STOP_GRACE_MS,
+  type AsyncTaskTreeState,
+  type InferenceRun,
+  type ResumeInferenceRunBody,
+} from "@/core";
+import { ApiError, useSession } from "@/shared/session";
+
+/** After a new connection the tree is asked again, but not more often than this. */
+const AGAIN_MS = 2000;
+/** Other conversations looked into at a time. */
+const OTHERS = 4;
+
+/** Tasks listened to at a time: a phone holds few connections to one place. The one looked at goes first. */
+const LINES = 1;
+
+type Tasks = { trees: Record<string, AsyncTaskTreeState> };
+
+export const useTasks = create<Tasks>()(() => ({ trees: {} }));
+
+/** Whoever keeps the rest of the person's work. */
+type Told = {
+  /** Something in this conversation's tasks is not as it was. */
+  changed: (conversationId: string) => void;
+  /** An answer began by itself: a task came back, or another device asked. */
+  began: (run: InferenceRun) => void;
+};
+let told: Told = { changed: () => undefined, began: () => undefined };
+export const tellAboutTasks = (next: Told): void => {
+  told = next;
+};
+
+/** The tasks listened to: the ones that wait for the person, and the one being looked at. */
+const lines = new Map<string, AbortController>();
+/** Goes up when the person changes: what was asked for before is nobody's. */
+let person = 0;
+
+const userId = () => {
+  const { user } = useSession.getState();
+  if (!user) throw new ApiError(401);
+  return user.id;
+};
+const treeOf = (id: string) => useTasks.getState().trees[id] ?? createTaskTree(id);
+
+function change(id: string, fold: (tree: AsyncTaskTreeState) => AsyncTaskTreeState): void {
+  const before = treeOf(id);
+  const next = fold(before);
+  if (next === before) return;
+  useTasks.setState(({ trees }) => ({ trees: { ...trees, [id]: next } }));
+  hear(id);
+  told.changed(id);
+}
+
+/** What a task waits for is told only in its own story: it is listened to for as long as it waits. */
+function hear(conversationId: string): void {
+  for (const { taskId, status } of Object.values(treeOf(conversationId).tasks)) {
+    const key = `waits ${taskId}`;
+    if (status !== "waiting") lines.get(key)?.abort();
+    else if (!lines.has(key) && lines.size < LINES) listenTo(conversationId, taskId, key);
+  }
+}
+
+function listenTo(conversationId: string, taskId: string, key: string): () => void {
+  lines.get(key)?.abort();
+  const end = new AbortController();
+  lines.set(key, end);
+  end.signal.addEventListener("abort", () => {
+    if (lines.get(key) === end) lines.delete(key);
+  });
+  void connectTaskStream(
+    userId(),
+    taskId,
+    (frame) => {
+      if (!end.signal.aborted)
+        change(conversationId, (tree) => applyTaskSocketFrame(tree, taskId, frame, Date.now()));
+    },
+    // It goes on from what the tree already has of it.
+    { signal: end.signal, since: () => treeOf(conversationId).nodes[taskId]?.lastSeq ?? null },
+  )
+    // Refused for good: what the tree says of it stays.
+    .catch(() => undefined)
+    .then(() => end.abort());
+  return () => end.abort();
+}
+
+async function bring(conversationId: string): Promise<void> {
+  const mine = person;
+  const { clock } = treeOf(conversationId);
+  const tasks = await listConversationTasks(userId(), conversationId);
+  if (mine === person)
+    change(conversationId, (tree) => hydrateTaskTree(tree, tasks, clock, Date.now()));
+}
+
+/** Stay in step with the conversation in front. Ends with what it returns. */
+export function watchTasks(conversationId: string): () => void {
+  const end = new AbortController();
+  let last = 0;
+  const ask = () => {
+    if (Date.now() - last < AGAIN_MS) return;
+    last = Date.now();
+    // The next connection asks again.
+    void bring(conversationId).catch(() => undefined);
+  };
+  ask();
+  void connectConversationChannel(
+    userId(),
+    conversationId,
+    (frame) => {
+      if (end.signal.aborted) return;
+      if (frame.type === "task")
+        change(conversationId, (tree) => applyTaskFrame(tree, frame.task, frame.event, Date.now()));
+      if (frame.type === "run_started") told.began(frame.run);
+    },
+    { signal: end.signal, onOpen: ask },
+  ).catch(() => undefined);
+  return () => end.abort();
+}
+
+/** Hear a task's whole story while it is looked at. Ends with what it returns. */
+export function viewTask(conversationId: string, taskId: string): () => void {
+  for (const end of [...lines.values()]) end.abort();
+  const stop = listenTo(conversationId, taskId, `seen ${taskId}`);
+  return () => {
+    stop();
+    for (const id of Object.keys(useTasks.getState().trees)) hear(id);
+  };
+}
+
+/** Find what waits in the tasks of the other conversations. */
+export async function lookAtTasks(): Promise<void> {
+  const mine = person;
+  const busy = await listTaskBusyConversations(userId());
+  if (mine !== person) return;
+  const { trees } = useTasks.getState();
+  // Also the ones that waited before: somebody may have answered elsewhere.
+  const waited = Object.keys(trees).filter((id) =>
+    Object.values(trees[id].tasks).some(({ status }) => status === "waiting"),
+  );
+  const ids = [...new Set([...waited, ...busy])].slice(0, OTHERS);
+  await Promise.all(ids.map((id) => bring(id).catch(() => undefined)));
+}
+
+/** Tell a waiting task what the person said. */
+export async function resumeTask(
+  conversationId: string,
+  taskId: string,
+  body: ResumeInferenceRunBody,
+): Promise<void> {
+  const mine = person;
+  const task = await resumeAsyncTask(userId(), taskId, body);
+  if (mine === person)
+    change(conversationId, (tree) => applyTaskFrame(tree, task, "TASK_STATUS", Date.now()));
+}
+
+/** Stop a task, and everything it handed on. False when it could not be. */
+export async function stopTask(conversationId: string, taskId: string): Promise<boolean> {
+  const mine = person;
+  const task = treeOf(conversationId).tasks[taskId];
+  if (!task || isTaskSettled(task.status)) return true;
+  change(conversationId, (tree) => requestTaskStop(tree, taskId, Date.now()));
+  try {
+    const now = await cancelAsyncTask(userId(), taskId);
+    if (mine !== person) return true;
+    change(conversationId, (tree) => applyTaskFrame(tree, now, "TASK_STATUS", Date.now()));
+    // Until then a word of it still working is taken for an old one.
+    setTimeout(() => {
+      if (mine === person) void bring(conversationId).catch(() => undefined);
+    }, STOP_GRACE_MS + 500);
+    return true;
+  } catch {
+    if (mine === person) change(conversationId, (tree) => failTaskStop(tree, taskId));
+    return false;
+  }
+}
+
+export function forgetTasks(): void {
+  person += 1;
+  for (const end of lines.values()) end.abort();
+  lines.clear();
+  useTasks.setState({ trees: {} });
+}

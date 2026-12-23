@@ -34,7 +34,7 @@ The app has its own look. It shares the platform's name, logo and pet, not its s
 
 A screen says what the dock shows with `useDock(...)`. The dock is drawn once, above the navigation (`src/shared/ui/dock`). Its shape is one set of numbers, so a change of screen is a change of numbers and the shape flows. **The pet is the bar's last control and turns into the button that sends** as soon as there is something to send, and back when there is not. In a dictation the same place ends it.
 
-**The bar never fills with chips.** The agent is the only one. What comes later, such as deep research, is chosen behind the plus and shows as one chip while it is on.
+**The bar never fills with chips.** The agent is the only one. How freely the agent works is behind the plus, and what comes later, such as deep research, will be too, with one chip while it is on.
 
 **The two controls of a call show how things are, not what a touch would do.** Only the open microphone is lit, with a ring that follows the voice, and the word under it says "Mic on" or "Muted". A screen reader hears both: the action as the name, the state as the value. Voice and avatar take them from one place (`src/shared/ui/call`), so they cannot differ.
 
@@ -65,7 +65,7 @@ A screen says what the dock shows with `useDock(...)`. The dock is drawn once, a
 - **Settings start with the person**, large in the middle. Every line under them has an icon and says how it stands now; a line with more options opens in place, and closes once one is chosen.
 - **Settings hold what makes sense on a phone.** Providers, usage and data export stay on the platform, and the panel says so.
 
-**The plus** stands first in the field, at home and in a conversation. It opens a sheet with photos, the camera and files, each through the phone's own picker. What was chosen waits in a row above the field, a picture as itself and anything else by name, and then sits above the words of the message. The limits are the platform's: 5 files, 25 MB in total.
+**The plus** stands first in the field, at home and in a conversation. It opens a sheet with photos, the camera and files, each through the phone's own picker. What was chosen waits in a row above the field, a picture as itself and anything else by name, and then sits above the words of the message. The limits are the platform's: 5 files, 25 MB in total. Under them stands what the agent may do without asking, with the platform's four choices and icons: for the conversation in front, or for the next one. A new conversation begins with the last choice, as on the platform.
 
 **Dictation** is the microphone in the bar: the voice shows as lines where the text goes, a cross forgets it and a check has it written down. The words join the draft, to be read before they are sent.
 
@@ -84,9 +84,22 @@ A screen says what the dock shows with `useDock(...)`. The dock is drawn once, a
 
 **A picture** opens over the whole screen, on black in both themes: two fingers or a double tap bring it closer, a pull down puts it away, and one button hands it to the phone. A file that is not a picture goes straight to the phone's own choice of apps.
 
-**While an answer is written** the button that stops it takes the microphone's place. What is typed meanwhile stays in the field. Under an answer there is at most one quiet line: that it is thinking, that it was stopped or not completed, or that there is more of it on the computer.
+**While an answer is written** the button that stops it takes the microphone's place. What is typed meanwhile stays in the field. Under an answer there is at most one quiet line: that it is thinking, that it was stopped or not completed, or that it waited too long for the person.
 
-**An agent that waits** has a card in the conversation and the same one behind the bell. An approval is the loudest thing on the screen and opens to be read in full; several at once are asked one by one and sent together. A question is answered with a tap, or in the person's own words in the bar below, which says so.
+**What an answer holds besides words is one quiet card** (`ResultCard`): an icon or a small picture, a title, and one line that says how it stands or what it is doing now. A dot that breathes: still working. A tap opens it in a panel from below, live for as long as it goes on. A panel opened from another one has a way back to it.
+
+| Card | Opens |
+| --- | --- |
+| A file with text, a document, the report of a research | A page to read, with one button that hands it to the phone. A document is always as it is now |
+| A picture | Shown as itself in the answer, and over the whole screen with a tap |
+| Any other file | The phone's own choice of apps |
+| A research | Its questions, its sources and what it did. Its own steps never stand beside it in the answer |
+| A workflow | What it does, what it assumed and what is still wrong. Its steps and its publishing are on the platform, and the panel says so |
+| A sub-agent, or work in the background | What it was asked, what it did and what it said. Work in the background can be stopped there |
+
+**Sources** are named by their site after the sentence, small and grey. Under the answer one line counts them, and opens the list with a title and a few words of each. A site's own small picture keeps its colours.
+
+**An agent that waits** has a card in the conversation and the same one behind the bell. An approval is the loudest thing on the screen and opens to be read in full; several at once are asked one by one and sent together. Work in the background asks in the same way, with its own name on the card. A question is answered with a tap, or in the person's own words in the bar below, which says so.
 
 **Text fields keep their own text.** Writing it back at every letter (`value`) loses letters when someone types fast.
 

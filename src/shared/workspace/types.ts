@@ -1,5 +1,12 @@
 /** What the screens know about the person's work: what waits for them, what runs, what was said. */
-import type { AskUserAnswer, AskUserQuestion, MessageOut, RunTimeline } from "@/core";
+import type {
+  ApprovalMode,
+  AskUserAnswer,
+  AskUserQuestion,
+  AttachmentOut,
+  MessageOut,
+  RunTimeline,
+} from "@/core";
 import type { PickedFile } from "@/shared/attachments";
 
 /** Why something the person said did not reach the agent. */
@@ -13,6 +20,8 @@ type Waiting = {
   runId: string;
   interruptId: string;
   threadId: string;
+  /** Asked by work in the background, by this name. Then `runId` is the task's. */
+  task?: string;
   /** What the person said is on its way. */
   sending?: boolean;
   problem?: SendProblem;
@@ -70,6 +79,8 @@ export type AgentMessage = {
   role: "assistant";
   timeline: RunTimeline;
   running: boolean;
+  /** Files the agent made for it. They are there once it is finished. */
+  made?: AttachmentOut[];
   /** What the person thought of it. */
   liked?: boolean;
   versions?: Versions;
@@ -84,6 +95,8 @@ export type Conversation = {
   /** The platform knows it. A new one is only here until its first message arrives there. */
   saved: boolean;
   messages: ChatMessage[];
+  /** What its agent may do without asking, if it was ever chosen here. */
+  mode?: ApprovalMode;
   /** Every version of every message, as the platform has them. `messages` is one line through it. */
   tree: MessageOut[];
 };

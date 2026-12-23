@@ -2,10 +2,18 @@
 import { File, Paths } from "expo-file-system";
 import { isAvailableAsync, shareAsync } from "expo-sharing";
 
+import { safeName } from "./name";
+
 type Handed = { name: string; uri: string; mime?: string };
 
-/** Without what a file name cannot hold. */
-const safe = (name: string) => name.replace(/[/\\:*?"<>|]/g, " ").trim() || "file";
+export {
+  bringFile,
+  bringText,
+  keep,
+  smallPictureOf,
+  useSmallPicture,
+  type StoredFile,
+} from "./remote";
 
 /** False when it could not be opened. */
 export async function handOver({ name, uri, mime }: Handed): Promise<boolean> {
@@ -14,7 +22,7 @@ export async function handOver({ name, uri, mime }: Handed): Promise<boolean> {
     if (!(await isAvailableAsync())) return false;
     let address = uri;
     if (uri.startsWith("data:")) {
-      copy = new File(Paths.cache, safe(name));
+      copy = new File(Paths.cache, safeName(name));
       copy.create({ overwrite: true });
       copy.write(uri.slice(uri.indexOf(",") + 1), { encoding: "base64" });
       address = copy.uri;

@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 
 import { avatarPathFor } from "@/core";
 
+import { asAddress } from "./address";
 import { authorized, useSession } from "./useSession";
 
 type Photo = { path: string; address: string };
@@ -12,14 +13,7 @@ let last: Photo | null = null;
 
 /** A plain image address would be refused: the photo needs the token, so the app brings it itself. */
 async function bring(path: string): Promise<Photo> {
-  const response = await authorized(path);
-  const type = response.headers.get("Content-Type") ?? "image/webp";
-  let bytes = "";
-  for (const byte of new Uint8Array(await response.arrayBuffer())) {
-    bytes += String.fromCharCode(byte);
-  }
-  const address = `data:${type};base64,${btoa(bytes)}`;
-  last = { path, address };
+  last = { path, address: await asAddress(await authorized(path)) };
   return last;
 }
 

@@ -3,53 +3,19 @@ import { memo } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 
-import { hideUnclosedCitationMarker, prepareStreamingMarkdown, type TimelineBlock } from "@/core";
-import { radius, spacing } from "@/shared/theme/tokens";
-import { useTheme } from "@/shared/theme/useTheme";
-import { Markdown } from "@/shared/ui/Markdown";
+import type { AttachmentOut } from "@/core";
+import { spacing } from "@/shared/theme/tokens";
 import { Txt } from "@/shared/ui/Txt";
 import type { AgentMessage, ChatMessage, UserMessage } from "@/shared/workspace";
 
-import { isDrawn, noteOf, withoutMarks } from "../answer";
+import { noteOf } from "../answer";
+import { AnswerPlace, type Look } from "../look";
 import { AnswerActions } from "./AnswerActions";
-import { ChartBlockView } from "./ChartBlockView";
+import { AnswerBlocks } from "./AnswerBlocks";
 import { MyMessage } from "./MyMessage";
-import { WorkBlock } from "./WorkBlock";
+import { SourcesLine } from "./SourcesLine";
 
-const stillWritten = (text: string) =>
-  prepareStreamingMarkdown(withoutMarks(hideUnclosedCitationMarker(text)), true);
-
-/** Blocks the app does not draw yet are left out, never shown as raw data. */
-function BlockView({ block, running }: { block: TimelineBlock; running: boolean }) {
-  switch (block.kind) {
-    case "thinking":
-      return <WorkBlock block={block} />;
-    case "content":
-      return <Markdown text={(running ? stillWritten : withoutMarks)(block.text)} />;
-    case "chart":
-      return <ChartBlockView chart={block} />;
-    case "user_interjection":
-      return (
-        <View style={styles.mine}>
-          <Bubble text={block.text} />
-        </View>
-      );
-    default:
-      return null;
-  }
-}
-
-/** The person's own words, said while the answer was being written. */
-function Bubble({ text }: { text: string }) {
-  const { colors } = useTheme();
-  return (
-    <View style={[styles.bubble, { backgroundColor: colors.ink }]}>
-      <Txt color="onInk" selectable>
-        {text}
-      </Txt>
-    </View>
-  );
-}
+const NONE: AttachmentOut[] = [];
 
 type RowProps = {
   message: ChatMessage;
@@ -57,51 +23,42 @@ type RowProps = {
   /** Nothing more of the same answer follows. */
   ends: boolean;
   onEdit: (message: UserMessage) => void;
+  onLook: (look: Look) => void;
 };
 
 function Answer({
   message,
   conversationId,
   ends,
+  onLook: look,
 }: Omit<RowProps, "message" | "onEdit"> & { message: AgentMessage }) {
   const { t } = useTranslation();
+  const { id: messageId, timeline, running, made = NONE } = message;
   const note = noteOf(message);
   return (
-    <View style={styles.answer}>
-      {message.timeline.blocks.filter(isDrawn).map((block) => (
-        <BlockView key={block.id} block={block} running={message.running} />
-      ))}
-      {note ? (
-        <Txt variant="small" color="muted" accessibilityLiveRegion="polite">
-          {t(note)}
-        </Txt>
-      ) : null}
-      {ends && !message.running ? (
-        <AnswerActions message={message} conversationId={conversationId} />
-      ) : null}
-    </View>
+    <AnswerPlace value={{ conversationId, messageId, made, look }}>
+      <View style={styles.answer}>
+        <AnswerBlocks timeline={timeline} running={running} />
+        {note ? (
+          <Txt variant="small" color="muted" accessibilityLiveRegion="polite">
+            {"key" in note ? t(`chat.${note.key}`) : t("chat.expired", { count: note.minutes })}
+          </Txt>
+        ) : null}
+        {running ? null : <SourcesLine message={message} />}
+        {ends && !running ? (
+          <AnswerActions message={message} conversationId={conversationId} />
+        ) : null}
+      </View>
+    </AnswerPlace>
   );
 }
 
-export const MessageRow = memo(function MessageRow({
-  message,
-  ends,
-  onEdit,
-  conversationId,
-}: RowProps) {
+export const MessageRow = memo(function MessageRow({ message, onEdit, ...rest }: RowProps) {
   return message.role === "user" ? (
-    <MyMessage message={message} conversationId={conversationId} onEdit={onEdit} />
+    <MyMessage message={message} conversationId={rest.conversationId} onEdit={onEdit} />
   ) : (
-    <Answer message={message} conversationId={conversationId} ends={ends} />
+    <Answer message={message} {...rest} />
   );
 });
 
-const styles = StyleSheet.create({
-  mine: { alignSelf: "flex-end", alignItems: "flex-end", maxWidth: "86%", gap: spacing.sm },
-  bubble: {
-    borderRadius: radius.inner,
-    paddingVertical: spacing.md,
-    paddingHorizontal: 17,
-  },
-  answer: { gap: spacing.md },
-});
+const styles = StyleSheet.create({ answer: { gap: spacing.md } });

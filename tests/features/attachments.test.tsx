@@ -114,6 +114,7 @@ it("shows a sent file in its message", async () => {
       conversationId="c"
       ends
       onEdit={jest.fn()}
+      onLook={jest.fn()}
       message={{ id: "m", role: "user", text: "", files: [{ id: "f", ...file("offer.pdf") }] }}
     />,
   );

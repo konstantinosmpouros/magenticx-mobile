@@ -6,7 +6,7 @@
 // paths the helper offers, and the draft's actions.
 // ------------------------------------------------------
 
-import type { LucideIcon } from "lucide-react";
+import type { LucideIcon } from "@/core/adapters/lucide";
 import type { ScheduleKind } from "./tasks";
 import type {
   WorkflowEdgeDef,

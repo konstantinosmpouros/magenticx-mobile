@@ -13,8 +13,8 @@ import { Face } from "@/shared/ui/Face";
 import { Sheet, usePanels } from "@/shared/ui/panels";
 import { Txt } from "@/shared/ui/Txt";
 
-import { Choice } from "./Choice";
-import { Row } from "./Row";
+import { Choice } from "@/shared/ui/Choice";
+import { Row } from "@/shared/ui/Row";
 import { Toggle } from "./Toggle";
 
 /** Each language in its own words, so that everyone finds theirs. */

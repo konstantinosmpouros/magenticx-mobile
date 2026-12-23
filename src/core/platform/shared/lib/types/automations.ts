@@ -7,7 +7,7 @@ import type { ApprovalMode } from "./conversations";
 // through its own start node, never from the Schedules area). The page has one
 // area per kind; the union shapes below keep every `switch` on the kind checked.
 // ------------------------------------------------------
-import type { LucideIcon } from "lucide-react";
+import type { LucideIcon } from "@/core/adapters/lucide";
 
 import type { ScheduleKind, ScheduledTask, TaskTargetMode } from "./tasks";
 import type { Workflow, WorkflowRunStatus } from "./workflows";

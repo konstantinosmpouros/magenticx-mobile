@@ -54,14 +54,17 @@
     "stop": "Stop",
     "answerFailed": "The answer was not completed.",
     "answerStopped": "Stopped.",
-    "moreOnComputer": "There is more in this answer in magenticX on your computer.",
     "problem": {
       "offline": "No connection to magenticX.",
       "busy": "An answer is still being written.",
       "limit": "Too many messages. Wait a minute.",
       "provider": "This agent's provider is off. Turn it on in magenticX on your computer.",
       "failed": "It was not sent."
-    }
+    },
+    "compacted": "Earlier messages were summarized.",
+    "compacting": "Summarizing earlier messages",
+    "expired_one": "It waited {{count}} minute for your answer and closed. Send your message again.",
+    "expired_other": "It waited {{count}} minutes for your answer and closed. Send your message again."
   },
   "attach": {
     "open": "Add files",
@@ -261,6 +264,63 @@
   },
   "file": {
     "share": "Save or send",
-    "failed": "The file did not open."
+    "failed": "The file did not open.",
+    "preparing": "Being prepared",
+    "missing": "The file is not available",
+    "beginning": "This is the beginning. Save or send it to get all of it."
+  },
+  "sources": {
+    "title": "Sources",
+    "more": "Also read",
+    "count_one": "{{count}} source",
+    "count_other": "{{count}} sources"
+  },
+  "research": {
+    "title": "Research",
+    "report_one": "{{mode}}, {{count}} source",
+    "report_other": "{{mode}}, {{count}} sources",
+    "earlier": "An earlier version. The new one is below.",
+    "answered": "Answered in the conversation",
+    "stopped": "Stopped before the report",
+    "kept": "Stopped, the draft was kept",
+    "failed": "It was not completed",
+    "whole": "The whole report",
+    "draft": "The draft so far",
+    "how": "How the research was done",
+    "plan": "Questions",
+    "open": "Still open",
+    "steps": "Steps"
+  },
+  "workflow": {
+    "title": "Workflow",
+    "waiting": "Waiting for your answers",
+    "answered": "Answered in the conversation",
+    "stopped": "Stopped",
+    "failed": "It was not completed",
+    "issues": "To fix",
+    "assumptions": "What it assumed",
+    "elsewhere": "Open it in magenticX on your computer to see its steps and publish it."
+  },
+  "helper": {
+    "asked": "What it was asked",
+    "pending": "Starting",
+    "running": "Working",
+    "awaiting_approval": "Needs your approval",
+    "waiting_children": "Its own sub-agents are working",
+    "stopping": "Stopping",
+    "done": "Done",
+    "failed": "Not completed",
+    "cancelled": "Stopped"
+  },
+  "freedom": {
+    "title": "Approvals",
+    "always_ask": "Always ask",
+    "always_ask_line": "Before every tool",
+    "ask_changes": "Ask before changes",
+    "ask_changes_line": "Before edits, code and connected services",
+    "ask_selected": "Ask for selected tools",
+    "ask_selected_line": "For the tools you chose, and for code",
+    "autopilot": "Autopilot",
+    "autopilot_line": "Never asks, not even for code"
   }
 }

@@ -40,6 +40,9 @@ export class LiveAnswer {
     this.queue.push(new TextEncoder().encode(`${lines.join("\n")}\n\n`));
     this.wake?.();
   }
+  get ended() {
+    return this.over;
+  }
   /** The connection ends, whether or not the answer has. */
   drop() {
     this.over = true;
