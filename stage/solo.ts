@@ -223,6 +223,8 @@ export class Solo {
       }
     }
     this.look(dt);
+    if (avatar && this.at)
+      avatar.detail(this.at.px * this.renderer.getPixelRatio() * avatar.group.scale.y);
     this.renderer.render(this.scene, this.camera);
   }
   /**
