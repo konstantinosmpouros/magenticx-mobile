@@ -9,7 +9,7 @@ import { Pressable, StyleSheet, View } from "react-native";
 import { fonts, spacing } from "@/shared/theme/tokens";
 import { useTheme } from "@/shared/theme/useTheme";
 import { Icon } from "@/shared/ui/Icon";
-import { Markdown } from "@/shared/ui/Markdown";
+import { Markdown } from "@/shared/ui/markdown";
 import { Txt } from "@/shared/ui/Txt";
 
 import { stepsOf, type Step, type StepMore, type ThinkingBlock } from "../steps";

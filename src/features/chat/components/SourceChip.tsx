@@ -4,7 +4,7 @@ import { Pressable, StyleSheet } from "react-native";
 
 import { fonts, spacing } from "@/shared/theme/tokens";
 import { useTheme } from "@/shared/theme/useTheme";
-import type { SourceProps } from "@/shared/ui/Markdown";
+import { useChipGround, type SourceProps } from "@/shared/ui/markdown";
 import { Txt } from "@/shared/ui/Txt";
 
 import { Sources } from "../hooks/useSources";
@@ -16,6 +16,7 @@ const HEIGHT = 22;
 function SourceChip({ ids, name }: SourceProps) {
   const { colors } = useTheme();
   const { look } = usePlace();
+  const ground = useChipGround();
   const url = use(Sources).get(ids[0])?.url;
   return (
     <Pressable
@@ -23,7 +24,7 @@ function SourceChip({ ids, name }: SourceProps) {
       accessibilityLabel={name}
       hitSlop={11}
       onPress={() => look({ kind: "sources", ids })}
-      style={[styles.chip, { backgroundColor: colors.soft }]}
+      style={[styles.chip, { backgroundColor: colors[ground] }]}
     >
       {url ? <SiteMark url={url} size={14} /> : null}
       <Txt variant="small" color="muted" numberOfLines={1} style={styles.name}>

@@ -14,7 +14,7 @@ import {
 } from "@/core";
 import { radius, spacing } from "@/shared/theme/tokens";
 import { useTheme } from "@/shared/theme/useTheme";
-import { DrawSource, Markdown } from "@/shared/ui/Markdown";
+import { DrawPicture, DrawSource, Markdown } from "@/shared/ui/markdown";
 import { Txt } from "@/shared/ui/Txt";
 import { useTasks } from "@/shared/workspace";
 
@@ -29,6 +29,7 @@ import { HelperCard, TaskCard, titled } from "./HelperCard";
 import { ResearchCard } from "./ResearchCard";
 import { sourceChip } from "./SourceChip";
 import { Steps } from "./Steps";
+import { webPicture } from "./WebPicture";
 import { WorkBlock } from "./WorkBlock";
 import { WorkLine } from "./WorkLine";
 import { WorkflowCard } from "./WorkflowCard";
@@ -77,7 +78,9 @@ export function AnswerText({ text, running = false }: { text: string; running?: 
     : cited(text, registry);
   return (
     <DrawSource value={sourceChip}>
-      <Markdown text={shown} />
+      <DrawPicture value={webPicture}>
+        <Markdown text={shown} />
+      </DrawPicture>
     </DrawSource>
   );
 }

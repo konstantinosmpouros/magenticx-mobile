@@ -331,5 +331,23 @@
     "skipped": "You left it to the agent",
     "noAnswer": "No preference",
     "cut": "It was cut off"
+  },
+  "markdown": {
+    "copy": "Copy",
+    "copied": "Copied",
+    "code": "Code",
+    "diagram": "Diagram",
+    "table": "Table",
+    "all_one": "Show the whole line",
+    "all_other": "Show all {{count}} lines",
+    "less": "Show fewer",
+    "done": "Done",
+    "open": "Not done",
+    "picture": "Picture",
+    "note": "Note",
+    "tip": "Tip",
+    "important": "Important",
+    "warning": "Careful",
+    "caution": "Danger"
   }
 }

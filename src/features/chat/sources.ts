@@ -6,7 +6,7 @@ import {
   type CitationSourceMap,
   type RunTimeline,
 } from "@/core";
-import { SOURCE } from "@/shared/ui/Markdown";
+import { SOURCE } from "@/shared/ui/markdown";
 
 /** The marks as links that name the site. A mark of a page nobody knows goes away. */
 export const cited = (text: string, registry: CitationSourceMap): string =>

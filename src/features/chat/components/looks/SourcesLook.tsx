@@ -7,7 +7,7 @@ import { citationHostname, plainSnippet, type CitationSource } from "@/core";
 import { useTheme } from "@/shared/theme/useTheme";
 import { radius } from "@/shared/theme/tokens";
 import { Icon } from "@/shared/ui/Icon";
-import { openLink } from "@/shared/ui/Markdown";
+import { openLink } from "@/shared/ui/markdown";
 import { Txt } from "@/shared/ui/Txt";
 import type { AgentMessage } from "@/shared/workspace";
 

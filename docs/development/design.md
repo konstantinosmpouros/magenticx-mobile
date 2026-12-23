@@ -99,6 +99,21 @@ A screen says what the dock shows with `useDock(...)`. The dock is drawn once, a
 | A workflow | What it does, what it assumed and what is still wrong. Its steps and its publishing are on the platform, and the panel says so |
 | A sub-agent, or work in the background | What it was asked, what it did and what it said. Work in the background can be stopped there. The card leads with the name: what a sub-agent was asked often begins like what the one above it was asked |
 
+**Everything an agent can write has a look of its own** (`shared/ui/markdown`), and nothing in it has square corners.
+
+| It writes | It looks like |
+| --- | --- |
+| A name, a path or a command among words | Letters of code on a small round ground. A tap copies it. A long one runs over two lines, and only its ends are round |
+| Code | A panel with the language and a button that copies all of it. As wide as it is, and only its beginning when it is long. Comments are quiet, and what a change takes out is crossed |
+| A table | The same panel. Each column takes the room of its words, numbers stand to the right |
+| A list | A dot, a ring or a dash by depth. A task has a box |
+| `> [!TIP]` and the like | A note with an icon and a title. Any other quotation has a line at its side |
+| Mathematics | Plain letters (`x² ≤ √n`), not a drawing |
+| A picture of a site | The picture, brought by the platform so the site never learns who reads. When there is none, a card that leads to it |
+| A web address | Without `https` and cut when long |
+
+Small boxes among words take their ground from `useChipGround`, or they would not be seen on a panel.
+
 **Sources** stand after the sentence as small round chips: the site's own picture and its name, in grey. In the row under the answer, right after its buttons, the pictures of the first three sites lie one over the other, with how many pages there are; a tap opens the list with a title and a few words of each. A site's own small picture keeps its colours.
 
 **An agent that waits** has a card in the conversation and the same one behind the bell. An approval is the loudest thing on the screen and opens to be read in full; several at once are asked one by one and sent together. Work in the background asks in the same way, with its own name on the card. A question is answered with a tap, or in the person's own words in the bar below, which says so.
