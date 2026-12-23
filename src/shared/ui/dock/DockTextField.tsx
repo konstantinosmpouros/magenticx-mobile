@@ -6,7 +6,7 @@
  * button that sends as soon as there is something to send. The text field is the same
  * one all the way and only moves, or it would lose the keyboard.
  */
-import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Keyboard, Pressable, StyleSheet, TextInput, type TextInputInstance } from "react-native";
 import Animated, {
@@ -89,6 +89,8 @@ export function DockTextField({ composer, frame, target, turned, button }: DockT
     },
     [clearFiles, cancel],
   );
+  // Before the field is gone: after that the keyboard belongs to nobody, and Android leaves it open.
+  useLayoutEffect(() => () => Keyboard.dismiss(), []);
   // Android puts the keyboard away without telling the field.
   useEffect(() => {
     const hidden = Keyboard.addListener("keyboardDidHide", () => field.current?.blur());
