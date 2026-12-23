@@ -16,7 +16,7 @@ What the app uses of the platform, first checked against `magenticx` at `3bb7938
 | Approvals and questions | `POST /inference/runs/{user}/{run}/resume` | In use. Those of background tasks not yet |
 | Files, avatars, site icons | Normal calls that need the header | Ready when the app fetches them itself. A plain image address without the header fails |
 | Voice | Transcription of a turn, spoken replies, WebRTC speaker | Connected, without WebRTC, which needs a native package |
-| Sign-in | A one-time code for the app, below | Works with the local stack. **In production it is off** until there is a verified link |
+| Sign-in | A one-time code for the app, below | Works with the local stack. In production it needs the verified link below, written and not released yet |
 | Refreshing a session | `POST /auth/app/refresh`, the refresh token as a bearer | Ready |
 | **Notifications** | None (platform plan 04, not started) | **Missing** |
 
@@ -57,6 +57,10 @@ The bridge opens the app only on an address from its own list, `APP_SIGN_IN_RETU
 | `dev` | `magenticx-dev://sign-in` | The development build |
 | `expo-go` | `exp://127.0.0.1:8081/--/sign-in` | Expo Go, started with `--localhost` |
 | `web` | `http://localhost:8081/sign-in` | The app in a browser on the computer |
+| `app-preview` | `https://agents.magenticx.com/app/preview/sign-in` | MX Preview, on real phones |
+| `app` | `https://agents.magenticx.com/app/sign-in` | MX, from the store. Not in the bridge's list yet |
+
+Each build's own entry is in `app.config.ts`, which also asks Android to verify the two `https` ones. The platform answers with `/.well-known/assetlinks.json`: our package names, each with the SHA-256 of the certificate that signs that build (`eas credentials -p android`).
 
 ### What it guarantees
 

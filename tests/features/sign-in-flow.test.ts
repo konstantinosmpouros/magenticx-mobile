@@ -1,13 +1,18 @@
 /** The sign-in against a stand-in platform: what leaves the app, what comes back, and what is kept. */
 import { isRunningInExpoGo } from "expo";
+import type { ConfigContext } from "expo/config";
+import Constants from "expo-constants";
 import * as Crypto from "expo-crypto";
 
+import { redirectSystemPath } from "@/app/+native-intent";
 import { signInWith } from "@/features/auth/api";
 import { openSignIn } from "@/features/auth/browser";
 import { useSession } from "@/shared/session";
 
+import appConfig from "../../app.config";
 import { answer, platform, vault } from "../platform";
 
+jest.mock("expo-constants", () => ({ __esModule: true, default: { expoConfig: {} } }));
 jest.mock("expo", () => ({ isRunningInExpoGo: jest.fn() }));
 jest.mock("expo-secure-store", () => jest.requireActual("../platform").secureStore);
 jest.mock("expo-crypto", () => ({
@@ -24,7 +29,14 @@ jest.mock("@/features/auth/browser", () => ({
 const { createHash, randomBytes } = jest.requireActual("node:crypto");
 const browser = jest.mocked(openSignIn);
 
+/** The app as app.config.ts builds it. */
+function buildAs(variant: string) {
+  process.env.APP_VARIANT = variant;
+  Constants.expoConfig!.extra = appConfig({ config: {} } as ConfigContext).extra;
+}
+
 beforeEach(async () => {
+  buildAs("development");
   jest
     .mocked(Crypto.getRandomBytes)
     .mockImplementation((size) => new Uint8Array(randomBytes(size)));
@@ -69,6 +81,21 @@ it("trades the browser's code and its own secret for a session, and keeps it", a
   expect(useSession.getState().status).toBe("signedOut");
   useSession.getState().open();
   expect(useSession.getState()).toMatchObject({ status: "signedIn", provider: "microsoft" });
+});
+
+it("comes back on the build's own address, and the router keeps the sign-in's screen", async () => {
+  const address = "https://agents.magenticx.com/app/preview/sign-in";
+  buildAs("preview");
+  jest.mocked(isRunningInExpoGo).mockReturnValue(false);
+  browser.mockResolvedValue(`${address}?code=one-time`);
+  expect(await signInWith("microsoft")).toBe("signedIn");
+  expect(new URL(browser.mock.calls[0][0]).searchParams.get("app")).toBe("app-preview");
+  expect(browser.mock.calls[0][1]).toBe(address);
+
+  const opens = (path: string) => redirectSystemPath({ path, initial: false });
+  expect(opens(`${address}?code=one-time`)).toBe("/sign-in");
+  expect(opens("/app/sign-in?code=one-time")).toBe("/sign-in");
+  expect(opens("/chat/1")).toBe("/chat/1");
 });
 
 it.each([

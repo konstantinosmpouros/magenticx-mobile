@@ -9,11 +9,47 @@
  */
 import type { ConfigContext, ExpoConfig } from "expo/config";
 
+const PLATFORM = "https://agents.magenticx.com";
+
+/**
+ * `signIn`: the name the bridge knows the app by, and where the browser brings a
+ * sign-in back (`APP_SIGN_IN_RETURNS` there). Outside development it is a page of the
+ * platform that only our app may open: any other app could claim a scheme.
+ */
 const VARIANTS = {
-  development: { name: "MX Dev", id: "com.magenticx.app.dev", scheme: "magenticx-dev" },
-  preview: { name: "MX Preview", id: "com.magenticx.app.preview", scheme: "magenticx-preview" },
-  production: { name: "MX", id: "com.magenticx.app", scheme: "magenticx" },
+  development: {
+    name: "MX Dev",
+    id: "com.magenticx.app.dev",
+    scheme: "magenticx-dev",
+    signIn: { app: "dev", address: "magenticx-dev://sign-in" },
+  },
+  preview: {
+    name: "MX Preview",
+    id: "com.magenticx.app.preview",
+    scheme: "magenticx-preview",
+    signIn: { app: "app-preview", address: `${PLATFORM}/app/preview/sign-in` },
+  },
+  production: {
+    name: "MX",
+    id: "com.magenticx.app",
+    scheme: "magenticx",
+    signIn: { app: "app", address: `${PLATFORM}/app/sign-in` },
+  },
 } as const;
+
+/** Android asks the platform whether the app may open the address (`/.well-known/assetlinks.json`). */
+function verifiedLinks(address: string) {
+  const { protocol, host, pathname } = new URL(address);
+  if (protocol !== "https:") return [];
+  return [
+    {
+      action: "VIEW",
+      autoVerify: true,
+      data: [{ scheme: "https", host, path: pathname }],
+      category: ["BROWSABLE", "DEFAULT"],
+    },
+  ];
+}
 
 type Variant = keyof typeof VARIANTS;
 
@@ -31,7 +67,8 @@ const PAPER = "#ffffff";
 const MICROPHONE = "Talk to your agents.";
 
 export default ({ config }: ConfigContext): ExpoConfig => {
-  const variant = VARIANTS[readVariant()];
+  const name = readVariant();
+  const variant = VARIANTS[name];
   return {
     ...config,
     name: variant.name,
@@ -53,6 +90,9 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     },
     android: {
       package: variant.id,
+      intentFilters: verifiedLinks(variant.signIn.address),
+      // React Native's own menus while developing are the only ones that draw over other apps.
+      blockedPermissions: name === "development" ? [] : ["android.permission.SYSTEM_ALERT_WINDOW"],
       adaptiveIcon: {
         backgroundColor: INK,
         foregroundImage: "./assets/images/android-foreground.png",
@@ -97,6 +137,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
         },
       ],
     ],
+    extra: { signIn: variant.signIn },
     experiments: { typedRoutes: true, reactCompiler: true },
   };
 };

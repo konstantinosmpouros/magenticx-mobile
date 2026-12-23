@@ -2,7 +2,7 @@ magenticX mobile: pending work only. Delete a task when it is done and confirmed
 
 Platform (work in the magenticx repo)
 - Once the app is further on: check that merging feat/mobile-app-sign-in broke no flow of the platform, and fix the bridge if it did
-- Turn on the app's sign-in in production: a verified https link that opens the app, APP_SIGN_IN_RETURNS on Dennis, and the names of the preview and store builds in src/features/auth/api.ts
+- Turn on the app's sign-in in production. Done: the link in the app, the page and the server rules in the platform, APP_SIGN_IN_RETURNS for the preview build. Remains: the signing certificate's SHA-256 in assetlinks.json, the release to Dennis, a sign-in on a real phone
 - Add phone push as a channel of the notification plan (plans/04-notifications-and-pwa.md)
 
 App
@@ -28,4 +28,4 @@ App
 Release
 - Create the GitHub repository
 - Create the Expo account and link the project
-- Open the Google Play and Apple Developer accounts
+- Open the Google Play account. Apple waits: Android first

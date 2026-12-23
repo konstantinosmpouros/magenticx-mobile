@@ -6,6 +6,7 @@
  * app, whose hash the bridge got at the start (PKCE).
  */
 import { isRunningInExpoGo } from "expo";
+import Constants from "expo-constants";
 import * as Crypto from "expo-crypto";
 import { Platform } from "react-native";
 import { z } from "zod";
@@ -35,18 +36,18 @@ export type SignInResult =
   | "offline"
   | "failed";
 
-/** The app as the bridge knows it, and the address each one is opened with (`APP_SIGN_IN_RETURNS`). */
-type AppName = "dev" | "expo-go" | "web";
-const RETURNS: Record<AppName, string> = {
-  dev: "magenticx-dev://sign-in",
-  "expo-go": "exp://127.0.0.1:8081/--/sign-in",
-  web: "http://localhost:8081/sign-in",
-};
+/** The app as the bridge knows it, and the address it is opened with (`APP_SIGN_IN_RETURNS`). */
+const ReturnAddressSchema = z.object({ app: z.string(), address: z.string() });
+type ReturnAddress = z.infer<typeof ReturnAddressSchema>;
+const EXPO_GO: ReturnAddress = { app: "expo-go", address: "exp://127.0.0.1:8081/--/sign-in" };
+const WEB: ReturnAddress = { app: "web", address: "http://localhost:8081/sign-in" };
 
-function appName(): AppName {
-  if (Platform.OS === "web") return "web";
+function returnAddress(): ReturnAddress {
+  if (Platform.OS === "web") return WEB;
   // Not `Constants.executionEnvironment`: Expo Go 58 answers "bare" there on Android.
-  return isRunningInExpoGo() ? "expo-go" : "dev";
+  if (isRunningInExpoGo()) return EXPO_GO;
+  // Each build's own, from app.config.ts.
+  return ReturnAddressSchema.parse(Constants.expoConfig?.extra?.signIn);
 }
 
 const VERIFIER = "sign-in.verifier";
@@ -79,11 +80,11 @@ export async function signInWith(brand: Provider): Promise<SignInResult> {
     const verifier = newVerifier();
     attempts.set(VERIFIER, verifier);
     attempts.set(PROVIDER, brand);
-    const app = appName();
+    const { app, address: back } = returnAddress();
     const query = `provider=${encodeURIComponent(provider.id)}&app=${app}&challenge=${await challengeOf(verifier)}`;
     const address = await openSignIn(
       `${readEnv().apiUrl}${AUTH_BASE_PATH}/oidc/login?${query}`,
-      RETURNS[app],
+      back,
     );
     return address ? finish(address) : "cancelled";
   });
