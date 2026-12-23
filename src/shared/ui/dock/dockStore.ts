@@ -36,6 +36,10 @@ export type DockComposer = {
   onStop?: () => void;
   /** Only words can go now, so there is nothing to add. */
   wordsOnly?: boolean;
+  /** Who it is written to, where that can still change. A tap opens the choice. */
+  agent?: string;
+  /** The pet, as the last control of the bar: talk instead. */
+  onTalk: () => void;
 };
 
 export type DockConfig = {

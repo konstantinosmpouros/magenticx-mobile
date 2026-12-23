@@ -22,7 +22,8 @@ The app has its own look. It shares the platform's name, logo and pet, not its s
 
 | Shape | Where | What it does |
 | --- | --- | --- |
-| `field` | Home | One text field from edge to edge, the pet free above it. With the keyboard up the pet moves up and gets smaller |
+| `field` | Home | One line from edge to edge, with the plus and the microphone, and the pet free above it |
+| `write` | Home and chat, while something is written | What both become with a tap: the text above, the controls below it, no taller than it has to be. First the plus and, at home, the agent; last the microphone and the pet |
 | `composer` | Chat | The bar is the text field, and the pet sits small at its right end in a round of the bar's own colour, all the way round it. The round is only a little taller than the bar, above and below alike: never an arch over its head |
 | `bar` | Approval | Two actions, the pet in the middle opens voice |
 | `play` | Sign-in | The magnet is open, its two pills are the two ways in, and the pet plays (`play.ts`). Its home is the middle of the screen, where it floats, circles and turns over. Now and then it drops onto the pills, hops, rolls, hides and springs back up. A tap makes it turn over. **It never sleeps here**: a sleeping pet does not welcome |
@@ -31,7 +32,9 @@ The app has its own look. It shares the platform's name, logo and pet, not its s
 | `inside` | Avatar | The same two controls on the same spot, and the pet flies into the character |
 | `away` | Waiting for the browser, after an approval | Only the pet |
 
-A screen says what the dock shows with `useDock(...)`. The dock is drawn once, above the navigation (`src/shared/ui/dock`). Its shape is one set of numbers, so a change of screen is a change of numbers and the shape flows. **The send button is always there**: with nothing written yet, it opens the field.
+A screen says what the dock shows with `useDock(...)`. The dock is drawn once, above the navigation (`src/shared/ui/dock`). Its shape is one set of numbers, so a change of screen is a change of numbers and the shape flows. **The pet is the bar's last control and turns into the button that sends** as soon as there is something to send, and back when there is not. In a dictation the same place ends it.
+
+**The bar never fills with chips.** The agent is the only one. What comes later, such as deep research, is chosen behind the plus and shows as one chip while it is on.
 
 **The two controls of a call show how things are, not what a touch would do.** Only the open microphone is lit, with a ring that follows the voice, and the word under it says "Mic on" or "Muted". A screen reader hears both: the action as the name, the state as the value. Voice and avatar take them from one place (`src/shared/ui/call`), so they cannot differ.
 
@@ -40,7 +43,7 @@ A screen says what the dock shows with `useDock(...)`. The dock is drawn once, a
 | Screen | Leads with |
 | --- | --- |
 | Sign-in | The pet at play on the two ways in. The magnet closes around it on the way home. The providers' marks keep their own colours, as their brand rules ask |
-| Home | A new conversation, in the pattern people know from chat apps: the field is ready. The title is the agent's name and changes it |
+| Home | A new conversation, in the pattern people know from chat apps: the field is ready, says who it is written to, and changes it once it is open |
 | Chat | Your message in a bubble, the answer as a page. What the agent did is one quiet line that opens |
 | Approval | Exactly what will be sent. **Yes takes a press and hold**, so a slip cannot approve. The hold runs its full time with reduced motion too. A screen reader's double tap counts as deliberate |
 | Voice | The agent's name in the same place as home, what it is doing, the words, and the pet below |
@@ -62,7 +65,9 @@ A screen says what the dock shows with `useDock(...)`. The dock is drawn once, a
 
 **The plus** stands first in the field, at home and in a conversation. It opens a sheet with photos, the camera and files, each through the phone's own picker. What was chosen waits in a row above the field, a picture as itself and anything else by name, and then sits above the words of the message. The limits are the platform's: 5 files, 25 MB in total.
 
-**While an answer is written** the send button is the button that stops it. What is typed meanwhile stays in the field. Under an answer there is at most one quiet line: that it is thinking, that it was stopped or not completed, or that there is more of it on the computer.
+**Dictation** is the microphone in the bar: the voice shows as lines where the text goes, a cross forgets it and a check has it written down. The words join the draft, to be read before they are sent.
+
+**While an answer is written** the button that stops it takes the microphone's place. What is typed meanwhile stays in the field. Under an answer there is at most one quiet line: that it is thinking, that it was stopped or not completed, or that there is more of it on the computer.
 
 **An agent that waits** has a card in the conversation and the same one behind the bell. An approval is the loudest thing on the screen and opens to be read in full; several at once are asked one by one and sent together. A question is answered with a tap, or in the person's own words in the bar below, which says so.
 

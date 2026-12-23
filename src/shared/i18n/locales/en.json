@@ -73,6 +73,12 @@
     "limitNotice": "Up to {{files}} files, {{size}} MB in total",
     "cameraNotice": "Allow the camera in your phone's settings"
   },
+  "dictation": {
+    "start": "Dictate",
+    "cancel": "Cancel the dictation",
+    "done": "Write it down",
+    "writing": "Writing it down"
+  },
   "approval": {
     "open": "Opens the request",
     "waits": "It needs your approval",

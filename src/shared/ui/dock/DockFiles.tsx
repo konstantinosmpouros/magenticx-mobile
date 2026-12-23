@@ -6,14 +6,25 @@ import Animated, { FadeIn, FadeOut } from "react-native-reanimated";
 import { MAX_FILES, MAX_MEGABYTES, useDraftFiles } from "@/shared/attachments";
 import { FileTile, TILE } from "@/shared/ui/FileTile";
 import { Txt } from "@/shared/ui/Txt";
+import { useDictation } from "@/shared/voice";
 
 const GAP = 12;
-const NOTICE = 26;
+const NOTICE = 44;
 
 /** The room they take above the dock now. */
 export function useFilesHeight(): number {
-  const { files, notice } = useDraftFiles();
+  const { files } = useDraftFiles();
+  const notice = useNotice();
   return (files.length > 0 ? TILE + GAP : 0) + (notice ? NOTICE : 0);
+}
+
+/** One line at a time: why a file was left out, or why nothing was dictated. */
+function useNotice(): string | null {
+  const { t } = useTranslation();
+  const left = useDraftFiles((draft) => draft.notice);
+  const unsaid = useDictation((dictation) => dictation.problem);
+  if (left) return t(`attach.${left}Notice`, { files: MAX_FILES, size: MAX_MEGABYTES });
+  return unsaid ? t(`voice.problem.${unsaid}`) : null;
 }
 
 export function DockFiles({
@@ -25,8 +36,8 @@ export function DockFiles({
   left: number;
   width: number;
 }) {
-  const { t } = useTranslation();
-  const { files, notice, remove } = useDraftFiles();
+  const { files, remove } = useDraftFiles();
+  const notice = useNotice();
   const height = useFilesHeight();
   if (height === 0) return null;
   return (
@@ -37,8 +48,14 @@ export function DockFiles({
       style={[styles.place, { left, width, top: bottom - height, height }]}
     >
       {notice ? (
-        <Txt variant="small" color="muted" accessibilityLiveRegion="polite" style={styles.notice}>
-          {t(`attach.${notice}Notice`, { files: MAX_FILES, size: MAX_MEGABYTES })}
+        <Txt
+          variant="small"
+          color="muted"
+          accessibilityLiveRegion="polite"
+          numberOfLines={2}
+          style={styles.notice}
+        >
+          {notice}
         </Txt>
       ) : null}
       {files.length > 0 ? (
@@ -60,7 +77,7 @@ export function DockFiles({
 
 const styles = StyleSheet.create({
   place: { position: "absolute" },
-  notice: { height: NOTICE, paddingHorizontal: 10 },
+  notice: { height: NOTICE, paddingHorizontal: 10, paddingBottom: 8, textAlignVertical: "bottom" },
   // Room at the top for the crosses, which sit over the tiles' corners.
   strip: { marginTop: -8, overflow: "visible" },
   row: { gap: 12, paddingTop: 8, paddingHorizontal: 4, paddingRight: 12 },

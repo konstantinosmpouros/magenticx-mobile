@@ -1,4 +1,4 @@
-/** Home is a new conversation: the field is ready, the pet waits above it, and the title says who answers. */
+/** Home is a new conversation: the field is ready and says who it is written to, and the pet waits above it. */
 import { useRouter } from "expo-router";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -7,7 +7,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { useTheme } from "@/shared/theme/useTheme";
 import { useDock } from "@/shared/ui/dock";
-import { AgentTitle, ModeBar } from "@/shared/ui/modes";
+import { ModeBar } from "@/shared/ui/modes";
 import { useWorkspace } from "@/shared/workspace";
 
 const PLEASED_MS = 1800;
@@ -31,6 +31,8 @@ export function HomeScreen() {
     shape: "field",
     composer: {
       placeholder: agent ? t("chat.writeTo", { agent }) : t("chat.message"),
+      agent,
+      onTalk: () => router.push("/voice"),
       onSend: (text, files) => router.push(`/chat/${begin(text, files)}`),
     },
     pet: { state: pleased ? "happy" : "idle", label: "Omni", onPress: () => setPleased(true) },
@@ -44,7 +46,6 @@ export function HomeScreen() {
       style={[styles.screen, { backgroundColor: colors.background, paddingTop: insets.top }]}
     >
       <ModeBar mode="text" />
-      <AgentTitle />
     </Pressable>
   );
 }

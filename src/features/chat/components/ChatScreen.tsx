@@ -10,7 +10,7 @@ import type { PickedFile } from "@/shared/attachments";
 import { spacing } from "@/shared/theme/tokens";
 import { useTheme } from "@/shared/theme/useTheme";
 import { BackBar } from "@/shared/ui/BackBar";
-import { useDock, useFilesHeight } from "@/shared/ui/dock";
+import { useDock, useDockGrowth } from "@/shared/ui/dock";
 import { LoadState } from "@/shared/ui/LoadState";
 import { useDockSpace } from "@/shared/ui/Screen";
 import { Txt } from "@/shared/ui/Txt";
@@ -36,7 +36,7 @@ export function ChatScreen({ conversationId: opened }: ChatScreenProps) {
   const { colors } = useTheme();
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const paddingBottom = useDockSpace(useFilesHeight());
+  const paddingBottom = useDockSpace(useDockGrowth());
   const conversationId = useWorkspace((work) => work.renamed[opened] ?? opened);
   const conversation = useWorkspace((work) => work.conversations[conversationId]);
   const open = useWorkspace((work) => work.open);
@@ -74,6 +74,11 @@ export function ChatScreen({ conversationId: opened }: ChatScreenProps) {
     list.current?.scrollToEnd({ animated: talking });
   };
 
+  const talk = () => {
+    // Voice goes on with whoever this conversation is with.
+    if (conversation) choose(conversation.agent.id);
+    router.push(`/voice?conversation=${encodeURIComponent(conversationId)}`);
+  };
   useDock({
     shape: "composer",
     composer:
@@ -83,17 +88,10 @@ export function ChatScreen({ conversationId: opened }: ChatScreenProps) {
             wordsOnly: Boolean(question),
             onSend: question ? (text) => void reply(question.id, { selected: [], text }) : send,
             onStop: answer && !question ? () => stop(conversationId) : undefined,
+            onTalk: talk,
           }
         : undefined,
-    pet: {
-      state: mood,
-      label: t("voice.talk"),
-      onPress: () => {
-        // Voice goes on with whoever this conversation is with.
-        if (conversation) choose(conversation.agent.id);
-        router.push(`/voice?conversation=${encodeURIComponent(conversationId)}`);
-      },
-    },
+    pet: { state: mood, label: t("voice.talk"), onPress: talk },
   });
 
   const state = conversation?.state ?? "loading";

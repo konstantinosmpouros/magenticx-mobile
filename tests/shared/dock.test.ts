@@ -4,10 +4,12 @@ import {
   DOCK_HEIGHT,
   dockTop,
   frameFor,
+  growthFor,
   halfPath,
   haloPath,
   insetUnderKeyboard,
   mixFrames,
+  TEXT_LINE,
   type DockShape,
 } from "@/shared/ui/dock/geometry";
 
@@ -17,7 +19,9 @@ const PHONES = [
   { width: 440, height: 956, insetTop: 62, insetBottom: 34 },
 ];
 const SPOT = { x: 200, y: 400, size: 80 };
-const SHAPES: DockShape[] = ["bar", "composer", "open", "away", "play", "field", "call", "inside"];
+const SHAPES: DockShape[] = [
+  ...(["bar", "composer", "open", "away", "play", "field", "write", "call", "inside"] as const),
+];
 
 it("draws a complete outline at every moment of every change of shape", () => {
   for (const phone of PHONES)
@@ -78,6 +82,21 @@ it("holds the pet of a conversation all the way round, and hardly taller than th
     expect(right.width).toBe(0);
   }
   expect(haloPath(frameFor("field", PHONES[1]))).toBe("M0 0Z");
+});
+
+it("opens for writing upwards, with the controls where they were", () => {
+  for (const phone of PHONES)
+    for (const shape of ["field", "composer"] as const) {
+      const rest = frameFor(shape, phone);
+      const write = frameFor("write", phone, undefined, 3 * TEXT_LINE);
+      expect(write.bottom).toBe(rest.bottom);
+      expect(rest.top - write.top).toBe(growthFor(3 * TEXT_LINE));
+      // The pet is the last control, beside the microphone, and both are inside the bar.
+      expect(write.petX + 20).toBeLessThan(write.right);
+      expect(write.petX - write.side).toBeGreaterThanOrEqual(44);
+      expect(actionRects(write).left.width).toBeCloseTo(write.right - write.left);
+      expect(haloPath(write)).toBe("M0 0Z");
+    }
 });
 
 it("sends the pet to the spot the screen gives, and hides it there", () => {

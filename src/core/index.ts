@@ -30,6 +30,7 @@ export {
   avatarPathFor,
   CATALOG_BASE_PATH,
   INFERENCE_BASE_PATH,
+  SPEECH_BASE_PATH,
   VOICE_BASE_PATH,
 } from "./platform/shared/lib/api/paths";
 export {

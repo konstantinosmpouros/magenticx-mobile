@@ -19,12 +19,12 @@ import {
   VOICE_PHRASES,
 } from "@/core";
 import { usePreferences } from "@/shared/preferences";
-import { ApiError, OfflineError } from "@/shared/session";
 import { useWorkspace, type Conversation, type WaitingItem } from "@/shared/workspace";
 
 import { hear, speak } from "./api";
 import { captionAt } from "./caption";
 import { listen, mayListen, stopListening } from "./microphone";
+import { hearingProblem, type VoiceProblem } from "./problem";
 import { createSpeaker } from "./speaker";
 
 /** How much of one answer is read out before "the rest is in the chat", as on the platform. */
@@ -37,7 +37,6 @@ const ECHO_MS = 250;
 
 /** `waiting`: the agent needs a yes or no, and that is given by hand. */
 export type VoicePhase = "opening" | "listening" | "thinking" | "speaking" | "waiting";
-export type VoiceProblem = "microphone" | "offline" | "provider" | "unheard" | "failed";
 
 type Voice = {
   phase: VoicePhase;
@@ -210,12 +209,6 @@ export const useVoice = create<Voice>()((set, get) => {
     clearTimeout(idle);
     hearing = true;
     set({ phase: "thinking", problem: null });
-    const problem = (error: unknown): VoiceProblem =>
-      error instanceof OfflineError
-        ? "offline"
-        : error instanceof ApiError && error.code?.startsWith("provider_")
-          ? "provider"
-          : "unheard";
     let text = "";
     try {
       const now = conversation();
@@ -224,7 +217,7 @@ export const useVoice = create<Voice>()((set, get) => {
         languages: [i18n.language, ...getLocales().map(({ languageTag }) => languageTag)],
       });
     } catch (error) {
-      if (mine === visit) set({ problem: problem(error) });
+      if (mine === visit) set({ problem: hearingProblem(error) });
     }
     if (mine !== visit) return;
     hearing = false;

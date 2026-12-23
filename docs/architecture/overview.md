@@ -72,6 +72,7 @@ Voice is not a second way to run an agent: every turn is an ordinary message of 
 | --- | --- |
 | Find where the person starts and stops | On the phone: the platform's own turn detector, from the core |
 | What was said, in words | `POST /voice/agent/{user}/transcribe`, the turn as a WAV that is never written on the phone |
+| A dictated message, in words | `POST /speech/dictation/{user}`, the same kind of WAV |
 | The answer | A normal run with `effort: "none"`, so the first words come soon |
 | Read it out | `POST /voice/agent/{user}/speak`, piece by piece while it is written; each sound file is deleted once heard |
 

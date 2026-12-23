@@ -1,6 +1,6 @@
 # home
 
-The first screen: a new conversation, with the field ready and the agent's name as the title.
+The first screen: a new conversation, with the field ready.
 
 - Text, voice and avatar share their top (`shared/ui/modes`), so moving between them reads as one screen.
-- The choice of agent lives here (`AgentsSheet`) and holds for text and voice.
+- The choice of agent lives here (`AgentsSheet`) and holds for text and voice. In text it opens from the bar (`shared/ui/dock/DockTextField`), in voice from the title.

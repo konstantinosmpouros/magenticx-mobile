@@ -5,7 +5,8 @@
  * between screens carries it from place to place, and in voice the magnet opens
  * and lets it out. What it shows comes from the screen in front (`useDock`).
  */
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
+import { useTranslation } from "react-i18next";
 import { Pressable, StyleSheet, View } from "react-native";
 import { useReanimatedKeyboardAnimation } from "react-native-keyboard-controller";
 import Animated, {
@@ -31,7 +32,7 @@ import { useScreenSize } from "../useScreenSize";
 
 import { DockActionButton } from "./DockActionButton";
 import { DockCallButton } from "./DockCallButton";
-import { DockComposerField } from "./DockComposerField";
+import { DockTextField } from "./DockTextField";
 import { DockFiles, useFilesHeight } from "./DockFiles";
 import { useDockStore, type DockConfig } from "./dockStore";
 import {
@@ -47,11 +48,15 @@ import {
   lowered,
   mixFrames,
   playBody,
+  TEXT_MOST,
+  growthFor,
   type DockShape,
+  type DockFrame,
   type PetSpot,
 } from "./geometry";
 import { sizeAt } from "./play";
 import { usePlay } from "./usePlay";
+import { useBar } from "./writing";
 
 const AnimatedPath = Animated.createAnimatedComponent(Path);
 
@@ -62,26 +67,37 @@ const FADE_HEIGHT = 56;
 /** Room for the one line above the dock, so the page has faded out before it. */
 export const HINT_HEIGHT = 72;
 
+/** The shapes with a text field. */
+const holdsText = (shape: DockShape) => shape === "field" || shape === "composer";
+
+/** Opening the magnet takes its time; under the person's fingers it is quicker, and quickest for one more line. */
+function timeFor(before: DockShape, shape: DockShape, from: DockFrame, to: DockFrame): number {
+  if (before === shape) return 200;
+  if (before === "write" || shape === "write") return 420;
+  return from.open !== to.open || from.halo !== to.halo ? 750 : 500;
+}
+
 /** The dock's frame, easing to each new shape from wherever it is. */
-function useFrame(shape: DockShape, spot?: PetSpot) {
+function useFrame(shape: DockShape, spot: PetSpot | undefined, text: number) {
   const { width, height } = useScreenSize();
   const insets = useSafeAreaInsets();
   const screen = { width, height, insetTop: insets.top, insetBottom: insets.bottom };
-  const target = frameFor(shape, screen, spot);
-  const key = JSON.stringify([shape, screen, spot]);
+  const target = frameFor(shape, screen, spot, text);
+  const key = JSON.stringify([shape, screen, spot, text]);
   const from = useSharedValue(target);
   const to = useSharedValue(target);
   const progress = useSharedValue(1);
+  const before = useRef(shape);
   const frame = useDerivedValue(() => mixFrames(from.get(), to.get(), progress.get()));
   useEffect(() => {
-    const { open, halo } = to.get();
-    const opening = open !== target.open || halo !== target.halo;
+    const duration = timeFor(before.current, shape, to.get(), target);
+    before.current = shape;
     from.set(mixFrames(from.get(), to.get(), progress.get()));
     to.set(target);
     progress.set(0);
     progress.set(
       withTiming(1, {
-        duration: opening ? 750 : 500,
+        duration,
         easing: EASE,
         reduceMotion: ReduceMotion.System,
       }),
@@ -116,8 +132,14 @@ export function Dock() {
 }
 
 function DockView({ config }: { config: DockConfig }) {
+  const { t } = useTranslation();
   const { colors } = useTheme();
-  const { frame, target, width, height } = useFrame(config.shape, config.pet.spot);
+  const { composer } = config;
+  const bar = useBar();
+  const writes = holdsText(config.shape);
+  const writing = writes && composer !== undefined && bar.open;
+  const shape = writing ? "write" : config.shape;
+  const { frame, target, width, height } = useFrame(shape, config.pet.spot, bar.text);
   const playing = config.shape === "play";
   const { pose, mood, poke } = usePlay(playing);
   const insets = useSafeAreaInsets();
@@ -135,9 +157,13 @@ function DockView({ config }: { config: DockConfig }) {
     transform: [{ translateY: -taken.value }],
   }));
   // The page's fade belongs to the dock: it leaves as the magnet opens and lets the pet out.
-  const faded = useAnimatedStyle(() => ({
-    opacity: Math.max(0, 1 - frame.value.open * 2, haloShare(frame.value)),
-  }));
+  const faded = useAnimatedStyle(() => ({ opacity: Math.max(0, frame.value.page * 2 - 1) }));
+  /** 1 the pet has turned into the button that sends, or that ends a dictation. */
+  const button = writing && (bar.dictating || (bar.ready && !composer?.onStop));
+  const turned = useSharedValue(0);
+  useEffect(() => {
+    turned.set(withTiming(button ? 1 : 0, { duration: 260, easing: EASE }));
+  }, [button, turned]);
   const reach = width / 4;
   const body = playBody(width);
   const pet = useAnimatedStyle(() => {
@@ -148,31 +174,46 @@ function DockView({ config }: { config: DockConfig }) {
     // The keyboard takes half of its room from below: it goes up by half, and shrinks to fit.
     const smaller = 1 - yields * Math.min(0.65, Math.max(0, taken.value) / (2 * petSize));
     return {
-      opacity: Math.min(1, (1 - hidden) * 5),
+      opacity: Math.min(1, (1 - hidden) * 5) * (1 - turned.value),
       transform: [
         { translateX: petX - PET_SIZE / 2 + x * reach * play },
         {
           translateY:
             petY - PET_SIZE / 2 - (lift + rise * climb) * play + (taken.value / 2) * yields,
         },
-        { scale: smaller * (petSize / PET_SIZE) * (1 + (sizeAt(rise) - 1) * play) },
+        {
+          scale:
+            smaller *
+            (petSize / PET_SIZE) *
+            (1 + (sizeAt(rise) - 1) * play) *
+            (1 - 0.35 * turned.value),
+        },
         { scaleX: 1 - stretch * 0.7 * play },
         { scaleY: 1 + stretch * play },
-        { rotate: degrees(turn * play) },
+        { rotate: degrees(turn * play + 90 * turned.value) },
       ],
     };
   });
   const leftDip = useAnimatedStyle(() => ({ transform: [{ translateY: pose.value.dipLeft }] }));
   const rightDip = useAnimatedStyle(() => ({ transform: [{ translateY: pose.value.dipRight }] }));
 
-  const onPet = playing ? poke : config.pet.onPress;
+  const onPet = playing
+    ? poke
+    : button
+      ? undefined
+      : writing
+        ? composer?.onTalk
+        : config.pet.onPress;
   const rects = actionRects(target);
   const call = isCall(config.shape);
   const Action = call ? DockCallButton : DockActionButton;
-  const free = target.open === 1 && target.hidden === 0 && haloShare(target) === 0;
+  const free = target.open === 1 && target.hidden === 0 && !writing && haloShare(target) === 0;
   // Where the page starts to fade, a line higher when a hint sits above the dock.
   const files = useFilesHeight();
-  const above = config.composer ? files : 0;
+  const above = composer ? files + (writing ? growthFor(bar.text) : 0) : 0;
+  // The strip of the screen the magnet is drawn in, with room for the tallest text.
+  const reachUp = DOCK_CLEARANCE - 2 + (writes ? growthFor(TEXT_MOST) : 0);
+  const strip = reachUp + CAPTION + 12;
   const floor = target.bottom - DOCK_CLEARANCE - (config.hint ? HINT_HEIGHT : 0) - above;
 
   return (
@@ -205,10 +246,10 @@ function DockView({ config }: { config: DockConfig }) {
         {/* Only the strip the magnet lives in: Android redraws all of it on every frame it moves. */}
         <Svg
           width={width}
-          height={DOCK_CLEARANCE + CAPTION + 10}
-          viewBox={`0 ${target.bottom - DOCK_CLEARANCE + 2} ${width} ${DOCK_CLEARANCE + CAPTION + 10}`}
+          height={strip}
+          viewBox={`0 ${target.bottom - reachUp} ${width} ${strip}`}
           pointerEvents="none"
-          style={[styles.band, { top: target.bottom - DOCK_CLEARANCE + 2 }]}
+          style={[styles.band, { top: target.bottom - reachUp }]}
         >
           {/* A hair of stroke closes the seam where the two halves meet. */}
           <AnimatedPath
@@ -230,8 +271,10 @@ function DockView({ config }: { config: DockConfig }) {
       {/* A pet that does nothing lets the touch through, such as the swipe that goes back. */}
       <Animated.View pointerEvents={onPet ? "box-none" : "none"} style={[styles.pet, pet]}>
         <Pressable
-          accessibilityRole={config.pet.onPress ? "button" : "image"}
-          accessibilityLabel={config.pet.label}
+          accessibilityRole={onPet ? "button" : "image"}
+          accessibilityLabel={writing ? t("voice.talk") : config.pet.label}
+          accessibilityElementsHidden={button}
+          importantForAccessibility={button ? "no-hide-descendants" : "auto"}
           disabled={!onPet}
           onPress={onPet}
         >
@@ -260,10 +303,17 @@ function DockView({ config }: { config: DockConfig }) {
           </Animated.View>
         </View>
       ) : null}
-      {config.composer ? (
+      {composer ? (
         <>
           <DockFiles bottom={rects.left.top} left={rects.left.left} width={rects.left.width} />
-          <DockComposerField key={config.shape} composer={config.composer} rect={rects.left} />
+          <DockTextField
+            key={config.shape}
+            composer={composer}
+            frame={frame}
+            target={target}
+            turned={turned}
+            button={button}
+          />
         </>
       ) : null}
 

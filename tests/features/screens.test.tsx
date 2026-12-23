@@ -12,6 +12,7 @@ import { VoiceScreen } from "@/features/voice/components/VoiceScreen";
 import { startI18n } from "@/shared/i18n";
 import { usePreferences } from "@/shared/preferences";
 import { useSession } from "@/shared/session";
+import { Dock } from "@/shared/ui/dock";
 import { useDockStore } from "@/shared/ui/dock/dockStore";
 import { isCall } from "@/shared/ui/dock/geometry";
 import { usePanels } from "@/shared/ui/panels";
@@ -47,13 +48,17 @@ afterEach(() => jest.useRealTimers());
 
 const dock = () => useDockStore.getState().config;
 
-it("starts a conversation from home, with the agent whose name is the title", async () => {
+it("starts a conversation from home, with the agent chosen in the bar", async () => {
   await render(
     <>
       <HomeScreen />
+      <Dock />
       <AgentsSheet />
     </>,
   );
+  // At rest the bar only says who it is written to. The choice comes with the writing.
+  expect(screen.queryByRole("button", { name: "Agent: Omni" })).toBeNull();
+  await fireEvent(screen.getByLabelText("Write to Omni"), "focus");
   await fireEvent.press(screen.getByRole("button", { name: "Agent: Omni" }));
   await fireEvent.press(screen.getByRole("radio", { name: /Deep Research/ }));
   expect(screen.getByRole("button", { name: "Agent: Deep Research" })).toBeTruthy();
@@ -65,6 +70,26 @@ it("starts a conversation from home, with the agent whose name is the title", as
     agent: { id: "research" },
     messages: [{ role: "user", text: "Hello" }],
   });
+});
+
+it("ends the bar with the pet to talk to, or with the way to send once there is something", async () => {
+  await render(
+    <>
+      <HomeScreen />
+      <Dock />
+    </>,
+  );
+  const field = screen.getByLabelText("Write to Omni");
+  await fireEvent(field, "focus");
+  expect(screen.queryByRole("button", { name: "Send" })).toBeNull();
+  await fireEvent.press(screen.getByRole("button", { name: "Talk to Omni" }));
+  expect(mockRouter.push).toHaveBeenLastCalledWith("/voice");
+  await fireEvent.changeText(field, "Hello");
+  expect(screen.queryByRole("button", { name: "Talk to Omni" })).toBeNull();
+  // Left with words in it, it stays open: they are not hidden.
+  await fireEvent(field, "blur");
+  await fireEvent.press(screen.getByRole("button", { name: "Send" }));
+  expect(mockRouter.push).toHaveBeenLastCalledWith(expect.stringMatching(/^\/chat\//));
 });
 
 it("moves between text, voice and avatar without piling them up", async () => {

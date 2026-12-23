@@ -7,8 +7,8 @@ import { AttachSheet } from "@/features/attachments/components/AttachSheet";
 import { MessageRow } from "@/features/chat/components/MessageRow";
 import { startI18n } from "@/shared/i18n";
 import { useDraftFiles } from "@/shared/attachments";
-import { DockComposerField } from "@/shared/ui/dock/DockComposerField";
-import { DockFiles } from "@/shared/ui/dock/DockFiles";
+import { Dock } from "@/shared/ui/dock";
+import { useDockStore } from "@/shared/ui/dock/dockStore";
 import { usePanels } from "@/shared/ui/panels";
 
 jest.mock("expo-document-picker", () => ({ getDocumentAsync: jest.fn() }));
@@ -91,13 +91,12 @@ it("stops at the platform's limits and says so", () => {
 
 it("sends files on their own, once, and drops them with the draft", async () => {
   const onSend = jest.fn();
-  const rect = { left: 0, width: 300, top: 0 };
-  const view = await render(
-    <>
-      <DockFiles bottom={100} left={0} width={300} />
-      <DockComposerField composer={{ placeholder: "Message", onSend }} rect={rect} />
-    </>,
-  );
+  useDockStore.getState().show({
+    shape: "field",
+    composer: { placeholder: "Message", onSend, onTalk: jest.fn() },
+    pet: { state: "idle", label: "Omni" },
+  });
+  const view = await render(<Dock />);
   await act(async () => useDraftFiles.getState().add([file("offer.pdf"), file("extra.pdf")]));
   await fireEvent.press(screen.getByLabelText("Remove extra.pdf"));
   await fireEvent.press(screen.getByLabelText("Send"));
