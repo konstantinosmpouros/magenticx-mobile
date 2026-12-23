@@ -1,4 +1,6 @@
 /** A message said instead of written: what is heard, what comes back, and what counts for nothing. */
+import { AppState, type AppStateStatus } from "react-native";
+
 import { SessionAnswerSchema, useSession } from "@/shared/session";
 import { useDictation } from "@/shared/voice";
 import { LONGEST_MS } from "@/shared/voice/useDictation";
@@ -22,6 +24,12 @@ jest.mock("expo-audio", () => ({
       release = () => undefined;
     },
   },
+}));
+
+const mockAwake = new Set<string>();
+jest.mock("expo-keep-awake", () => ({
+  activateKeepAwakeAsync: async (who: string) => void mockAwake.add(who),
+  deactivateKeepAwake: async (who: string) => void mockAwake.delete(who),
 }));
 
 const PATH = "/speech/dictation/u1";
@@ -92,4 +100,38 @@ it("ends by itself when the microphone was forgotten open", async () => {
   jest.useRealTimers();
   expect(mockPhone.open).toBe(false);
   dictation().cancel();
+});
+
+it("keeps the screen on while it listens, and no longer", async () => {
+  await dictation().start(jest.fn());
+  expect([...mockAwake]).toEqual(["dictation"]);
+  speak();
+  const done = dictation().finish();
+  expect(mockAwake.size).toBe(0);
+  await done;
+});
+
+it("writes down what was said until the app was put away", async () => {
+  let change: (state: AppStateStatus) => void = () => undefined;
+  const remove = jest.fn();
+  const watch = jest.spyOn(AppState, "addEventListener").mockImplementation((_, listener) => {
+    change = listener as typeof change;
+    return { remove } as never;
+  });
+  // The stand-in of React Native remembers the calls of the tests before.
+  watch.mockClear();
+  const onWords = jest.fn();
+  const starting = dictation().start(onWords);
+  // The phone is still asking for the microphone, which puts the app away too.
+  expect(watch).not.toHaveBeenCalled();
+  await starting;
+  speak();
+  change("inactive");
+  expect(mockPhone.open).toBe(true);
+  change("background");
+  expect(mockPhone.open).toBe(false);
+  expect(remove).toHaveBeenCalledTimes(1);
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  expect(onWords.mock.calls).toEqual([["Buy milk."]]);
+  watch.mockRestore();
 });

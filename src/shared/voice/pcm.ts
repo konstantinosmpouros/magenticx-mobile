@@ -29,11 +29,13 @@ export function wavOf(frames: Int16Array[], rate: number): Uint8Array {
   view.setUint16(34, 16, true);
   text(36, "data");
   view.setUint32(40, length, true);
-  let at = 44;
-  for (const frame of frames)
-    for (const sample of frame) {
-      view.setInt16(at, sample, true);
-      at += 2;
-    }
+  // Whole frames at a time: sample by sample, a long dictation holds everything up for seconds.
+  // Every phone keeps its numbers the way the file wants them, the low byte first.
+  const samples = new Int16Array(bytes.buffer, 44);
+  let at = 0;
+  for (const frame of frames) {
+    samples.set(frame, at);
+    at += frame.length;
+  }
   return bytes;
 }

@@ -63,6 +63,8 @@ const AnimatedPath = Animated.createAnimatedComponent(Path);
 
 /** The pet is drawn at one size and scaled, so its liquid never restarts. */
 const PET_SIZE = 360;
+/** In the dock itself it is smaller than this, everywhere else far larger. */
+const SMALL_PET = 100;
 const EASE = Easing.bezier(0.22, 1, 0.36, 1);
 const FADE_HEIGHT = 56;
 /** Room for the one line above the dock, so the page has faded out before it. */
@@ -285,6 +287,9 @@ function DockView({ config }: { config: DockConfig }) {
             state={playing ? mood : config.pet.state}
             glow={free}
             carried={playing}
+            // Somebody else is seen instead of it, or the button it turned into.
+            hidden={target.hidden === 1 || button}
+            small={target.petSize < SMALL_PET}
           />
         </Pressable>
       </Animated.View>

@@ -11,4 +11,5 @@ A spoken conversation, whoever's face is on the screen. How it works: [overview]
 | `useDictation.ts` | A message said instead of written |
 | `useReading.ts` | A written answer read aloud |
 | `api.ts` | What was said, and how an answer sounds |
+| `awake.ts` | The screen stays on while somebody talks or listens |
 | `pcm.ts` `caption.ts` `files.ts` | Samples to WAV, the sentence being heard, the sound's file |

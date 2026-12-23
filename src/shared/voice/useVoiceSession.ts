@@ -1,18 +1,26 @@
 /** The spoken conversation for as long as its screen is in front of the person. */
-import { useKeepAwake } from "expo-keep-awake";
 import { useIsFocused } from "expo-router";
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { AppState } from "react-native";
 
+import { keepAwake } from "./awake";
 import { useVoice } from "./useVoice";
 
 export function useVoiceSession(conversationId?: string) {
   const voice = useVoice();
-  const { enter, release } = voice;
+  const { enter, release, phase, muted, problem } = voice;
   const focused = useIsFocused();
   const [awake, setAwake] = useState(true);
-  // Talking is not touching: the screen would go dark in the middle of an answer.
-  useKeepAwake();
+  /** Two faces are there at once while one takes over, so each has a name of its own. */
+  const face = useId();
+  // Talking is not touching: the screen would go dark in the middle of an answer. But a phone
+  // that hears nobody, or waits for a finger, is a forgotten one.
+  const deaf = problem === "microphone" || (muted && phase === "listening");
+  const alive = focused && awake && !deaf && phase !== "waiting";
+  useEffect(() => {
+    keepAwake(face, alive);
+    return () => keepAwake(face, false);
+  }, [face, alive]);
 
   useEffect(() => {
     const change = AppState.addEventListener("change", (state) => {

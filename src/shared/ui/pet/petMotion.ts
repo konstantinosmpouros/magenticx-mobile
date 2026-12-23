@@ -57,6 +57,9 @@ const LIQUID_THINKING = { speed: 2, flow: 1.45, swirl: 1.2 };
 const LIQUID_SPEAKING = { speed: 2.6, flow: 1.9, swirl: 1.4, breath: 0.03 };
 const LIQUID_ASLEEP = { speed: 0.3, flow: 0.45, swirl: 0.4 };
 
+/** Nothing here moves faster than a breath or a slow float: half of the frames look the same. */
+export const CALM: readonly CompanionState[] = ["idle", "muted", "sleeping", "sad"];
+
 export const POSES: Record<CompanionState, PetPose> = {
   idle: IDLE,
   listening: {
@@ -141,6 +144,19 @@ export function easePose(pose: PetPose, velocity: PetPose, target: PetPose, dt: 
     }
   }
   return { pose: nextPose, velocity: nextVelocity };
+}
+
+/** Nearer than this, and slower than ten times this a second, nobody sees the rest of the way. */
+const NEAR = 0.001;
+
+/** The pose has come to where it was going. A spring never does by itself: it only gets nearer. */
+export function hasArrived(pose: PetPose, velocity: PetPose, target: PetPose) {
+  "worklet";
+  for (const key of KEYS) {
+    if (Math.abs(target[key] - pose[key]) > NEAR) return false;
+    if (Math.abs(velocity[key]) > NEAR * 10) return false;
+  }
+  return true;
 }
 
 /** Where a loop of `period` seconds is now, 0..1. */

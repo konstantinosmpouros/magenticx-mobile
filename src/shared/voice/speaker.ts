@@ -17,6 +17,8 @@ export function createSpeaker(make: (text: string) => Promise<string | null>) {
   let queue: Piece[] = [];
   /** The piece being fetched or heard. */
   let now: Piece | null = null;
+  /** The piece the player has. What it still tells about an older one counts for nothing. */
+  let playing: Piece | null = null;
   let events: SpeakerEvents = { onWords: () => undefined, onIdle: () => undefined };
 
   const drop = (piece: Piece) => void piece.sound.then((uri) => uri && dropSound(uri));
@@ -32,8 +34,10 @@ export function createSpeaker(make: (text: string) => Promise<string | null>) {
     if (!player) {
       player = createAudioPlayer(null, { updateInterval: 200 });
       player.addListener("playbackStatusUpdate", (status) => {
-        if (!now) return;
-        if (status.didJustFinish) {
+        if (!now || now !== playing) return;
+        // A sound that cannot be played never ends, and the call would wait for it for ever.
+        if (status.didJustFinish || status.error) {
+          playing = null;
           drop(now);
           void next();
         } else if (status.playing && status.duration > 0)
@@ -41,6 +45,7 @@ export function createSpeaker(make: (text: string) => Promise<string | null>) {
       });
     }
     events.onWords(piece.text, 0);
+    playing = piece;
     player.replace({ uri });
     player.play();
   };
@@ -68,8 +73,12 @@ export function createSpeaker(make: (text: string) => Promise<string | null>) {
       player?.pause();
     },
     close: () => {
-      player?.remove();
+      const done = player;
       player = null;
+      // `remove` only takes it off a list: without `release` it keeps its decoder until who knows when.
+      done?.remove();
+      // Its last piece ends in a word from the player itself, which must be back from it first.
+      setTimeout(() => done?.release());
     },
   };
 }

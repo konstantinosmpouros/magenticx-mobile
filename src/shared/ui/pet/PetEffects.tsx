@@ -37,13 +37,21 @@ export function PetHalo({ unit, motion: { time, pose } }: EffectProps) {
   );
 }
 
+/**
+ * A part that does not show, always the same object: Reanimated compares a `transform` by
+ * identity, so one made anew is sent to its view again on every frame.
+ */
+const NO_SHADOW = { opacity: 0, transform: [{ scale: 1 }] };
+const NO_SPARKLE = { opacity: 0, transform: [{ scale: 0.2 }, { rotate: "0deg" }] };
+
 /** A soft light on the floor, smaller as the body rises. */
 export function PetShadow({ unit, motion: { time, pose } }: EffectProps) {
   const style = useAnimatedStyle(() => {
     const { shadow, float, hop } = pose.get();
+    if (shadow < 0.01) return NO_SHADOW;
     const risen = 1 - 0.025 * float * wave(loopAt(time.get(), 3.6));
     return {
-      opacity: Math.min(1, Math.max(0, shadow)),
+      opacity: Math.min(1, shadow),
       transform: [{ scale: risen * (1 - 0.35 * hop * hopHeight(time.get())) }],
     };
   });
@@ -79,8 +87,7 @@ function Sparkle({
 }: EffectProps & (typeof SPARKLES)[number]) {
   const style = useAnimatedStyle(() => {
     const shown = Math.min(1, pose.get().sparkles);
-    // Hidden, it must not change from frame to frame: a view that stays the same costs nothing.
-    if (shown < 0.01) return { opacity: 0, transform: [{ scale: 0.2 }, { rotate: "0deg" }] };
+    if (shown < 0.01) return NO_SPARKLE;
     if (still) return { opacity: shown, transform: [{ scale: 1 }, { rotate: "0deg" }] };
     const at = loopAt(time.get(), 1.9, delay);
     const stops = [0, 0.35, 0.6, 1];

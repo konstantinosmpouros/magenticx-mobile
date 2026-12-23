@@ -2,9 +2,11 @@
  * A message said instead of written: the microphone stays open until the person is done,
  * the platform writes it down, and the words go into the draft to be read before they are sent.
  */
+import { AppState } from "react-native";
 import { create } from "zustand";
 
 import { writeDown } from "./api";
+import { keepAwake } from "./awake";
 import { mayListen, record, stopListening } from "./microphone";
 import { hearingProblem, type VoiceProblem } from "./problem";
 import { useReading } from "./useReading";
@@ -32,10 +34,12 @@ export const useDictation = create<Dictation>()((set, get) => {
   let take: (() => Uint8Array | null) | null = null;
   let give: (words: string) => void = () => {};
   let longest: ReturnType<typeof setTimeout> | undefined;
+  let stopWatching = () => {};
 
   const stop = () => {
     visit += 1;
     clearTimeout(longest);
+    stopWatching();
     take = null;
   };
   return {
@@ -56,6 +60,12 @@ export const useDictation = create<Dictation>()((set, get) => {
         if (mine !== visit) return stopListening();
         take = done;
         longest = setTimeout(() => void get().finish(), LONGEST_MS);
+        // Put away, the phone gives only silence: what was said until then is written down.
+        // Not watched before this: Android's question about the microphone puts the app away too.
+        const watch = AppState.addEventListener("change", (state) => {
+          if (state === "background") void get().finish();
+        });
+        stopWatching = () => watch.remove();
       } catch {
         if (mine === visit) set({ phase: "off", problem: "microphone" });
       }
@@ -83,3 +93,5 @@ export const useDictation = create<Dictation>()((set, get) => {
     },
   };
 });
+
+useDictation.subscribe(({ phase }) => keepAwake("dictation", phase === "listening"));

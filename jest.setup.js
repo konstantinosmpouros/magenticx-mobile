@@ -27,7 +27,10 @@ jest.mock("expo-audio", () => ({
 }));
 jest.mock("expo-file-system", () => ({ File: class {}, Paths: {} }));
 jest.mock("react-native-webview", () => ({ WebView: () => null }));
-jest.mock("expo-keep-awake", () => ({ useKeepAwake: () => undefined }));
+jest.mock("expo-keep-awake", () => ({
+  activateKeepAwakeAsync: async () => undefined,
+  deactivateKeepAwake: async () => undefined,
+}));
 // Skia is native code: the tests draw the still body, as the web preview does.
 jest.mock("@/shared/ui/pet/LiquidBody", () => jest.requireActual("@/shared/ui/pet/LiquidBody.web"));
 jest.mock(

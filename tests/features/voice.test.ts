@@ -16,6 +16,7 @@ const mockPhone = {
   buffer: (() => undefined) as Listener,
   status: (() => undefined) as Listener,
   playing: null as string | null,
+  released: 0,
   dropped: [] as string[],
 };
 jest.mock("expo-secure-store", () => jest.requireActual("../platform").secureStore);
@@ -43,6 +44,7 @@ jest.mock("expo-audio", () => ({
     play: () => undefined,
     pause: () => void (mockPhone.playing = null),
     remove: () => undefined,
+    release: () => void (mockPhone.released += 1),
   }),
 }));
 jest.mock("@/shared/voice/files", () => {
@@ -114,6 +116,7 @@ let leave: (handover?: boolean) => void = () => {};
 beforeEach(async () => {
   jest.useFakeTimers();
   Object.assign(mockPhone, { granted: true, asked: 0, open: false, playing: null, dropped: [] });
+  mockPhone.released = 0;
   live = [];
   platform.reset({
     "/catalog/agents": () => [AGENT],
@@ -170,6 +173,31 @@ it("sends what was heard as a message, reads the answer out as it is written, an
   expect(mockPhone.open).toBe(true);
   // Nothing of it stays on the phone.
   expect(mockPhone.dropped).toHaveLength(2);
+});
+
+it("goes on after a sound that cannot be played, and lets go of the player at the end", async () => {
+  leave = voice().enter();
+  await wait();
+  await wait();
+  await talk();
+  live[0].say("event", events(chunk("The moon is our neighbour. It is made of rock and")), "1");
+  await wait(300);
+  live[0].say("terminal", ends("The moon is our neighbour. It is made of rock and dust."), "2");
+  await wait(300);
+  const broken = mockPhone.playing;
+  mockPhone.status({ error: "Source error", playing: false, currentTime: 0, duration: 0 });
+  // Told twice, it is still one sound.
+  mockPhone.status({ error: "Source error", playing: false, currentTime: 0, duration: 0 });
+  await wait(300);
+  expect(mockPhone.playing).not.toBe(broken);
+  expect(voice().phase).toBe("speaking");
+  await heardOut();
+  expect(voice().phase).toBe("listening");
+  expect(mockPhone.dropped).toHaveLength(2);
+  leave();
+  voice().release();
+  await wait(1000);
+  expect(mockPhone.released).toBe(1);
 });
 
 it("stops the answer and listens when it is cut short", async () => {

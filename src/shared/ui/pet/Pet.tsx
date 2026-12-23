@@ -9,6 +9,7 @@
  *
  * It is decoration: screen readers skip it, and what holds it has the label.
  */
+import { useEffect, useState } from "react";
 import { View } from "react-native";
 import Animated, { useAnimatedStyle, useReducedMotion } from "react-native-reanimated";
 
@@ -30,12 +31,41 @@ export type PetProps = {
   glow?: boolean;
   /** Something else carries it: no floating, hopping or shadow of its own. */
   carried?: boolean;
+  /** Nobody sees it, or will not in a moment: it stops, once it has had the time to go. */
+  hidden?: boolean;
+  /** Shown no larger than a button, whatever its `size`: its liquid is drawn less often. */
+  small?: boolean;
 };
 
-export function Pet({ state = "idle", size, glow = false, carried = false }: PetProps) {
+/** The dock takes this long at most to carry the pet out of sight. */
+const GONE_MS = 800;
+
+/** True once it is out of sight, false the moment it is on its way back. */
+function useGone(hidden: boolean): boolean {
+  const [gone, setGone] = useState(false);
+  useEffect(() => {
+    if (!hidden) return;
+    const timer = setTimeout(() => setGone(true), GONE_MS);
+    return () => {
+      clearTimeout(timer);
+      setGone(false);
+    };
+  }, [hidden]);
+  return hidden && gone;
+}
+
+export function Pet({
+  state = "idle",
+  size,
+  glow = false,
+  carried = false,
+  hidden = false,
+  small = false,
+}: PetProps) {
   const still = useReducedMotion();
-  const running = useAppInFront() && !still;
-  const motion = usePetMotion(state, still, running, carried);
+  const gone = useGone(hidden);
+  const running = useAppInFront() && !still && !gone;
+  const motion = usePetMotion(state, { still, running, carried, small });
   const gaze = useGaze(state, running);
 
   const unit = size / 100;

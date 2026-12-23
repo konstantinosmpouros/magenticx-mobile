@@ -5,7 +5,11 @@
  */
 import type { ComponentProps } from "react";
 import { StyleSheet } from "react-native";
-import Animated, { useAnimatedStyle, type SharedValue } from "react-native-reanimated";
+import Animated, {
+  useAnimatedStyle,
+  useDerivedValue,
+  type SharedValue,
+} from "react-native-reanimated";
 import { Defs, Ellipse, LinearGradient, Path, RadialGradient, Rect, Stop } from "react-native-svg";
 
 import { PET_COLORS } from "./petColors";
@@ -18,6 +22,9 @@ import type { PetMotion } from "./usePetMotion";
 const EYES = [37, 63];
 const EYE = { x: -6.5, y: -10.5, width: 13, height: 21, rx: 6.5 };
 const LINE = { fill: "none", stroke: PET_COLORS.eye, strokeLinecap: "round" } as const;
+
+/** The mouth while it says nothing. One object, for the same reason as in PetEffects. */
+const SILENT = { opacity: 0, transform: [{ scaleX: 0.4 }, { scaleY: 0.4 }] };
 
 type ShapeProps = Omit<ComponentProps<typeof PetPart>, "style"> & {
   pose: SharedValue<PetPose>;
@@ -47,13 +54,17 @@ export function PetFace({ size, motion, gaze }: { size: number; motion: PetMotio
       { translateY: (pose.get().eyesY + gaze.y.get()) * unit },
     ],
   }));
+  // Waking: the lids open, droop, then open for good. Apart from the eyes, which would otherwise
+  // follow the clock in every other mood too.
+  const lids = useDerivedValue(() => {
+    const { drowsy } = pose.get();
+    if (still || drowsy < 0.01) return 1;
+    const at = loopAt(time.get(), 2.2);
+    return 1 + drowsy * (keyframes(at, [0, 0.3, 0.42, 0.72, 1], [0.12, 0.55, 0.2, 1, 1]) - 1);
+  });
   const open = useAnimatedStyle(() => {
-    const { eyesOpen, eyeScaleX, eyeScaleY, drowsy } = pose.get();
-    // Waking: the lids open, droop, then open for good.
-    const lids = still
-      ? 1
-      : keyframes(loopAt(time.get(), 2.2), [0, 0.3, 0.42, 0.72, 1], [0.12, 0.55, 0.2, 1, 1]);
-    const lid = (1 - 0.9 * gaze.blink.get()) * (1 + drowsy * (lids - 1));
+    const { eyesOpen, eyeScaleX, eyeScaleY } = pose.get();
+    const lid = (1 - 0.9 * gaze.blink.get()) * lids.get();
     return {
       opacity: Math.min(1, Math.max(0, eyesOpen)),
       transform: [{ scaleX: eyeScaleX }, { scaleY: eyeScaleY * lid }],
@@ -61,7 +72,7 @@ export function PetFace({ size, motion, gaze }: { size: number; motion: PetMotio
   });
   const talk = useAnimatedStyle(() => {
     const shown = pose.get().mouthTalk;
-    if (shown < 0.01) return { opacity: 0, transform: [{ scaleX: 0.4 }, { scaleY: 0.4 }] };
+    if (shown < 0.01) return SILENT;
     const at = loopAt(time.get(), 1.3);
     const stops = [0, 0.18, 0.34, 0.55, 0.74, 0.88, 1];
     const wide = still ? 1 : keyframes(at, stops, [0.9, 1, 0.85, 1.05, 0.9, 1, 0.9]);
