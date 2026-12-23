@@ -6,17 +6,26 @@ import { BackHandler, FlatList, StyleSheet, View, type FlatListInstance } from "
 import { KeyboardAvoidingView } from "react-native-keyboard-controller";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import type { PickedFile } from "@/shared/attachments";
+import { useDraftFiles, type PickedFile } from "@/shared/attachments";
+import { useAim, useDraftCommand } from "@/shared/commands";
 import { spacing } from "@/shared/theme/tokens";
 import { useTheme } from "@/shared/theme/useTheme";
-import { useDock, useDockGrowth } from "@/shared/ui/dock";
+import { giveBack, useDock, useDockGrowth } from "@/shared/ui/dock";
 import { LoadState } from "@/shared/ui/LoadState";
 import { useDockSpace } from "@/shared/ui/Screen";
 import { Finding } from "@/shared/ui/Found";
 import { Txt } from "@/shared/ui/Txt";
 import { ApprovalCard, QuestionCard } from "@/shared/ui/waiting";
+import { toast } from "@/shared/ui/toast";
 import { useReading } from "@/shared/voice";
-import { useWorkspace, type ChatMessage, type UserMessage } from "@/shared/workspace";
+import {
+  MOST_WAITING,
+  useQueue,
+  useWorkspace,
+  type ChatMessage,
+  type UserMessage,
+  type WaitingWords as Words,
+} from "@/shared/workspace";
 
 import { jobOf } from "../answer";
 import { useAnswerMood } from "../hooks/useAnswerMood";
@@ -29,8 +38,10 @@ import { FindBar } from "./FindBar";
 import { JobProgress } from "./JobProgress";
 import { LookPanel } from "./looks/LookPanel";
 import { MessageRow } from "./MessageRow";
+import { waitingHeight, WaitingWords } from "./WaitingWords";
 
 const NONE: ChatMessage[] = [];
+const NO_WORDS: Words[] = [];
 /** Closer to the end than this, the list keeps following the answer. */
 const FOLLOW_DISTANCE = 120;
 /** The time messages far away take to be drawn. */
@@ -62,10 +73,13 @@ export function ChatScreen({ conversationId: opened }: ChatScreenProps) {
   );
   /** The question the bar answers, in the person's own words. */
   const question = waiting.find((item) => item.kind === "question");
+  const queued = useQueue(({ queues }) => queues[conversationId] ?? NO_WORDS);
+  const { aim, direct } = useAim(conversationId);
   const messages = conversation?.messages ?? NONE;
   const mood = useAnswerMood(messages);
   const list = useRef<FlatListInstance>(null);
   const following = useRef(true);
+  const settling = useRef<ReturnType<typeof setTimeout>>(undefined);
   /** The list moves by the person's hand, or from its last push. */
   const pushed = useRef(false);
   const [editing, setEditing] = useState<UserMessage | null>(null);
@@ -81,7 +95,10 @@ export function ChatScreen({ conversationId: opened }: ChatScreenProps) {
   useEffect(() => {
     if (focused && saved !== undefined) return face(conversationId);
   }, [focused, saved, face, conversationId]);
-  useEffect(() => void open(conversationId), [open, conversationId]);
+  // Also when it comes back in front: what waited may have been sent meanwhile.
+  useEffect(() => {
+    if (focused) void open(conversationId);
+  }, [focused, open, conversationId]);
   // Also when a new message comes while it is open.
   useEffect(() => read(conversationId), [read, conversationId, messages]);
 
@@ -110,23 +127,49 @@ export function ChatScreen({ conversationId: opened }: ChatScreenProps) {
     return () => back.remove();
   }, [inside, focused]);
 
+  useEffect(() => () => clearTimeout(settling.current), []);
+
   const last = messages.at(-1);
   const answer = last?.role === "assistant" && last.running ? last : undefined;
   const job = answer && jobOf(answer.timeline);
   const talking = Boolean(answer) || (last?.role === "user" && last.sending === true);
 
-  const send = (text: string, files?: PickedFile[]) => {
-    following.current = true;
+  /** False when it has to stay where it is written. */
+  const send = (text: string, files: PickedFile[]) => {
     if (editing) {
       setEditing(null);
       edit(conversationId, editing.id, text);
-    } else sendTo(conversationId, text, files);
+    } else {
+      if (answer && files.length > 0) {
+        useDraftFiles.getState().say("busy");
+        return false;
+      }
+      if (answer && queued.length >= MOST_WAITING) {
+        toast(t("queue.full", { count: MOST_WAITING }));
+        return false;
+      }
+      const { text: words, ...manner } = direct(text);
+      if (!sendTo(conversationId, words, files, manner)) return false;
+    }
+    following.current = true;
+    return true;
+  };
+  const takeBack = ({ text, command }: Words) => {
+    if (command) useDraftCommand.setState({ chosen: { name: command, alone: !text } });
+    giveBack(text);
   };
   const follow = () => {
-    if (!following.current || messages.length === 0) return;
-    // A conversation opens at its end. Only what is said now moves there before the eyes.
-    // The list's own way to the end forgets the room left for the dock, and stops behind it.
-    list.current?.getNativeScrollRef()?.scrollToEnd({ animated: talking });
+    if (messages.length === 0) return;
+    const go = () => {
+      if (!following.current) return;
+      // A conversation opens at its end. Only what is said now moves there before the eyes.
+      // The list's own way to the end forgets the room left for the dock, and stops behind it.
+      list.current?.getNativeScrollRef()?.scrollToEnd({ animated: talking });
+    };
+    go();
+    // Asked while it still grows, the list may stop where the end was.
+    clearTimeout(settling.current);
+    settling.current = setTimeout(go, NEAR_MS);
   };
 
   const talk = () => {
@@ -139,7 +182,12 @@ export function ChatScreen({ conversationId: opened }: ChatScreenProps) {
     composer:
       conversation?.state === "ready"
         ? {
-            placeholder: t(question ? "question.own" : editing ? "actions.edit" : "chat.message"),
+            placeholder: question
+              ? t("question.own")
+              : editing
+                ? t("actions.edit")
+                : (aim?.placeholder ?? t("chat.message")),
+            aim: question ? undefined : (aim ?? undefined),
             wordsOnly: Boolean(question),
             onSend: question ? (text) => void reply(question.id, { selected: [], text }) : send,
             onStop: answer && !question ? () => stop(conversationId) : undefined,
@@ -150,6 +198,20 @@ export function ChatScreen({ conversationId: opened }: ChatScreenProps) {
           }
         : undefined,
     pet: { state: mood, label: t("voice.talk"), onPress: talk },
+    above:
+      queued.length > 0
+        ? {
+            height: waitingHeight(queued),
+            content: (
+              <WaitingWords
+                conversationId={conversationId}
+                words={queued}
+                onBack={takeBack}
+                onNow={answer ? () => stop(conversationId) : undefined}
+              />
+            ),
+          }
+        : undefined,
   });
 
   const state = conversation?.state ?? "loading";
@@ -222,7 +284,7 @@ export function ChatScreen({ conversationId: opened }: ChatScreenProps) {
                   )
                 }
                 ListFooterComponent={
-                  waiting.length > 0 ? (
+                  waiting.length > 0 || job ? (
                     <View style={styles.waiting}>
                       {waiting.map((item) =>
                         item.kind === "approval" ? (
@@ -235,9 +297,8 @@ export function ChatScreen({ conversationId: opened }: ChatScreenProps) {
                           <QuestionCard key={item.id} request={item} />
                         ),
                       )}
+                      {job && waiting.length === 0 ? <JobProgress job={job} /> : null}
                     </View>
-                  ) : job ? (
-                    <JobProgress job={job} />
                   ) : undefined
                 }
               />

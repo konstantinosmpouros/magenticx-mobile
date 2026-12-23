@@ -45,6 +45,14 @@ import { answerAgain, loadAgents, problemOf, sendMessage } from "./api";
 import { followRun } from "./follow";
 import { newestAfter, pathTo, toChatMessage, toChatMessages } from "./messages";
 import {
+  dropFromQueue,
+  forgetQueue,
+  hearQueue,
+  putInQueue,
+  timesHeard,
+  waitingWords,
+} from "./queue";
+import {
   forgetTasks,
   lookAtTasks,
   resumeTask,
@@ -58,6 +66,7 @@ import type {
   Conversation,
   ConversationSummary,
   Loading,
+  Manner,
   SendProblem,
   UserMessage,
   WaitingItem,
@@ -67,6 +76,8 @@ import { waitingIn } from "./waiting";
 const PAGE = 50;
 /** An answer that began by itself may be the one the person asked for: this long for it to say so. */
 const OWN_MS = 1200;
+/** What waited is sent as an answer ends: its last word gets here first. */
+const WAITED_MS = 150;
 /** Words arrive faster than a phone needs to draw them. */
 const DRAW_MS = 60;
 /**
@@ -118,9 +129,13 @@ type Workspace = Work & {
   /** The person has seen what is in it. */
   read: (conversationId: string) => void;
   /** Start a conversation with the chosen agent and return its id. */
-  begin: (text: string, files?: PickedFile[], spoken?: boolean) => string;
-  send: (conversationId: string, text: string, files?: PickedFile[], spoken?: boolean) => void;
-  /** Send a message that did not leave once more. */
+  begin: (text: string, files?: PickedFile[], manner?: Manner) => string;
+  /**
+   * Say something in a conversation. While an answer is being written there it waits (queue.ts).
+   * False when it cannot be said yet: what was said before is still on its way.
+   */
+  send: (conversationId: string, text: string, files?: PickedFile[], manner?: Manner) => boolean;
+  /** Send a message that did not leave once more, also one that was to wait. */
   resend: (conversationId: string, messageId: string) => void;
   /** Say one of the person's messages differently. What was said before stays as an earlier version. */
   edit: (conversationId: string, messageId: string, text: string) => void;
@@ -408,44 +423,56 @@ export const useWorkspace = create<Workspace>()((set, get) => {
     follow(id, run.id);
   };
 
-  /** Bring one of the person's messages to the platform, and listen to the answer. */
-  const deliver = async (conversationId: string, message: UserMessage) => {
+  /** Bring one of the person's messages to the platform, and listen to the answer. `waits`: it is drawn in the queue. */
+  const deliver = async (conversationId: string, message: UserMessage, waits = false) => {
     const mine = person;
+    const { id, text, command, to } = message;
     try {
       const before = get().conversations[conversationId];
       // Opened without a network: there was no agent to choose yet.
       if (!before.agent.id && !get().agent) await get().load();
-      const agentId = before.agent.id || get().agent;
+      const agentId = to ?? (before.agent.id || get().agent);
       if (!agentId) throw new OfflineError("No agent yet");
       const last = before.messages.findLast((item) => !unsent(item));
-      const started = await sendMessage(userId(), {
-        agentId,
-        text: message.text,
+      const said = timesHeard(conversationId);
+      const outcome = await sendMessage(userId(), {
+        ...{ agentId, text, command },
         files: message.files ?? [],
         spoken: message.spoken,
         after: before.saved && last ? { conversationId, messageId: last.id } : undefined,
         edits: message.edits ? { conversationId, messageId: message.edits } : undefined,
       });
-      if (mine === person) begun(conversationId, started, message);
+      if (mine !== person) return;
+      if (waits) dropFromQueue(conversationId, id);
+      if (!outcome.queued) return begun(conversationId, outcome.response, message);
+      // The channel may have told more since, such as that it was read already.
+      if (timesHeard(conversationId) === said) hearQueue(conversationId, outcome.queuedMessages);
+      if (waits) return;
+      // Nobody here knew of the answer it waits for.
+      change(conversationId, (now) => ({
+        ...now,
+        messages: now.messages.filter((item) => item.id !== id),
+      }));
+      void get().open(conversationId);
     } catch (error) {
       if (mine !== person) return;
-      changeMessage(conversationId, message.id, {
-        ...message,
-        sending: false,
-        problem: problemOf(error),
-      });
+      const problem = problemOf(error);
+      if (waits) putInQueue(conversationId, { id, text, command, to, problem });
+      else changeMessage(conversationId, id, { ...message, sending: false, problem });
     }
   };
 
   tellAboutTasks({
     changed: waitTasks,
-    began: ({ id, conversationId }) => {
+    began: ({ id, conversationId }, waited) => {
       const mine = person;
-      setTimeout(() => {
-        if (mine !== person || live.has(id)) return;
+      const join = async () => {
         // Its message is new too: the conversation is asked as it is now.
-        void get().open(conversationId);
-      }, OWN_MS);
+        if (mine === person && !live.has(id)) await get().open(conversationId);
+      };
+      if (!waited) return void setTimeout(join, OWN_MS);
+      // Something else may happen there while it is asked, and then the answer does not count.
+      setTimeout(() => void join().then(() => setTimeout(join, OWN_MS)), WAITED_MS);
     },
   });
 
@@ -536,6 +563,7 @@ export const useWorkspace = create<Workspace>()((set, get) => {
       live.clear();
       keepSent(new Map());
       forgetTasks();
+      forgetQueue();
       set(NOTHING);
     },
     open: async (id) => {
@@ -661,7 +689,7 @@ export const useWorkspace = create<Workspace>()((set, get) => {
           : { decision: "reject" },
       );
     },
-    begin: (text, files, spoken) => {
+    begin: (text, files, manner) => {
       const id = nextId();
       const chosen = get().agents.find((agent) => agent.id === get().agent);
       set(({ conversations }) => ({
@@ -673,18 +701,39 @@ export const useWorkspace = create<Workspace>()((set, get) => {
           },
         },
       }));
-      get().send(id, text, files, spoken);
+      get().send(id, text, files, manner);
       return id;
     },
-    send: (conversationId, text, files = [], spoken) => {
+    send: (conversationId, text, files = [], manner = {}) => {
       const message: UserMessage = {
-        ...{ id: nextId(), role: "user", text, sending: true, spoken },
+        ...{ id: nextId(), role: "user", text, sending: true, ...manner },
         files: files.length > 0 ? files : undefined,
       };
+      const { messages = [], tree = [] } = get().conversations[conversationId] ?? {};
+      const last = messages.at(-1);
+      const answering = last?.role === "assistant" && last.running;
+      const known = answering && tree.some(({ id }) => id === last.id);
+      if (!manner.spoken) {
+        if (answering ? !known : messages.some((item) => item.role === "user" && item.sending))
+          return false;
+        if (known) {
+          const { id, command, to } = message;
+          putInQueue(conversationId, { id, text, command, to, sending: true });
+          void deliver(conversationId, message, true);
+          return true;
+        }
+      }
       change(conversationId, (now) => ({ ...now, messages: [...now.messages, message] }));
       void deliver(conversationId, message);
+      return true;
     },
     resend: (conversationId, messageId) => {
+      const words = waitingWords(conversationId).find(({ id }) => id === messageId);
+      if (words?.problem) {
+        const again = { ...words, sending: true, problem: undefined };
+        putInQueue(conversationId, again);
+        return void deliver(conversationId, { ...again, role: "user" }, true);
+      }
       const found = get().conversations[conversationId]?.messages.find(
         ({ id }) => id === messageId,
       );
@@ -700,6 +749,7 @@ export const useWorkspace = create<Workspace>()((set, get) => {
       if (old?.role !== "user" || !text.trim()) return;
       const message: UserMessage = {
         ...{ id: nextId(), role: "user", text, sending: true, files: old.files },
+        command: old.command,
         // One that never left has nothing on the platform to take the place of.
         edits: unsent(old) ? old.edits : messageId,
       };

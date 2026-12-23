@@ -64,14 +64,55 @@
     "expired_other": "It waited {{count}} minutes for your answer and closed. Send your message again."
   },
   "attach": {
-    "open": "Add files",
+    "open": "Add to your message",
     "title": "Add to your message",
     "photos": "Photos",
     "camera": "Camera",
     "files": "Files",
     "remove": "Remove {{name}}",
     "limitNotice": "Up to {{files}} files, {{size}} MB in total",
-    "cameraNotice": "Allow the camera in your phone's settings"
+    "cameraNotice": "Allow the camera in your phone's settings",
+    "busyNotice": "Files can be sent once the answer ends"
+  },
+  "commands": {
+    "title": "Commands",
+    "research": "Research",
+    "deep": "Deep research",
+    "workflow": "Workflow",
+    "leave": "Leave: {{name}}",
+    "ask": {
+      "research": "What should it look into?",
+      "workflow": "What should the workflow do?"
+    },
+    "change": "Ask for changes",
+    "needsWeb": "It needs web search. Connect one under Plugins, in magenticX on your computer.",
+    "notNow": "Not available right now",
+    "about": {
+      "artifact": "Write a finished document",
+      "brainstorm": "Ideas with pros and cons",
+      "chart": "Make a chart from data",
+      "code-review": "Review code without changing it",
+      "compare": "Compare options side by side",
+      "create-skill": "Turn what was done here into a skill",
+      "document": "Write documentation",
+      "explain": "Explain code or an idea",
+      "fix": "Find what is wrong and fix it",
+      "forget": "Remove something from memory",
+      "recall": "Search your past conversations",
+      "remember": "Keep something in memory",
+      "rewrite": "Rewrite the last answer",
+      "summarize": "Summarize the conversation so far",
+      "test": "Write tests",
+      "translate": "Translate the last answer",
+      "workflow": "Build a workflow from a description"
+    }
+  },
+  "queue": {
+    "waiting": "{{count}} waiting",
+    "back": "Take back: {{words}}",
+    "full": "Up to {{count}} messages can wait.",
+    "late": "The agent has already read it.",
+    "now": "Send now"
   },
   "dictation": {
     "start": "Dictate",

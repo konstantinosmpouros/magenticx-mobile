@@ -1,9 +1,20 @@
-/** What the plus opens: where a file comes from, and how freely the agent works. The phone's own pickers do the rest. */
+/**
+ * What the plus opens: where a file comes from, what the message is for, and how freely the
+ * agent works. The phone's own pickers do the rest.
+ */
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Pressable, StyleSheet, View } from "react-native";
 
-import { APPROVAL_MODES, type ApprovalMode } from "@/core";
+import {
+  APPROVAL_MODES,
+  filterCommands,
+  RESEARCH_COMMANDS,
+  type ApprovalMode,
+  type SlashCommand,
+} from "@/core";
 import { useDraftFiles } from "@/shared/attachments";
+import { aboutOf, lookOf, refusalOf, useAim } from "@/shared/commands";
 import { radius } from "@/shared/theme/tokens";
 import { useTheme } from "@/shared/theme/useTheme";
 import { Choice } from "@/shared/ui/Choice";
@@ -27,14 +38,40 @@ const MODE_ICONS: Record<ApprovalMode, IconName> = {
   ask_selected: "checks",
   autopilot: "zap",
 };
+const RESEARCHES = Object.values(RESEARCH_COMMANDS);
 /** An iPhone cannot open a picker over a sheet that is still leaving, so it leaves first. */
 const SHEET_GONE_MS = 480;
 
 export function AttachSheet() {
   const { t } = useTranslation();
-  const { colors } = useTheme();
   const open = usePanels((panels) => panels.sheet === "attach");
   const close = usePanels((panels) => panels.closeSheet);
+  const [listing, setListing] = useState(false);
+  // It opens at its beginning, whatever it was left at.
+  const [was, setWas] = useState(open);
+  if (open !== was) {
+    setWas(open);
+    if (open) setListing(false);
+  }
+  return (
+    <Sheet
+      open={open}
+      page={listing ? "commands" : ""}
+      title={t(listing ? "commands.title" : "attach.title")}
+      onClose={close}
+      onBack={listing ? () => setListing(false) : undefined}
+    >
+      {/* Made only while the panel is there: it follows the conversation in front. */}
+      <AttachPages listing={listing} onList={() => setListing(true)} onDone={close} />
+    </Sheet>
+  );
+}
+
+type AttachPagesProps = { listing: boolean; onList: () => void; onDone: () => void };
+
+function AttachPages({ listing, onList, onDone }: AttachPagesProps) {
+  const { t } = useTranslation();
+  const { colors } = useTheme();
   const add = useDraftFiles((draft) => draft.add);
   const say = useDraftFiles((draft) => draft.say);
   /** Of the conversation in front, or of the next one. */
@@ -43,32 +80,68 @@ export function AttachSheet() {
     (work) => (work.front && work.conversations[work.front]?.mode) || work.mode,
   );
   const allow = useWorkspace((work) => work.allow);
+  const { aim, commands, toggle } = useAim(front);
 
   const choose = async (source: FileSource) => {
-    close();
+    onDone();
     await new Promise((done) => setTimeout(done, SHEET_GONE_MS));
     const picked = await pickFrom[source]();
     if (picked === "refused") say("camera");
     else if (picked.length > 0) add(picked);
   };
+  const take = (command: SlashCommand) => {
+    toggle(command);
+    onDone();
+  };
 
+  const researches = RESEARCHES.flatMap(
+    (name) => commands.find((item) => item.name === name) ?? [],
+  );
+  const others = filterCommands(
+    commands.filter(({ name }) => !RESEARCHES.includes(name)),
+    "",
+  );
+  if (listing)
+    return others.map((command) => (
+      <Line
+        key={command.name}
+        {...lookOf(command.name, t)}
+        line={command.available ? aboutOf(command, t) : refusalOf(command, t)}
+        off={!command.available}
+        on={aim?.command === command.name}
+        onPress={() => take(command)}
+      />
+    ));
   return (
-    <Sheet open={open} title={t("attach.title")} onClose={close}>
+    <>
       {SOURCES.map(({ source, icon }) => (
-        <Pressable
+        <Line
           key={source}
-          accessibilityRole="button"
+          icon={icon}
+          label={t(`attach.${source}`)}
           onPress={() => void choose(source)}
-          style={({ pressed }) => [
-            styles.row,
-            { backgroundColor: pressed ? colors.soft : undefined },
-          ]}
-        >
-          <Icon name={icon} color={colors.ink} />
-          <Txt variant="label">{t(`attach.${source}`)}</Txt>
-        </Pressable>
+        />
       ))}
-      <View style={[styles.mode, { borderTopColor: colors.line }]}>
+      {commands.length > 0 ? (
+        <>
+          <View style={[styles.line, { backgroundColor: colors.line }]} />
+          {researches.map((command) => (
+            <Line
+              key={command.name}
+              {...lookOf(command.name, t)}
+              line={command.available ? undefined : refusalOf(command, t)}
+              off={!command.available}
+              on={aim?.command === command.name}
+              onPress={() => take(command)}
+            />
+          ))}
+          {others.length > 0 ? (
+            <Line icon="slash" label={t("commands.title")} further onPress={onList} />
+          ) : null}
+        </>
+      ) : null}
+      <View style={[styles.line, { backgroundColor: colors.line }]} />
+      <View style={styles.mode}>
         <Choice
           icon={MODE_ICONS[mode]}
           label={t("freedom.title")}
@@ -83,23 +156,61 @@ export function AttachSheet() {
           }
         />
       </View>
-    </Sheet>
+    </>
+  );
+}
+
+type LineProps = {
+  icon?: IconName;
+  label: string;
+  line?: string;
+  /** It cannot be chosen now. Its line says why. */
+  off?: boolean;
+  /** It is the one chosen, or not. Left out where a touch only does something. */
+  on?: boolean;
+  /** It opens a page. */
+  further?: boolean;
+  onPress: () => void;
+};
+
+function Line({ icon, label, line, off = false, on, further = false, onPress }: LineProps) {
+  const { colors } = useTheme();
+  const ink = off ? "muted" : "ink";
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityState={{ disabled: off, selected: on }}
+      disabled={off}
+      onPress={onPress}
+      style={({ pressed }) => [styles.row, { backgroundColor: pressed ? colors.soft : undefined }]}
+    >
+      {icon ? <Icon name={icon} color={colors[ink]} /> : null}
+      <View style={styles.words}>
+        <Txt variant="label" color={ink}>
+          {label}
+        </Txt>
+        {line ? (
+          <Txt variant="small" color="muted">
+            {line}
+          </Txt>
+        ) : null}
+      </View>
+      {on ? <Icon name="check" size={18} color={colors.ink} /> : null}
+      {further ? <Icon name="next" size={18} color={colors.muted} /> : null}
+    </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  mode: {
-    marginTop: 8,
-    paddingTop: 8,
-    marginHorizontal: 12,
-    borderTopWidth: StyleSheet.hairlineWidth,
-  },
+  line: { height: StyleSheet.hairlineWidth, marginVertical: 8, marginHorizontal: 12 },
+  mode: { marginHorizontal: 12 },
   row: {
     flexDirection: "row",
     alignItems: "center",
     gap: 14,
-    paddingVertical: 15,
+    paddingVertical: 13,
     paddingHorizontal: 12,
     borderRadius: radius.inner,
   },
+  words: { flex: 1 },
 });

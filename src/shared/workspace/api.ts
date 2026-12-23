@@ -6,8 +6,11 @@ import {
   CONVERSATIONS_BASE_PATH,
   requestJson,
   startInference,
+  startInferenceOrQueue,
   transformAgent,
   WireObjectArraySchema,
+  type InferenceStartOutcome,
+  type InferenceStartRequest,
   type InferenceStartResponse,
 } from "@/core";
 import type { PickedFile } from "@/shared/attachments";
@@ -33,17 +36,21 @@ type Outgoing = {
   files: PickedFile[];
   /** Answered without long thinking, so the first words come soon. As the platform's own voice mode. */
   spoken?: boolean;
+  command?: string;
   /** Where it goes: after this message of this conversation. A new conversation has neither. */
   after?: { conversationId: string; messageId: string };
   /** The message it takes the place of. Its files stay with it. */
   edits?: { conversationId: string; messageId: string };
 };
 
-/** Send the person's message. The platform keeps it and starts the answer. */
+/**
+ * Send the person's message. The platform keeps it and starts the answer, or lets it wait
+ * for the one being written there.
+ */
 export async function sendMessage(
   userId: string,
-  { agentId, text, files, spoken, after, edits }: Outgoing,
-): Promise<InferenceStartResponse> {
+  { agentId, text, files, spoken, command, after, edits }: Outgoing,
+): Promise<InferenceStartOutcome> {
   const attachments = await Promise.all(
     (edits ? [] : files).map(async ({ uri, name, mime }) => ({
       name,
@@ -51,7 +58,7 @@ export async function sendMessage(
       dataB64: await readBase64(uri),
     })),
   );
-  return startInference(userId, {
+  const request: InferenceStartRequest = {
     ...(edits
       ? {
           mode: "edit",
@@ -66,8 +73,12 @@ export async function sendMessage(
     message: {
       ...{ sender: "user", content: text, attachments, parentMessageId: after?.messageId },
       ...(spoken ? { effort: "none" } : {}),
+      ...(command ? { command: { name: command } } : {}),
     },
-  });
+  };
+  return request.mode === "send"
+    ? startInferenceOrQueue(userId, request)
+    : { queued: false, response: await startInference(userId, request) };
 }
 
 /** Another answer to the same message. The one that is there stays as an earlier version. */

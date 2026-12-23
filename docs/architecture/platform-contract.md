@@ -8,6 +8,8 @@ What the app uses of the platform, first checked against `magenticx` at `3bb7938
 | Calling the API | The bridge accepts `Authorization: Bearer`, and asks no CSRF token of a request with a bearer and no session cookie. The request budget is per person, read from the same header | Ready |
 | Conversations, agents | `/conversations/{user}`, `/pinned`, `/{conversation}`, `/catalog/agents` | In use |
 | Sending a message | `POST /inference/runs/{user}/start` (`new`, `send`), files inside it as base64 | In use |
+| A message while an answer runs | The same start with `queue_if_busy`: 202 and the whole queue, up to five, without files. `GET /conversations/{user}/{conversation}/events` says what waits (`queue`) and when it is sent (`run_started`, `from_queue`). `DELETE …/queued-messages/{id}` takes one back | In use |
+| Commands and research | `GET /commands/{user}/{agent}`, and `message.command` on the start. A follow-up to a research or a workflow goes to that answer's own agent | In use, without the actions of the web's screens |
 | Live answers | Server-sent events, resumable from the last event | In use, on the Android emulator. To be tried on real phones |
 | Stopping an answer | `POST /inference/runs/{user}/{run}/cancel` | In use |
 | Running answers | `GET /inference/runs/{user}?status=active` | In use |

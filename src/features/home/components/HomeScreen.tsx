@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import { Keyboard, Pressable, StyleSheet } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { useAim } from "@/shared/commands";
 import { useTheme } from "@/shared/theme/useTheme";
 import { useDock } from "@/shared/ui/dock";
 import { ModeBar } from "@/shared/ui/modes";
@@ -19,6 +20,7 @@ export function HomeScreen() {
   const router = useRouter();
   const agent = useWorkspace((work) => work.agents.find(({ id }) => id === work.agent)?.name);
   const begin = useWorkspace((work) => work.begin);
+  const { aim, direct } = useAim();
   const [pleased, setPleased] = useState(false);
 
   useEffect(() => {
@@ -30,10 +32,14 @@ export function HomeScreen() {
   useDock({
     shape: "field",
     composer: {
-      placeholder: agent ? t("chat.writeTo", { agent }) : t("chat.message"),
+      placeholder: aim?.placeholder ?? (agent ? t("chat.writeTo", { agent }) : t("chat.message")),
+      aim: aim ?? undefined,
       agent,
       onTalk: () => router.push("/voice"),
-      onSend: (text, files) => router.push(`/chat/${begin(text, files)}`),
+      onSend: (text, files) => {
+        const { text: words, ...manner } = direct(text);
+        router.push(`/chat/${begin(words, files, manner)}`);
+      },
     },
     pet: { state: pleased ? "happy" : "idle", label: "Omni", onPress: () => setPleased(true) },
   });

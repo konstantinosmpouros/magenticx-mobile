@@ -13,7 +13,7 @@ export type PickedFile = {
 };
 
 /** Why something the person chose is not there. */
-export type FilesNotice = "limit" | "camera";
+export type FilesNotice = "limit" | "camera" | "busy";
 
 /** The platform's own limits for one message. */
 export const MAX_FILES = 5;

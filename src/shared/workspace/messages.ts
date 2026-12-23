@@ -71,10 +71,13 @@ const running = (message: MessageOut) =>
   isActiveRun({ status: message.streamingStatus } as InferenceRun);
 
 export function toChatMessage(message: MessageOut): ChatMessage {
-  const { id, sender, content } = message;
+  const { id, sender, content, command } = message;
   if (sender === "user") {
     const files = sentFiles(message);
-    return { id, role: "user", text: content ?? "", files: files.length > 0 ? files : undefined };
+    return {
+      ...{ id, role: "user", text: content ?? "", command: command?.name },
+      files: files.length > 0 ? files : undefined,
+    };
   }
   const works = running(message);
   return {

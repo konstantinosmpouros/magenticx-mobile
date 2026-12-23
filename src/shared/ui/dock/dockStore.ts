@@ -30,9 +30,9 @@ export type DockAction = {
 
 export type DockComposer = {
   placeholder: string;
-  /** The text may be empty when files go with it. */
-  onSend: (text: string, files: PickedFile[]) => void;
-  /** An answer is being written: the button stops it, and what is written waits for its end. */
+  /** The text may be empty when files or a command go with it. False: it was not taken, and stays in the field. */
+  onSend: (text: string, files: PickedFile[]) => boolean | void;
+  /** An answer is being written: a button beside the last one stops it. */
   onStop?: () => void;
   /** Only words can go now, so there is nothing to add. */
   wordsOnly?: boolean;
@@ -40,6 +40,8 @@ export type DockComposer = {
   editing?: { id: string; text: string; onCancel: () => void };
   /** Who it is written to, where that can still change. A tap opens the choice. */
   agent?: string;
+  /** What the message is for, when it is not just words. It stands where the agent's name does, and a tap leaves it. */
+  aim?: { icon?: IconName; label: string; leave: () => void };
   /** The pet, as the last control of the bar: talk instead. */
   onTalk: () => void;
 };
@@ -57,6 +59,8 @@ export type DockConfig = {
   };
   /** One line above the dock. */
   hint?: string;
+  /** What stands over the text field, as wide as it, and how much room it takes. */
+  above?: { content: ReactElement; height: number };
 };
 
 type DockStore = { config: DockConfig | null; show: (config: DockConfig) => void };

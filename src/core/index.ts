@@ -21,11 +21,14 @@ export type {
   ConversationSummary,
   InferenceRun,
   InferenceRunEvent,
+  InferenceStartOutcome,
   InferenceStartRequest,
   InferenceStartResponse,
   MessageOut,
+  QueuedMessage,
   ResearchBlock,
   RunTimeline,
+  SlashCommand,
   SubagentBlock,
   SubagentRunStatus,
   TaskRefBlock,
@@ -66,6 +69,7 @@ export {
   getActiveInferenceRuns,
   resumeInferenceRun,
   startInference,
+  startInferenceOrQueue,
   transformInferenceRunEvent,
   type ResumeInferenceRunBody,
 } from "./platform/shared/lib/api/inference";
@@ -73,6 +77,7 @@ export {
   cancelAsyncTask,
   connectConversationChannel,
   connectTaskStream,
+  deleteQueuedMessage,
   listConversationTasks,
   listTaskBusyConversations,
   resumeAsyncTask,
@@ -83,6 +88,7 @@ export {
   setLastApprovalMode,
 } from "./platform/shared/lib/api/approvalModes";
 export { APPROVAL_MODES, DEFAULT_APPROVAL_MODE } from "./platform/shared/lib/consts/approvalModes";
+export { getAgentCommands } from "./platform/shared/lib/api/commands";
 export { dislikeMessage, likeMessage } from "./platform/shared/lib/api/messages";
 export { getConversationSources } from "./platform/shared/lib/api/citations";
 export {
@@ -144,6 +150,21 @@ export {
   stageLabel,
   stepsLabel,
 } from "./platform/features/chat/lib/workflowBuildView";
+export {
+  agentCommandFollowUpTarget,
+  type AgentCommandSpec,
+} from "./platform/features/chat/lib/agentCommandTurns";
+export {
+  messageResearchIn,
+  RESEARCH_COMMANDS,
+  researchCommandSpec,
+} from "./platform/features/chat/lib/researchRuns";
+export { filterCommands, findCommand } from "./platform/features/chat/lib/slashCommands";
+export {
+  messageBuild,
+  WORKFLOW_COMMAND,
+  WORKFLOW_COMMAND_SPEC,
+} from "./platform/features/chat/lib/workflowBuilds";
 export { canStopTask, taskSubagentStatus } from "./platform/features/chat/lib/taskTreeAdapter";
 export {
   finalCoTTitle,

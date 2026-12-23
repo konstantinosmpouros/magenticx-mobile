@@ -66,6 +66,10 @@ export type UserMessage = {
   files?: PickedFile[];
   /** Said and not written: the person is waiting to hear the answer. */
   spoken?: boolean;
+  /** The command it runs, by its name on the platform. */
+  command?: string;
+  /** The agent it goes to, when that is not the conversation's own: it goes on with what that one made. */
+  to?: string;
   /** It takes the place of this message, which stays as an earlier version. */
   edits?: string;
   versions?: Versions;
@@ -73,6 +77,9 @@ export type UserMessage = {
   sending?: boolean;
   problem?: SendProblem;
 };
+
+/** How a message goes, besides its words. */
+export type Manner = Pick<UserMessage, "spoken" | "command" | "to">;
 
 export type AgentMessage = {
   id: string;

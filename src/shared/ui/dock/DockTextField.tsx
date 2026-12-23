@@ -8,14 +8,7 @@
  */
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import {
-  Keyboard,
-  Pressable,
-  StyleSheet,
-  TextInput,
-  View,
-  type TextInputInstance,
-} from "react-native";
+import { Keyboard, Pressable, StyleSheet, TextInput, type TextInputInstance } from "react-native";
 import Animated, {
   Easing,
   FadeIn,
@@ -27,6 +20,7 @@ import Animated, {
 } from "react-native-reanimated";
 
 import { useDraftFiles } from "@/shared/attachments";
+import { forgetCommand, spendCommand, useDraftCommand } from "@/shared/commands";
 import { typography } from "@/shared/theme/tokens";
 import { useTheme } from "@/shared/theme/useTheme";
 import { Icon } from "@/shared/ui/Icon";
@@ -36,6 +30,7 @@ import { useDictation } from "@/shared/voice";
 import { degrees } from "../degrees";
 
 import { DictationLine } from "./DictationLine";
+import { DockChip } from "./DockChip";
 import type { DockComposer } from "./dockStore";
 import { BUTTON, DOCK_HEIGHT, TEXT_LINE, TEXT_MOST, TEXT_TOP, type DockFrame } from "./geometry";
 import { stopWriting, useBar, useWriting } from "./writing";
@@ -65,7 +60,7 @@ type DockTextFieldProps = {
 export function DockTextField({ composer, frame, target, turned, button }: DockTextFieldProps) {
   const { t } = useTranslation();
   const { mode, colors } = useTheme();
-  const { onStop, wordsOnly = false, agent, editing } = composer;
+  const { onStop, wordsOnly = false, editing, aim, agent } = composer;
   const { open, dictating, text: textHeight } = useBar();
   const files = useDraftFiles((chosen) => chosen.files);
   const clearFiles = useDraftFiles((chosen) => chosen.clear);
@@ -81,12 +76,14 @@ export function DockTextField({ composer, frame, target, turned, button }: DockT
   /** The draft that waits while a message is edited. */
   const aside = useRef<string | null>(null);
   /** The sheet that was opened from here. The bar stays open under it. */
-  const from = useRef<"agents" | "attach" | null>(null);
+  const from = useRef<{ name: "agents" | "attach"; command: unknown } | null>(null);
+  const back = useWriting((writing) => writing.back);
 
   // The draft, its files and what is being dictated belong to this field, and leave with it.
   useEffect(
     () => () => {
       clearFiles();
+      forgetCommand();
       cancel();
       stopWriting();
     },
@@ -101,13 +98,16 @@ export function DockTextField({ composer, frame, target, turned, button }: DockT
     const opened = from.current;
     if (sheet || !opened) return;
     from.current = null;
-    if (opened === "attach") return useWriting.setState({ here: false });
+    const { chosen } = useDraftCommand.getState();
+    // Something was chosen that needs words.
+    const words = chosen !== null && chosen !== opened.command;
+    if (opened.name === "attach" && !words) return useWriting.setState({ here: false });
     const timer = setTimeout(() => field.current?.focus(), SHEET_GONE_MS);
     return () => clearTimeout(timer);
   }, [sheet]);
 
   const openFrom = (name: "agents" | "attach") => {
-    from.current = name;
+    from.current = { name, command: useDraftCommand.getState().chosen };
     useWriting.setState({ here: true });
     openSheet(name);
   };
@@ -137,15 +137,27 @@ export function DockTextField({ composer, frame, target, turned, button }: DockT
     const timer = setTimeout(() => enter(), 0);
     return () => clearTimeout(timer);
   }, [editingId]);
+  const takeBack = useEffectEvent((words: string) => {
+    const now = draft.current.trim();
+    put(now ? `${words}\n${now}` : words, true);
+    useWriting.setState({ back: null });
+  });
+  useEffect(() => {
+    if (back === null) return;
+    const timer = setTimeout(() => takeBack(back), 0);
+    return () => clearTimeout(timer);
+  }, [back]);
   const send = () => {
     const text = draft.current.trim();
-    if (!text && (editing || files.length === 0)) return;
-    if (editing) return composer.onSend(text, []);
+    const { chosen } = useDraftCommand.getState();
+    if (!text && (editing || (files.length === 0 && !chosen?.alone))) return;
+    if (editing) return void composer.onSend(text, []);
+    if (composer.onSend(text, files) === false) return;
+    spendCommand();
     write("");
     useWriting.setState({ height: TEXT_LINE });
     field.current?.clear();
     clearFiles();
-    composer.onSend(text, files);
   };
   const dictate = () => {
     Keyboard.dismiss();
@@ -277,7 +289,7 @@ export function DockTextField({ composer, frame, target, turned, button }: DockT
           </Txt>
         </Animated.View>
       ) : null}
-      {agent && !dictating ? (
+      {(aim ?? agent) && !editing && !dictating ? (
         <Animated.View
           pointerEvents={open ? "auto" : "none"}
           accessibilityElementsHidden={!open}
@@ -289,26 +301,23 @@ export function DockTextField({ composer, frame, target, turned, button }: DockT
             cleared,
           ]}
         >
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={t("agents.current", { agent })}
-            accessibilityHint={t("agents.change")}
-            onPress={() => openFrom("agents")}
-            hitSlop={{ top: 4, bottom: 4 }}
-            style={({ pressed }) => [styles.agent, { opacity: pressed ? 0.6 : 1 }]}
-          >
-            <View style={[styles.tint, { backgroundColor: colors.onInk }]} />
-            <Txt
-              variant="small"
-              color="onInk"
-              numberOfLines={1}
-              maxFontSizeMultiplier={1.2}
-              style={styles.name}
-            >
-              {agent}
-            </Txt>
-            <Icon name="chevron" size={16} color={colors.onInk} />
-          </Pressable>
+          {aim ? (
+            <DockChip
+              icon={aim.icon}
+              label={aim.label}
+              end="close"
+              spoken={t("commands.leave", { name: aim.label })}
+              onPress={aim.leave}
+            />
+          ) : agent ? (
+            <DockChip
+              label={agent}
+              end="chevron"
+              spoken={t("agents.current", { agent })}
+              hint={t("agents.change")}
+              onPress={() => openFrom("agents")}
+            />
+          ) : null}
         </Animated.View>
       ) : null}
       {dictating ? null : (
@@ -382,18 +391,5 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  agent: {
-    height: 32,
-    marginVertical: (BUTTON - 32) / 2,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 4,
-    paddingLeft: 12,
-    paddingRight: 8,
-    borderRadius: 16,
-    overflow: "hidden",
-  },
   what: { height: BUTTON, justifyContent: "center" },
-  tint: { ...StyleSheet.absoluteFill, opacity: 0.16 },
-  name: { flexShrink: 1 },
 });

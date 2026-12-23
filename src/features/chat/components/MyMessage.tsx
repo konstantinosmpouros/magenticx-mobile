@@ -4,11 +4,13 @@ import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Pressable, StyleSheet, View, type ViewInstance } from "react-native";
 
+import { lookOf } from "@/shared/commands";
 import { handOver } from "@/shared/files";
 import { radius, spacing } from "@/shared/theme/tokens";
 import { useTheme } from "@/shared/theme/useTheme";
 import { FileTile } from "@/shared/ui/FileTile";
 import { Found } from "@/shared/ui/Found";
+import { Icon } from "@/shared/ui/Icon";
 import { feelHold } from "@/shared/ui/manage";
 import { openMenu, type MenuItem } from "@/shared/ui/menu";
 import { Sheet } from "@/shared/ui/panels";
@@ -33,7 +35,8 @@ export function MyMessage({ message, conversationId, onEdit }: MyMessageProps) {
   const { t } = useTranslation();
   const { colors } = useTheme();
   const resend = useWorkspace((work) => work.resend);
-  const { text, files, problem, versions, sending } = message;
+  const { text, files, problem, versions, sending, command } = message;
+  const errand = command ? lookOf(command, t) : null;
   const bubble = useRef<ViewInstance>(null);
   /** The text in a panel, where parts of it can be chosen. Not made before it is wanted. */
   const [choosing, setChoosing] = useState<boolean | null>(null);
@@ -76,7 +79,7 @@ export function MyMessage({ message, conversationId, onEdit }: MyMessageProps) {
           ))}
         </View>
       ) : null}
-      {text ? (
+      {text || errand ? (
         <Pressable
           ref={bubble}
           accessibilityHint={t("actions.hold")}
@@ -87,9 +90,19 @@ export function MyMessage({ message, conversationId, onEdit }: MyMessageProps) {
             { backgroundColor: colors.ink, transform: [{ scale: pressed ? 0.98 : 1 }] },
           ]}
         >
-          <Txt color="onInk">
-            <Found on="onInk">{text}</Found>
-          </Txt>
+          {errand ? (
+            <View style={styles.errand}>
+              {errand.icon ? <Icon name={errand.icon} size={16} color={colors.onInk} /> : null}
+              <Txt variant="label" color="onInk">
+                {errand.label}
+              </Txt>
+            </View>
+          ) : null}
+          {text ? (
+            <Txt color="onInk">
+              <Found on="onInk">{text}</Found>
+            </Txt>
+          ) : null}
         </Pressable>
       ) : null}
       {versions && !sending ? (
@@ -122,6 +135,7 @@ const styles = StyleSheet.create({
   mine: { alignSelf: "flex-end", alignItems: "flex-end", maxWidth: "86%", gap: spacing.sm },
   files: { flexDirection: "row", flexWrap: "wrap", justifyContent: "flex-end", gap: spacing.sm },
   bubble: { borderRadius: radius.inner, paddingVertical: spacing.md, paddingHorizontal: 17 },
+  errand: { flexDirection: "row", alignItems: "center", gap: 7 },
   problem: { textAlign: "right" },
   whole: { paddingHorizontal: 10, paddingBottom: spacing.md },
 });

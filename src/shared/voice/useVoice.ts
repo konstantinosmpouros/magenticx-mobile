@@ -239,8 +239,8 @@ export const useVoice = create<Voice>()((set, get) => {
     }
     reading = start();
     const now = conversation();
-    if (now) work().send(now.id, text, [], true);
-    else set({ conversationId: work().begin(text, [], true), began: true });
+    if (now) work().send(now.id, text, [], { spoken: true });
+    else set({ conversationId: work().begin(text, [], { spoken: true }), began: true });
     follow();
   };
 

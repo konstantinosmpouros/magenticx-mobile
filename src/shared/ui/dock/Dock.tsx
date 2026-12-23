@@ -55,6 +55,7 @@ import {
   type PetSpot,
 } from "./geometry";
 import { sizeAt } from "./play";
+import { ABOVE_GAP, useDockGrowth } from "./useDockGrowth";
 import { usePlay } from "./usePlay";
 import { useBar } from "./writing";
 
@@ -159,7 +160,7 @@ function DockView({ config }: { config: DockConfig }) {
   // The page's fade belongs to the dock: it leaves as the magnet opens and lets the pet out.
   const faded = useAnimatedStyle(() => ({ opacity: Math.max(0, frame.value.page * 2 - 1) }));
   /** 1 the pet has turned into the button that sends, or that ends a dictation. */
-  const button = writing && (bar.dictating || (bar.ready && !composer?.onStop));
+  const button = writing && (bar.dictating || bar.ready);
   const turned = useSharedValue(0);
   useEffect(() => {
     turned.set(withTiming(button ? 1 : 0, { duration: 260, easing: EASE }));
@@ -210,7 +211,8 @@ function DockView({ config }: { config: DockConfig }) {
   const free = target.open === 1 && target.hidden === 0 && !writing && haloShare(target) === 0;
   // Where the page starts to fade, a line higher when a hint sits above the dock.
   const files = useFilesHeight();
-  const above = composer ? files + (writing ? growthFor(bar.text) : 0) : 0;
+  const growth = useDockGrowth();
+  const above = composer ? growth : 0;
   // The strip of the screen the magnet is drawn in, with room for the tallest text.
   const reachUp = DOCK_CLEARANCE - 2 + (writes ? growthFor(TEXT_MOST) : 0);
   const strip = reachUp + CAPTION + 12;
@@ -305,6 +307,21 @@ function DockView({ config }: { config: DockConfig }) {
       ) : null}
       {composer ? (
         <>
+          {config.above ? (
+            <View
+              style={[
+                styles.over,
+                {
+                  left: target.left,
+                  width: target.right - target.left,
+                  top: rects.left.top - files - ABOVE_GAP - config.above.height,
+                  height: config.above.height,
+                },
+              ]}
+            >
+              {config.above.content}
+            </View>
+          ) : null}
           <DockFiles bottom={rects.left.top} left={rects.left.left} width={rects.left.width} />
           <DockTextField
             key={config.shape}
@@ -335,5 +352,6 @@ const styles = StyleSheet.create({
   pet: { position: "absolute", left: 0, top: 0, width: PET_SIZE, height: PET_SIZE },
   above: { zIndex: 1 },
   band: { position: "absolute", left: 0 },
+  over: { position: "absolute" },
   hint: { position: "absolute", left: 0, right: 0, alignItems: "center" },
 });

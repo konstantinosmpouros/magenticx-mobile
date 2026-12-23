@@ -28,6 +28,8 @@ import {
 } from "@/core";
 import { ApiError, useSession } from "@/shared/session";
 
+import { hearQueue, leaveQueue } from "./queue";
+
 /** After a new connection the tree is asked again, but not more often than this. */
 const AGAIN_MS = 2000;
 /** Other conversations looked into at a time. */
@@ -44,8 +46,8 @@ export const useTasks = create<Tasks>()(() => ({ trees: {} }));
 type Told = {
   /** Something in this conversation's tasks is not as it was. */
   changed: (conversationId: string) => void;
-  /** An answer began by itself: a task came back, or another device asked. */
-  began: (run: InferenceRun) => void;
+  /** An answer began by itself: a task came back, another device asked, or what waited was sent. */
+  began: (run: InferenceRun, waited: boolean) => void;
 };
 let told: Told = { changed: () => undefined, began: () => undefined };
 export const tellAboutTasks = (next: Told): void => {
@@ -131,11 +133,15 @@ export function watchTasks(conversationId: string): () => void {
       if (end.signal.aborted) return;
       if (frame.type === "task")
         change(conversationId, (tree) => applyTaskFrame(tree, frame.task, frame.event, Date.now()));
-      if (frame.type === "run_started") told.began(frame.run);
+      if (frame.type === "queue") hearQueue(conversationId, frame.queuedMessages);
+      if (frame.type === "run_started") told.began(frame.run, frame.fromQueue);
     },
     { signal: end.signal, onOpen: ask },
   ).catch(() => undefined);
-  return () => end.abort();
+  return () => {
+    end.abort();
+    leaveQueue(conversationId);
+  };
 }
 
 /** Hear a task's whole story while it is looked at. Ends with what it returns. */
