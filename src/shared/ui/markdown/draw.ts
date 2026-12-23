@@ -8,6 +8,9 @@ export const Ground = createContext<ColorToken>("background");
 export const useChipGround = (): ColorToken =>
   use(Ground) === "background" ? "soft" : "background";
 
+/** How big its words are: as something to read, or as a detail of something else. */
+export const WordSize = createContext<"body" | "small">("body");
+
 /** The scheme of a link that names sources of the answer, instead of a place on the web. */
 export const SOURCE = "source:";
 export type SourceProps = { ids: string[]; name: string };

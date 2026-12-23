@@ -226,5 +226,11 @@
       "addComment": "Προσθήκη σχολίου",
       "reviewSuggestions": "Έλεγχος των προτάσεών σου"
     }
+  },
+  "jsonResult": {
+    "item": "Στοιχείο {{number}}",
+    "priority": "προτεραιότητα {{value}}",
+    "updated": "ενημερώθηκε {{date}}",
+    "created": "δημιουργήθηκε {{date}}"
   }
 }

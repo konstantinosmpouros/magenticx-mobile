@@ -86,7 +86,21 @@ A screen says what the dock shows with `useDock(...)`. The dock is drawn once, a
 
 **While an answer is written** the button that stops it takes the microphone's place. What is typed meanwhile stays in the field. Under an answer there is at most one quiet line: that it is thinking, that it was stopped or not completed, or that it waited too long for the person.
 
-**How an answer came about is one quiet line in the conversation**, and never more than that. While the agent works it shows only the latest step: when the next one comes, that one goes up and out of sight, and the new one rises in its place. Once the answer is done, one line over it says "Worked for 1m 12s", without the time it waited for the person. A tap opens a panel with all the steps on one thread: an icon, what was done in words ("Read bill.pdf"), and under that what came of it. What the agent said and whom it called on the way are in there too, while a file or a chart it made stays in the answer. A tool's own name and its raw arguments are never shown; a tap on a step brings its command or its text.
+**How an answer came about is one quiet line in the conversation**, and never more than that. While the agent works it shows only the latest step: when the next one comes, that one goes up and out of sight, and the new one rises in its place. Once the answer is done, one line over it says "Worked for 1m 12s", without the time it waited for the person. A tap opens a panel with all the steps on one thread: an icon, what was done in words ("Read bill.pdf"), and under that what came of it. What the agent said and whom it called on the way are in there too, while a file or a chart it made stays in the answer. A tool's own name and its raw data are never shown.
+
+**A step opens only when there is more to it than its line.** A thought comes down from under itself. What a tool brought has a page of its own in the same panel, with a way back. Without an arrow the line has said it all: "found nothing", "the agent can't write in that folder".
+
+| The step | Its page |
+| --- | --- |
+| Looked in a folder or in files | The files. Lines it found, with the words it looked for turned over |
+| Wrote or changed a file | The file as text or code, or what went out and what came in |
+| Could not change it | Why, and under that what it tried to change |
+| Ran a command | The command and what it wrote back, on black in both themes, and the files it made |
+| Looked at a picture | The picture. A tap shows it over the whole screen |
+| Remembered, commented, checked on other work | The words themselves |
+| A tool of an MCP server | The same page for all of them: whose it is, what it was asked, and what came back |
+
+**The page of a server's tool asks what the answer is, never whose it is** (`features/chat/shape.ts`). A list is lines with a name, a sentence and a few facts, and each opens. Numbers without names are a table. One thing is its fields, with ids and hashes behind "Technical details". What failed says so first. When only a part of the answer came, one line under it says how much.
 
 **What an answer holds besides words is one quiet card** (`ResultCard`): an icon or a small picture, a title, and one line that says how it stands or what it is doing now. A dot that breathes: still working. A tap opens it in a panel from below, live for as long as it goes on. A panel opened from another one begins at its top, names the ones above it in small letters over its title, and has a way back to where they were left.
 

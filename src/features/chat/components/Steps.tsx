@@ -1,26 +1,30 @@
 /**
  * The agent's steps, one under the other on one thread: what it did, and under
- * that what came of it. A tap on a step shows the rest of it.
+ * that what came of it. A thought opens under itself. What a tool brought has a
+ * page of its own, and only when there is more to it than the line says.
  */
-import { useState } from "react";
+import { use, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Pressable, StyleSheet, View } from "react-native";
 
-import { fonts, spacing } from "@/shared/theme/tokens";
+import { spacing } from "@/shared/theme/tokens";
 import { useTheme } from "@/shared/theme/useTheme";
 import { Icon } from "@/shared/ui/Icon";
 import { Markdown } from "@/shared/ui/markdown";
 import { Txt } from "@/shared/ui/Txt";
 
-import { stepsOf, type Step, type StepMore, type ThinkingBlock } from "../steps";
+import { ServerNames } from "../hooks/useServers";
+import { usePlace } from "../look";
+import { stepsOf, type Step, type ThinkingBlock } from "../steps";
 import { Breathing } from "./Breathing";
+import { Drop } from "./Drop";
+import { toolPage } from "./results/toolPage";
 
 const MARK = 20;
-const LINES = 16;
 
 export function Steps({ block, going }: { block: ThinkingBlock; going: boolean }) {
   const { t } = useTranslation();
-  const steps = stepsOf(block, going, t);
+  const steps = stepsOf(block, { going, t, serverOf: use(ServerNames) });
   return (
     <View>
       {steps.map((step, index) => (
@@ -32,10 +36,28 @@ export function Steps({ block, going }: { block: ThinkingBlock; going: boolean }
 
 function StepRow({ step, last }: { step: Step; last: boolean }) {
   const { colors } = useTheme();
+  const { look } = usePlace();
   const [open, setOpen] = useState(false);
-  const { icon, title, note, live, failed, more } = step;
+  /** Read only once it was asked for. */
+  const [seen, setSeen] = useState(false);
+  const { icon, title, note, server, live, failed, prose, tool } = step;
+  const page = tool && toolPage(tool);
+  const onPress = page
+    ? () => look({ kind: "page", title, under: server, body: page })
+    : () => {
+        setSeen(true);
+        setOpen(!open);
+      };
+  const opens = Boolean(page || prose);
   return (
-    <View style={styles.step}>
+    <Pressable
+      accessibilityRole={opens ? "button" : undefined}
+      accessibilityLabel={note ? `${title}, ${note}` : title}
+      accessibilityState={prose ? { expanded: open } : undefined}
+      disabled={!opens}
+      onPress={onPress}
+      style={({ pressed }) => [styles.step, { opacity: pressed ? 0.5 : 1 }]}
+    >
       <View style={styles.side}>
         <View style={styles.mark}>
           {live ? (
@@ -49,52 +71,30 @@ function StepRow({ step, last }: { step: Step; last: boolean }) {
         {last ? null : <View style={[styles.thread, { backgroundColor: colors.line }]} />}
       </View>
       <View style={[styles.words, last ? null : styles.apart]}>
-        <Pressable
-          accessibilityRole={more ? "button" : undefined}
-          accessibilityLabel={note ? `${title}, ${note}` : title}
-          accessibilityState={more ? { expanded: open } : undefined}
-          disabled={!more}
-          onPress={() => setOpen(!open)}
-          hitSlop={{ top: 8, bottom: 8, left: MARK + spacing.md, right: spacing.sm }}
-          style={({ pressed }) => ({ opacity: pressed ? 0.5 : 1 })}
-        >
-          <Txt variant="small" color={icon ? "ink" : "muted"} numberOfLines={open ? undefined : 2}>
-            {title}
+        <Txt variant="small" color={icon ? "ink" : "muted"} numberOfLines={2}>
+          {title}
+        </Txt>
+        {note ? (
+          <Txt variant="small" color="muted" numberOfLines={2}>
+            {note}
           </Txt>
-          {note ? (
-            <Txt variant="small" color="muted" numberOfLines={open ? undefined : 2}>
-              {note}
-            </Txt>
-          ) : null}
-        </Pressable>
-        {open && more ? <More {...more} /> : null}
+        ) : null}
+        {prose ? (
+          <Drop open={open}>
+            {seen ? (
+              <View style={styles.prose}>
+                <Markdown text={prose} small />
+              </View>
+            ) : null}
+          </Drop>
+        ) : null}
       </View>
-    </View>
-  );
-}
-
-function More({ prose, command, output }: StepMore) {
-  const { colors } = useTheme();
-  if (prose) return <Markdown text={prose} />;
-  return (
-    <View style={[styles.more, { backgroundColor: colors.soft }]}>
-      {command ? (
-        <Txt variant="small" selectable numberOfLines={LINES} style={styles.mono}>
-          {command}
-        </Txt>
+      {opens ? (
+        <View style={[styles.mark, open && styles.turned]}>
+          <Icon name={page ? "next" : "chevron"} size={16} color={colors.muted} />
+        </View>
       ) : null}
-      {output ? (
-        <Txt
-          variant="small"
-          color={command ? "muted" : "ink"}
-          selectable
-          numberOfLines={LINES}
-          style={styles.mono}
-        >
-          {output}
-        </Txt>
-      ) : null}
-    </View>
+    </Pressable>
   );
 }
 
@@ -104,8 +104,8 @@ const styles = StyleSheet.create({
   mark: { height: MARK, alignItems: "center", justifyContent: "center" },
   dot: { width: 7, height: 7, borderRadius: 4 },
   thread: { flex: 1, width: 1, marginVertical: 3 },
-  words: { flex: 1, gap: spacing.sm },
+  words: { flex: 1 },
   apart: { paddingBottom: 18 },
-  more: { borderRadius: 16, paddingVertical: 10, paddingHorizontal: 14, gap: spacing.sm },
-  mono: { fontFamily: fonts.mono },
+  prose: { paddingTop: spacing.sm },
+  turned: { transform: [{ rotate: "180deg" }] },
 });

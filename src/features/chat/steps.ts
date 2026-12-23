@@ -12,15 +12,23 @@ import {
   humaniseName,
   humanReason,
   isMcpTool,
-  isRoutineSuccess,
+  isPartialSuccess,
+  mcpFailure,
+  mcpToolTitle,
   ownFailureSentence,
+  parseCommentListing,
+  parseCommentToolResult,
   parseEvictedToolResult,
+  parseTaskCheck,
+  parseTaskList,
   parseToolArgs,
   presentInterrupt,
   REVIEW_SUGGESTIONS_TOOL,
   reviewSuggestionsTitle,
   streamingToolTitle,
+  taskErrorWords,
   thoughtTitle,
+  titleFromArgs,
   toolIconFor,
   toolMeta,
   toolTitle,
@@ -33,6 +41,8 @@ import {
 import { DRAWINGS } from "@/shared/ui/drawings";
 import type { IconName } from "@/shared/ui/Icon";
 
+import { sentenceOf, shapeOf, type Read } from "./shape";
+
 export type Step = {
   id: string;
   /** Nothing: a thought. */
@@ -42,24 +52,21 @@ export type Step = {
   note?: string;
   live?: boolean;
   failed?: boolean;
-  /** What a tap shows. */
-  more?: StepMore;
-};
-export type StepMore = {
-  /** In the agent's own prose. */
+  /** The server whose tool it is. */
+  server?: string;
+  /** A thought in full, in the agent's own prose. */
   prose?: string;
-  command?: string;
-  output?: string;
+  /** The call itself, once it is past: what it brought may have a page (`toolPage`). */
+  tool?: TimelineToolExecution;
 };
+
+/** The server a tool is from, when the person has it. */
+export type ServerOf = (tool: string) => { serverName: string; tool: string } | null;
+
+type Around = { going: boolean; t: TFunction; serverOf: ServerOf };
 
 export type ThinkingBlock = Extract<TimelineBlock, { kind: "thinking" }>;
 
-/** Longer than this is for the computer. */
-const MOST = 1600;
-const cut = (text: string): string | undefined => {
-  const whole = text.trim();
-  return whole.length > MOST ? `${whole.slice(0, MOST).trimEnd()}…` : whole || undefined;
-};
 const joined = (parts: (string | null | undefined)[]): string | undefined =>
   parts.filter(Boolean).join(", ") || undefined;
 
@@ -75,30 +82,94 @@ function timeOf({ startedAt, endedAt }: TimelineToolExecution): string | null {
   return ms < 1000 ? null : formatWorkedDuration(ms);
 }
 
-/** The words of the call: what it wrote or ran, and what came back. */
-function moreOf(tool: TimelineToolExecution): StepMore | undefined {
-  const args = asToolArgs(parseToolArgs(tool.argsText));
-  const text = (key: string) => (typeof args?.[key] === "string" ? (args[key] as string) : "");
-  if (tool.name === "execute") {
-    const { stdout, stderr, status } = executeOutcome(tool);
-    const output = [stdout, stderr].filter((part) => part.trim()).join("\n");
-    return { command: cut(text("command")), output: cut(output) ?? status.text };
-  }
-  const result = tool.result?.trim() ?? "";
-  const routine = result === "" || isRoutineSuccess(tool.name, result);
-  const output = cut(
-    routine
-      ? text("content") || text("new_string")
-      : (parseEvictedToolResult(result)?.preview ?? result),
+/** Our own tools, whose answers have a form we know. */
+const OWN =
+  /^(ls|glob|grep|read_file|write_file|edit_file|execute|remember|forget|search_past_conversations|view_image|create_skill|(start|check|list|update|cancel)_async_tasks?|(add|list|reply_to)_comments?|resolve_comment|review_suggestions)$/;
+export const isOwnTool = (name: string): boolean => !isMcpTool(name) && OWN.test(name);
+
+export type ToolArgs = Record<string, unknown>;
+export const argsOf = (tool: TimelineToolExecution): ToolArgs =>
+  asToolArgs(parseToolArgs(tool.argsText)) ?? {};
+
+/** An answer is read once: the steps are drawn again with every word that comes. */
+const reads = new WeakMap<TimelineToolExecution, Read>();
+export function readOf(tool: TimelineToolExecution): Read {
+  const known = reads.get(tool);
+  if (known) return known;
+  const evicted = parseEvictedToolResult(tool.result ?? "");
+  const read = shapeOf(
+    evicted?.preview ?? tool.result ?? "",
+    Boolean(evicted) || Boolean(tool.resultTruncated),
   );
-  return output ? { output } : undefined;
+  reads.set(tool, read);
+  return read;
 }
 
-function toolStep(tool: TimelineToolExecution, going: boolean, t: TFunction): Step {
+/** Whose tool it is, and what it is called there. */
+function serverTool(name: string, serverOf: ServerOf): { server?: string; title: string } {
+  const known = serverOf(name);
+  const named = known ? mcpToolTitle(known.tool, known.serverName) : toolTitle(name, null);
+  const at = named.indexOf(" · ");
+  const server = known?.serverName ?? (at > 0 ? named.slice(0, at) : undefined);
+  const title = at > 0 ? named.slice(at + 3) : humaniseName(named);
+  // `web_search_exa` of Exa: said once.
+  return server && !isMcpTool(name) && title.toLowerCase().endsWith(` ${server.toLowerCase()}`)
+    ? { server, title: title.slice(0, -server.length - 1) }
+    : { server, title };
+}
+
+/** How a command that did not go well ended. Nothing for one that did. */
+export function commandEnd(tool: TimelineToolExecution, t: TFunction): string | null {
+  const { status } = executeOutcome(tool);
+  if (status.tone !== "fail" && status.tone !== "warn") return null;
+  if (/ran past its time limit/.test(tool.result ?? "")) return t("steps.late");
+  const code = /exit code (-?\d+)/.exec(tool.result ?? "")?.[1];
+  return status.tone === "fail" && code ? t("steps.sandboxFailed", { code }) : status.text;
+}
+
+type Said = Pick<Step, "icon" | "failed" | "note">;
+
+/** What came of one of our own tools, where its answer says more than that it is done. */
+function saidByOwn({ name, result = "" }: TimelineToolExecution, t: TFunction): Said | null {
+  const failed = (note: string): Said => ({ icon: "failed", failed: true, note });
+  switch (name) {
+    case "grep":
+    case "glob":
+      return /^No (files|matches) found/.test(result) ? { note: t("steps.nothing") } : null;
+    case "search_past_conversations":
+      if (/^No relevant/.test(result)) return { note: t("steps.nothing") };
+      return /is off for this user/.test(result) ? failed(t("steps.off")) : null;
+    case "check_async_task": {
+      const check = parseTaskCheck(result);
+      if (!check) return null;
+      const why = check.error && taskErrorWords(check.error);
+      const note = joined([t(`helper.${check.status}`), why]) ?? "";
+      return check.status === "failed" ? failed(note) : { note };
+    }
+    case "list_async_tasks":
+      return parseTaskList(result)?.length === 0 ? { note: t("steps.none") } : null;
+    case "list_comments": {
+      const count = parseCommentListing(result)?.threads.length;
+      if (count === undefined) return null;
+      return { note: count ? t("steps.comments", { count }) : t("steps.noComments") };
+    }
+    case "add_comment":
+    case "reply_to_comment":
+      return parseCommentToolResult(result)?.ok === false ? failed(t("steps.notCommented")) : null;
+    default:
+      return null;
+  }
+}
+
+function toolStep(tool: TimelineToolExecution, { going, t, serverOf }: Around): Step {
   const parsed = parseToolArgs(tool.argsText);
   const args = asToolArgs(parsed);
-  const mcp = isMcpTool(tool.name);
-  const named = toolTitle(tool.name, parsed);
+  const own = isOwnTool(tool.name);
+  const theirs = own ? null : serverTool(tool.name, serverOf);
+  const server = theirs?.server;
+  const named = own
+    ? toolTitle(tool.name, parsed)
+    : ((server ? null : titleFromArgs(tool.name, parsed)) ?? theirs?.title ?? tool.name);
   const title =
     (tool.state === "input-streaming" && typeof parsed === "string"
       ? streamingToolTitle(tool.name, tool.argsText)
@@ -108,36 +179,65 @@ function toolStep(tool: TimelineToolExecution, going: boolean, t: TFunction): St
       : tool.name === REVIEW_SUGGESTIONS_TOOL
         ? reviewSuggestionsTitle(parsed, tool)
         : named === tool.name
-          ? humaniseName(tool.name)
+          ? humaniseName(named)
           : named);
-  const icon = drawn(toolIconFor(tool.name, args)) ?? (mcp ? "mcp" : "tool");
-  const step = { id: tool.id, icon, title };
+  const mark =
+    drawn(toolIconFor(tool.name, args)) ??
+    (server ? "mcp" : tool.name === "web_search" ? "find" : "tool");
+  const step: Step = { id: tool.id, icon: mark, title, server };
 
   if (tool.approval?.status === "rejected")
     return { ...step, icon: "refused", note: joined([t("steps.declined"), tool.approval.reason]) };
   if (CUT_OFF.test(tool.result?.trim() ?? ""))
-    return { ...step, icon: "refused", note: t("steps.cut") };
-  const went = failureText(tool);
-  if (went !== null) {
-    const own = ownFailureSentence(went);
-    return {
-      ...step,
-      ...{ icon: "failed", failed: true, more: moreOf(tool) },
-      title: own?.lead ?? failureLead(tool, args, title),
-      note: joined([own ? own.reason : humanReason(went)]),
-    };
-  }
+    return { ...step, icon: "refused", note: joined([server, t("steps.cut")]) };
   if (tool.state === "input-streaming" || tool.state === "input-available")
     return {
       ...step,
       live: going,
-      note: tool.approval?.status === "pending" && going ? t("steps.asks") : undefined,
+      note: tool.approval?.status === "pending" && going ? t("steps.asks") : server,
     };
-  return {
-    ...step,
-    note: joined([toolMeta(tool.name, parsed, tool.result), timeOf(tool)]),
-    more: moreOf(tool),
-  };
+
+  const agreed = tool.approval?.status === "approved" ? t("steps.approved") : null;
+  /** Past, with what it brought. */
+  const past = (more: Partial<Step>): Step => ({
+    ...{ ...step, tool, ...more },
+    note: joined([agreed, server, more.note]),
+  });
+  const ended =
+    tool.name === "execute" && tool.state === "output-available" ? commandEnd(tool, t) : null;
+  if (ended) return past({ icon: "failed", failed: true, note: ended });
+
+  const went = failureText(tool);
+  if (went !== null && server) {
+    const why = mcpFailure(went);
+    const note =
+      why.kind === "auth"
+        ? t("steps.connect")
+        : why.kind === "timeout"
+          ? t("steps.silent")
+          : why.message;
+    return past({ icon: "failed", failed: true, note });
+  }
+  if (went !== null) {
+    const said = ownFailureSentence(went);
+    // It was made, only not all of it.
+    const partly = tool.name === "create_skill" && isPartialSuccess(tool);
+    return past({
+      ...(partly ? {} : { icon: "failed", failed: true }),
+      title: said?.lead ?? failureLead(tool, args, title),
+      note: said ? said.reason : humanReason(went),
+    });
+  }
+  const meta = joined([
+    toolMeta(tool.name, parsed, tool.result, server ? serverOf(tool.name)?.serverName : undefined),
+    timeOf(tool),
+  ]);
+  if (own) return past({ note: meta, ...saidByOwn(tool, t) });
+  if (tool.sources?.length || tool.resultImages?.length) return past({ note: meta });
+  const read = readOf(tool);
+  return past({
+    note: read.shape.kind === "nothing" ? t("steps.nothing") : (sentenceOf(read) ?? meta),
+  });
 }
 
 /** What the person was asked on the way, and said. Still waiting, it has a card of its own. */
@@ -162,23 +262,23 @@ function askedStep(asked: TimelineHitlApproval, t: TFunction): Step | null {
     icon: "question",
     title: questions.length === 1 ? questions[0].question : t("steps.asked"),
     note: t(yes ? "steps.answered" : "steps.skipped"),
-    more: yes ? { prose: said.join("\n\n") } : undefined,
+    prose: yes ? said.join("\n\n") : undefined,
   };
 }
 
-function stepOf(item: ThinkingBlockItem, going: boolean, t: TFunction): Step | null {
+function stepOf(item: ThinkingBlockItem, around: Around): Step | null {
   switch (item.kind) {
     case "thought": {
       const title = thoughtTitle(item.text);
       const prose = withoutThoughtTitle(item.text).trim();
       return title
-        ? { id: item.id, title, more: prose && prose !== title ? { prose } : undefined }
+        ? { id: item.id, title, prose: prose && prose !== title ? prose : undefined }
         : null;
     }
     case "tool":
-      return toolStep(item, going, t);
+      return toolStep(item, around);
     case "hitl":
-      return askedStep(item, t);
+      return askedStep(item, around.t);
     case "delegation":
       // The card of the one it was handed to stands beside the steps.
       return null;
@@ -186,8 +286,8 @@ function stepOf(item: ThinkingBlockItem, going: boolean, t: TFunction): Step | n
 }
 
 /** `going`: the agent is still at it. */
-export const stepsOf = (block: ThinkingBlock, going: boolean, t: TFunction): Step[] =>
-  block.items.flatMap((item) => stepOf(item, going, t) ?? []);
+export const stepsOf = (block: ThinkingBlock, around: Around): Step[] =>
+  block.items.flatMap((item) => stepOf(item, around) ?? []);
 
 /** Whether a block of work has anything to show. */
 export const hasSteps = ({ items }: ThinkingBlock): boolean =>

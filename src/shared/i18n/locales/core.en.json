@@ -226,5 +226,11 @@
       "addComment": "Added a comment",
       "reviewSuggestions": "Reviewed your suggestions"
     }
+  },
+  "jsonResult": {
+    "item": "Item {{number}}",
+    "priority": "priority {{value}}",
+    "updated": "updated {{date}}",
+    "created": "created {{date}}"
   }
 }

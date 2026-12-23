@@ -10,7 +10,7 @@ import { useTheme } from "@/shared/theme/useTheme";
 import { Icon, type IconName } from "../Icon";
 import { accentRoom, Txt } from "../Txt";
 import { CodeBlock } from "./CodeBlock";
-import { DrawPicture, Ground } from "./draw";
+import { DrawPicture, Ground, WordSize } from "./draw";
 import { Inline } from "./Inline";
 import { isWeb } from "./link";
 import { List } from "./List";
@@ -22,11 +22,13 @@ const NOTE_ICON: Record<NoteKind, IconName> = {
   ...{ note: "pin", tip: "zap", important: "shield", warning: "hand", caution: "failed" },
 };
 
-export function Markdown({ text }: { text: string }) {
+export function Markdown({ text, small = false }: { text: string; small?: boolean }) {
   return (
-    <View style={styles.blocks}>
-      <Blocks tokens={read(text)} />
-    </View>
+    <WordSize value={small ? "small" : "body"}>
+      <View style={small ? styles.close : styles.blocks}>
+        <Blocks tokens={read(text)} />
+      </View>
+    </WordSize>
   );
 }
 
@@ -111,6 +113,7 @@ const pictureIn = (token: Token): Tokens.Image | null =>
 /** A paragraph. A picture in it stands on its own, between the words before and after it. */
 function Words({ tokens }: { tokens: Token[] }): ReactNode {
   const draw = use(DrawPicture);
+  const size = use(WordSize);
   const parts: (Token[] | Tokens.Image)[] = [];
   for (const token of tokens) {
     const picture = draw && pictureIn(token);
@@ -122,7 +125,7 @@ function Words({ tokens }: { tokens: Token[] }): ReactNode {
   return parts.map((part, index) =>
     Array.isArray(part) ? (
       part.some(({ raw }) => raw.trim()) ? (
-        <Txt key={index} selectable>
+        <Txt key={index} variant={size} selectable>
           {accentRoom(wordsOf(part))}
           <Inline tokens={part} />
         </Txt>
@@ -162,6 +165,7 @@ function Quote({ quote, depth }: { quote: Tokens.Blockquote; depth: number }) {
 
 const styles = StyleSheet.create({
   blocks: { gap: spacing.md },
+  close: { gap: spacing.sm },
   chapter: { marginTop: spacing.md },
   part: { marginTop: spacing.xs },
   rest: {

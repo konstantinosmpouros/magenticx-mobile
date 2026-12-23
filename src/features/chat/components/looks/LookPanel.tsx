@@ -16,6 +16,7 @@ import { workedLine } from "../../answer";
 import { AnswerPlace, type useLooks } from "../../look";
 import { helperName, titled } from "../HelperCard";
 import { HelperLook } from "./HelperLook";
+import { Parts } from "./Part";
 import { ReadLook } from "./ReadLook";
 import { ResearchLook } from "./ResearchLook";
 import { SourcesLook } from "./SourcesLook";
@@ -33,7 +34,7 @@ type LookPanelProps = {
 
 export function LookPanel({ looks, conversationId, messages }: LookPanelProps) {
   const { t } = useTranslation();
-  const { open, current, deep, look, back, close } = looks;
+  const { open, current, depth, look, back, close } = looks;
   const tree = useTasks(({ trees }) => trees[conversationId]);
   if (!current) return null;
 
@@ -47,7 +48,7 @@ export function LookPanel({ looks, conversationId, messages }: LookPanelProps) {
     open,
     tall: current.kind === "read",
     onClose: close,
-    onBack: deep ? back : undefined,
+    onBack: depth > 1 ? back : undefined,
   };
   /** The part of the answer it is about, as it is now. */
   const part = <K extends TimelineBlock["kind"]>(kind: K, is: (block: Of<K>) => boolean) =>
@@ -82,6 +83,17 @@ export function LookPanel({ looks, conversationId, messages }: LookPanelProps) {
             }
           >
             {message ? <WorkLook message={message} /> : null}
+          </Sheet>
+        );
+      case "page":
+        return (
+          <Sheet
+            {...frame}
+            page={`${depth} ${current.title}`}
+            title={current.title}
+            under={current.under}
+          >
+            <Parts key={depth}>{current.body}</Parts>
           </Sheet>
         );
       case "research": {

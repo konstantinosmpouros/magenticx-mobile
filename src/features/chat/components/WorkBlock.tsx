@@ -3,6 +3,7 @@
  * one comes, this one goes up and out of sight, and the new one rises in its
  * place. Once it is past, the line says what came of it.
  */
+import { use } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 import Animated, {
@@ -17,6 +18,7 @@ import { useTheme } from "@/shared/theme/useTheme";
 import { Icon } from "@/shared/ui/Icon";
 import { Txt } from "@/shared/ui/Txt";
 
+import { ServerNames } from "../hooks/useServers";
 import { stepsOf, type ThinkingBlock } from "../steps";
 import { WorkLine } from "./WorkLine";
 
@@ -44,10 +46,11 @@ type WorkBlockProps = {
 export function WorkBlock({ block, running }: WorkBlockProps) {
   const { t } = useTranslation();
   const { colors } = useTheme();
+  const serverOf = use(ServerNames);
   if (!running || block.endedAt !== undefined)
     return <WorkLine label={finalCoTTitle(block.items) ?? t("steps.title")} />;
 
-  const { id, icon, title } = stepsOf(block, running, t).at(-1) ?? {
+  const { id, icon, title } = stepsOf(block, { going: running, t, serverOf }).at(-1) ?? {
     ...{ id: "none", icon: undefined },
     title: t("chat.thinking"),
   };

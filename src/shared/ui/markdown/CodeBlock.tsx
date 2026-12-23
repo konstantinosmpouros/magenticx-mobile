@@ -14,7 +14,14 @@ import { INSET, Panel } from "./Panel";
 const MOST = 18;
 const FIRST = 14;
 
-export function CodeBlock({ code, info }: { code: string; info?: string }) {
+type CodeBlockProps = {
+  code: string;
+  info?: string;
+  /** In place of the language. */
+  name?: string;
+};
+
+export function CodeBlock({ code, info, name }: CodeBlockProps) {
   const { t } = useTranslation();
   const { colors } = useTheme();
   const [all, setAll] = useState(false);
@@ -31,9 +38,10 @@ export function CodeBlock({ code, info }: { code: string; info?: string }) {
   return (
     <Panel
       name={
-        language === "mermaid"
+        name ??
+        (language === "mermaid"
           ? t("markdown.diagram")
-          : (languageName(language) ?? t("markdown.code"))
+          : (languageName(language) ?? t("markdown.code")))
       }
       copies={code}
     >

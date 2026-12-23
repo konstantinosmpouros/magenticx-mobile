@@ -18,6 +18,7 @@ type Options<T> = {
   body?: unknown;
   csrf?: boolean;
   fallbackMessage?: string;
+  errorMessages?: Partial<Record<number, string>>;
   schema?: ZodType<T>;
   signal?: AbortSignal;
 };

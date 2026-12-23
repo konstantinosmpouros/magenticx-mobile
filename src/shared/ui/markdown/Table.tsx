@@ -34,7 +34,27 @@ const widthOf = (tokens: Token[] = []): number =>
     0,
   );
 
-export function Table({ table }: { table: Tokens.Table }) {
+type TableProps = {
+  table: Tokens.Table;
+  name?: string;
+  /** Only so many of its rows, for now. All of them are copied. */
+  most?: number;
+};
+
+/** Plain words as a table. */
+export const tableOf = (columns: string[], rows: string[][]): Tokens.Table => {
+  const cell = (text: string, header: boolean): Tokens.TableCell => ({
+    ...{ text, header, align: null },
+    tokens: [{ type: "text", raw: text, text, escaped: true }],
+  });
+  return {
+    ...{ type: "table", raw: "", align: columns.map(() => null) },
+    header: columns.map((text) => cell(text, true)),
+    rows: rows.map((row) => row.map((text) => cell(text, false))),
+  };
+};
+
+export function Table({ table, name, most }: TableProps) {
   const { t } = useTranslation();
   const { colors } = useTheme();
   const [room, setRoom] = useState(0);
@@ -52,7 +72,10 @@ export function Table({ table }: { table: Tokens.Table }) {
   const whole = columns.reduce((sum, { width }) => sum + width, 0);
   const wider = Math.max(1, (room - 2 * INSET) / whole);
   return (
-    <Panel name={t("markdown.table")} copies={words.map((row) => row.join("\t")).join("\n")}>
+    <Panel
+      name={name ?? t("markdown.table")}
+      copies={words.map((row) => row.join("\t")).join("\n")}
+    >
       <ScrollView
         horizontal
         onLayout={({ nativeEvent }) => setRoom(nativeEvent.layout.width)}
@@ -60,7 +83,7 @@ export function Table({ table }: { table: Tokens.Table }) {
         contentContainerStyle={styles.inside}
       >
         <View>
-          {rows.map((row, index) => (
+          {rows.slice(0, most && most + 1).map((row, index) => (
             <View
               key={index}
               style={[

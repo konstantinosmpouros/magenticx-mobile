@@ -1,5 +1,5 @@
 /** What of an answer is being looked at more closely: a card or a source opens it, in a panel. */
-import { createContext, use, useState } from "react";
+import { createContext, use, useState, type ReactNode } from "react";
 
 import type { AttachmentOut } from "@/core";
 import type { StoredFile } from "@/shared/files";
@@ -23,7 +23,11 @@ export type Look =
   | { kind: "research"; messageId: string; id: string }
   | { kind: "workflow"; messageId: string; id: string }
   | { kind: "helper"; messageId: string; id: string }
-  | { kind: "task"; id: string };
+  | { kind: "task"; id: string }
+  /** Something that is past and goes on no more: what a tool brought, or a part of that. */
+  | ({ kind: "page" } & Page);
+
+export type Page = { title: string; under?: string; body: ReactNode };
 
 export type ReadAbout = Extract<Look, { kind: "read" }>;
 
@@ -52,7 +56,7 @@ export function useLooks() {
     open,
     /** Stays after it closed, for as long as it takes to slide away. */
     current: trail.at(-1),
-    deep: trail.length > 1,
+    depth: trail.length,
     look: (next: Look) =>
       setLooks((now) => ({ open: true, trail: now.open ? [...now.trail, next] : [next] })),
     back: () => setLooks((now) => ({ ...now, trail: now.trail.slice(0, -1) })),

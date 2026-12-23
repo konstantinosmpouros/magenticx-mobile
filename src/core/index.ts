@@ -100,7 +100,12 @@ export {
   replaceCitationMarkers,
 } from "./platform/shared/lib/citations";
 export { transformAgent } from "./platform/shared/lib/consts/transforms/agent";
-export { CanvasDocumentVersionSchema, WireObjectArraySchema } from "./platform/shared/lib/schemas";
+export {
+  CanvasDocumentVersionSchema,
+  parseToolResultImages,
+  WireObjectArraySchema,
+  type ToolResultImage,
+} from "./platform/shared/lib/schemas";
 export { VOICE_IDLE_MS } from "./platform/shared/lib/consts/voice";
 export {
   answerText,
@@ -153,20 +158,34 @@ export {
   failureText,
   humanReason,
   isPartialSuccess,
+  mcpFailure,
   ownFailureSentence,
+  relativePath,
+  splitRelative,
   streamingToolTitle,
+  taskErrorWords,
 } from "./platform/features/chat/lib/toolOutcome";
 export {
   asToolArgs,
+  basename,
   humaniseName,
   isMcpTool,
   isRoutineSuccess,
+  parseCommentListing,
+  parseCommentToolResult,
+  parseGrep,
+  parsePastChats,
+  parsePathList,
+  parseSuggestionReviewResult,
+  parseTaskCheck,
+  parseTaskList,
   parseToolArgs,
   REVIEW_SUGGESTIONS_TOOL,
   reviewSuggestionsTitle,
   titleFromArgs,
   toolMeta,
   toolTitle,
+  undoDoubleEscaping,
 } from "./platform/features/chat/lib/toolPresentation";
 export {
   formatWorkedDuration,
@@ -174,6 +193,17 @@ export {
   splitWorkedBlocks,
   workedDurationMs,
 } from "./platform/features/chat/lib/workedRow";
+export { findMcpToolOrigin } from "./platform/features/chat/lib/mcpToolDirectory";
+export { mcpToolTitle } from "./platform/features/chat/lib/mcpToolPresentation";
+export {
+  findRecordList,
+  parseJsonResult,
+  recordRow,
+  type JsonRecord,
+  type RecordList,
+} from "./platform/features/chat/lib/jsonResult";
+export { getMcpServers } from "./platform/shared/lib/api/plugins";
+export { formatDate, formatNumber } from "./adapters/format";
 export { parseEvictedToolResult } from "./platform/shared/lib/evictedToolResult";
 export { toolIconFor } from "./platform/shared/lib/consts/tools";
 export {

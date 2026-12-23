@@ -21,6 +21,7 @@ import { useWorkspace, type ChatMessage, type UserMessage } from "@/shared/works
 import { jobOf } from "../answer";
 import { useAnswerMood } from "../hooks/useAnswerMood";
 import { useFind } from "../hooks/useFind";
+import { ServerNames, useServers } from "../hooks/useServers";
 import { Sources, useSources } from "../hooks/useSources";
 import { useLooks } from "../look";
 import { ChatBar } from "./ChatBar";
@@ -71,6 +72,7 @@ export function ChatScreen({ conversationId: opened }: ChatScreenProps) {
   const { find, start: startFinding, index: found } = useFind(messages);
   const focused = useIsFocused();
   const sources = useSources(conversationId, messages);
+  const servers = useServers();
   const looks = useLooks();
   const { look } = looks;
   const saved = conversation?.saved;
@@ -153,95 +155,97 @@ export function ChatScreen({ conversationId: opened }: ChatScreenProps) {
   const state = conversation?.state ?? "loading";
   return (
     <Sources value={sources}>
-      <View style={[styles.fill, { backgroundColor: colors.background, paddingTop: insets.top }]}>
-        {find ? (
-          <FindBar {...find} />
-        ) : (
-          <ChatBar conversationId={conversationId} onFind={startFinding} />
-        )}
-        <Finding value={find?.query ?? ""}>
-          <KeyboardAvoidingView behavior="padding" style={styles.fill}>
-            <FlatList
-              ref={list}
-              data={messages}
-              keyExtractor={(message) => message.id}
-              renderItem={({ item, index }) => (
-                <MessageRow
-                  message={item}
-                  conversationId={conversationId}
-                  ends={messages[index + 1]?.role !== "assistant"}
-                  onEdit={setEditing}
-                  onLook={look}
-                />
-              )}
-              onScrollToIndexFailed={({ index, averageItemLength }) => {
-                // Not drawn yet: go near it, and try again once it is.
-                list.current?.scrollToOffset({
-                  offset: averageItemLength * index,
-                  animated: false,
-                });
-                setTimeout(() => {
-                  list.current?.scrollToIndex({ index, viewPosition: 0, viewOffset: 12 });
-                }, NEAR_MS);
-              }}
-              contentContainerStyle={[styles.content, { paddingBottom }]}
-              keyboardShouldPersistTaps="handled"
-              keyboardDismissMode="interactive"
-              onContentSizeChange={follow}
-              onLayout={follow}
-              onScroll={({ nativeEvent: { contentOffset, contentSize, layoutMeasurement } }) => {
-                const left = contentSize.height - contentOffset.y - layoutMeasurement.height;
-                // The list also moves by itself as it grows: only a hand leaves the end.
-                if (left < FOLLOW_DISTANCE) following.current = true;
-                else if (pushed.current) following.current = false;
-              }}
-              onScrollBeginDrag={() => {
-                following.current = false;
-                pushed.current = true;
-              }}
-              onScrollEndDrag={() => {
-                pushed.current = false;
-              }}
-              onMomentumScrollBegin={() => {
-                pushed.current = true;
-              }}
-              onMomentumScrollEnd={() => {
-                pushed.current = false;
-              }}
-              scrollEventThrottle={32}
-              ListEmptyComponent={
-                state === "ready" || state === "missing" ? (
-                  <Txt variant="title" accessibilityRole="header">
-                    {t(state === "ready" ? "chat.empty" : "chat.missing")}
-                  </Txt>
-                ) : (
-                  <LoadState state={state} onRetry={() => void open(conversationId)} />
-                )
-              }
-              ListFooterComponent={
-                waiting.length > 0 ? (
-                  <View style={styles.waiting}>
-                    {waiting.map((item) =>
-                      item.kind === "approval" ? (
-                        <ApprovalCard
-                          key={item.id}
-                          request={item}
-                          onPress={() => router.push(`/approvals/${encodeURIComponent(item.id)}`)}
-                        />
-                      ) : (
-                        <QuestionCard key={item.id} request={item} />
-                      ),
-                    )}
-                  </View>
-                ) : job ? (
-                  <JobProgress job={job} />
-                ) : undefined
-              }
-            />
-          </KeyboardAvoidingView>
-        </Finding>
-      </View>
-      <LookPanel looks={looks} conversationId={conversationId} messages={messages} />
+      <ServerNames value={servers}>
+        <View style={[styles.fill, { backgroundColor: colors.background, paddingTop: insets.top }]}>
+          {find ? (
+            <FindBar {...find} />
+          ) : (
+            <ChatBar conversationId={conversationId} onFind={startFinding} />
+          )}
+          <Finding value={find?.query ?? ""}>
+            <KeyboardAvoidingView behavior="padding" style={styles.fill}>
+              <FlatList
+                ref={list}
+                data={messages}
+                keyExtractor={(message) => message.id}
+                renderItem={({ item, index }) => (
+                  <MessageRow
+                    message={item}
+                    conversationId={conversationId}
+                    ends={messages[index + 1]?.role !== "assistant"}
+                    onEdit={setEditing}
+                    onLook={look}
+                  />
+                )}
+                onScrollToIndexFailed={({ index, averageItemLength }) => {
+                  // Not drawn yet: go near it, and try again once it is.
+                  list.current?.scrollToOffset({
+                    offset: averageItemLength * index,
+                    animated: false,
+                  });
+                  setTimeout(() => {
+                    list.current?.scrollToIndex({ index, viewPosition: 0, viewOffset: 12 });
+                  }, NEAR_MS);
+                }}
+                contentContainerStyle={[styles.content, { paddingBottom }]}
+                keyboardShouldPersistTaps="handled"
+                keyboardDismissMode="interactive"
+                onContentSizeChange={follow}
+                onLayout={follow}
+                onScroll={({ nativeEvent: { contentOffset, contentSize, layoutMeasurement } }) => {
+                  const left = contentSize.height - contentOffset.y - layoutMeasurement.height;
+                  // The list also moves by itself as it grows: only a hand leaves the end.
+                  if (left < FOLLOW_DISTANCE) following.current = true;
+                  else if (pushed.current) following.current = false;
+                }}
+                onScrollBeginDrag={() => {
+                  following.current = false;
+                  pushed.current = true;
+                }}
+                onScrollEndDrag={() => {
+                  pushed.current = false;
+                }}
+                onMomentumScrollBegin={() => {
+                  pushed.current = true;
+                }}
+                onMomentumScrollEnd={() => {
+                  pushed.current = false;
+                }}
+                scrollEventThrottle={32}
+                ListEmptyComponent={
+                  state === "ready" || state === "missing" ? (
+                    <Txt variant="title" accessibilityRole="header">
+                      {t(state === "ready" ? "chat.empty" : "chat.missing")}
+                    </Txt>
+                  ) : (
+                    <LoadState state={state} onRetry={() => void open(conversationId)} />
+                  )
+                }
+                ListFooterComponent={
+                  waiting.length > 0 ? (
+                    <View style={styles.waiting}>
+                      {waiting.map((item) =>
+                        item.kind === "approval" ? (
+                          <ApprovalCard
+                            key={item.id}
+                            request={item}
+                            onPress={() => router.push(`/approvals/${encodeURIComponent(item.id)}`)}
+                          />
+                        ) : (
+                          <QuestionCard key={item.id} request={item} />
+                        ),
+                      )}
+                    </View>
+                  ) : job ? (
+                    <JobProgress job={job} />
+                  ) : undefined
+                }
+              />
+            </KeyboardAvoidingView>
+          </Finding>
+        </View>
+        <LookPanel looks={looks} conversationId={conversationId} messages={messages} />
+      </ServerNames>
     </Sources>
   );
 }
