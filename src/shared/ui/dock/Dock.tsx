@@ -40,6 +40,8 @@ import {
   DOCK_CLEARANCE,
   frameFor,
   halfPath,
+  haloPath,
+  haloShare,
   insetUnderKeyboard,
   isCall,
   lowered,
@@ -72,7 +74,8 @@ function useFrame(shape: DockShape, spot?: PetSpot) {
   const progress = useSharedValue(1);
   const frame = useDerivedValue(() => mixFrames(from.get(), to.get(), progress.get()));
   useEffect(() => {
-    const opening = to.get().open !== target.open;
+    const { open, halo } = to.get();
+    const opening = open !== target.open || halo !== target.halo;
     from.set(mixFrames(from.get(), to.get(), progress.get()));
     to.set(target);
     progress.set(0);
@@ -101,8 +104,9 @@ function useKeyboardRoom(insetBottom: number) {
   useEffect(() => {
     own.set(withTiming(aside ? 0 : 1, { duration: 300 }));
   }, [aside, own]);
+  // With a keyboard of its own the phone says one is open that takes no room: then nothing moves.
   return useDerivedValue(
-    () => own.get() * (-keyboard.height.get() - covered * keyboard.progress.get()),
+    () => own.get() * Math.max(0, -keyboard.height.get() - covered * keyboard.progress.get()),
   );
 }
 
@@ -125,12 +129,15 @@ function DockView({ config }: { config: DockConfig }) {
   const right = useAnimatedProps(() => ({
     d: halfPath(lowered(frame.value, pose.value.dipRight * frame.value.play), "right"),
   }));
+  const halo = useAnimatedProps(() => ({ d: haloPath(frame.value) }));
   const sunk = useAnimatedStyle(() => ({ transform: [{ translateY: frame.value.drop }] }));
   const lifted = useAnimatedStyle(() => ({
     transform: [{ translateY: -taken.value }],
   }));
-  // The page's fade belongs to the dock: it leaves as the magnet opens.
-  const faded = useAnimatedStyle(() => ({ opacity: Math.max(0, 1 - frame.value.open * 2) }));
+  // The page's fade belongs to the dock: it leaves as the magnet opens and lets the pet out.
+  const faded = useAnimatedStyle(() => ({
+    opacity: Math.max(0, 1 - frame.value.open * 2, haloShare(frame.value)),
+  }));
   const reach = width / 4;
   const body = playBody(width);
   const pet = useAnimatedStyle(() => {
@@ -162,7 +169,7 @@ function DockView({ config }: { config: DockConfig }) {
   const rects = actionRects(target);
   const call = isCall(config.shape);
   const Action = call ? DockCallButton : DockActionButton;
-  const free = target.open === 1 && target.hidden === 0;
+  const free = target.open === 1 && target.hidden === 0 && haloShare(target) === 0;
   // Where the page starts to fade, a line higher when a hint sits above the dock.
   const files = useFilesHeight();
   const above = config.composer ? files : 0;
@@ -216,6 +223,7 @@ function DockView({ config }: { config: DockConfig }) {
             stroke={colors.ink}
             strokeWidth={0.6}
           />
+          <AnimatedPath animatedProps={halo} fill={colors.ink} />
         </Svg>
       </Animated.View>
 

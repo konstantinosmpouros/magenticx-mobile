@@ -11,7 +11,7 @@ The app has its own look. It shares the platform's name, logo and pet, not its s
 | Name | **magenticX**, and **MX** under the icon |
 | Logo | The magnet with the ball, flat, black and white |
 | Icon | White magnet on black. On iPhone in dark mode, black on white |
-| Colour | Pure black and white with a few greys. Colour belongs to the pet, so there is no accent colour |
+| Colour | Pure black and white with a few greys. Colour belongs to the pet and to the person's own photo, so there is no accent colour |
 | Themes | Light and dark, one design inverted. Follows the phone until the person chooses in the settings |
 | Typeface | Geologica, drawn for Greek too |
 | Sizes | **Four for the whole app**: 28 the one title of a screen, 20 what matters in it, 16 to read, 14 for details. Emphasis comes from place, not from ever larger or bolder letters |
@@ -23,7 +23,7 @@ The app has its own look. It shares the platform's name, logo and pet, not its s
 | Shape | Where | What it does |
 | --- | --- | --- |
 | `field` | Home | One text field from edge to edge, the pet free above it. With the keyboard up the pet moves up and gets smaller |
-| `composer` | Chat | The pet slides right and the bar is the text field |
+| `composer` | Chat | The bar is the text field, and the pet sits small at its right end in a round of the bar's own colour, all the way round it. The round is only a little taller than the bar, above and below alike: never an arch over its head |
 | `bar` | Approval | Two actions, the pet in the middle opens voice |
 | `play` | Sign-in | The magnet is open, its two pills are the two ways in, and the pet plays (`play.ts`). Its home is the middle of the screen, where it floats, circles and turns over. Now and then it drops onto the pills, hops, rolls, hides and springs back up. A tap makes it turn over. **It never sleeps here**: a sleeping pet does not welcome |
 | `open` | Sign-in, after a refusal | The same two pills, and the pet is sorry instead of playing |
@@ -52,11 +52,12 @@ A screen says what the dock shows with `useDock(...)`. The dock is drawn once, a
 
 | Panel | From | Holds |
 | --- | --- | --- |
-| Conversations | Left, the app slides aside | Search, a new conversation, past ones by day, settings. Three dots: still working. One dot: a message not seen yet |
+| Conversations | Left, the app slides aside | Search, a new conversation, past ones by day. At the bottom the person, with their photo or their initials, who opens the settings. Three dots: still working. One dot: a message not seen yet |
 | Agents, characters, files to add, notifications, settings | Below, where the thumb is | One component (`shared/ui/panels/Sheet`), closed by a pull, the cross, a tap outside or Android's back |
 
 - **The characters' sheet does not darken the screen**: the character steps back above it, to be seen while it changes. The 24 are two rows that slide sideways, so the sheet stays low.
 - **Notifications hold only what waits for the person**: approvals and questions, as cards. Running work shows in the list and inside its own conversation.
+- **Settings start with the person**, large in the middle. Every line under them has an icon and says how it stands now; a line with more options opens in place, and closes once one is chosen.
 - **Settings hold what makes sense on a phone.** Providers, usage and data export stay on the platform, and the panel says so.
 
 **The plus** stands first in the field, at home and in a conversation. It opens a sheet with photos, the camera and files, each through the phone's own picker. What was chosen waits in a row above the field, a picture as itself and anything else by name, and then sits above the words of the message. The limits are the platform's: 5 files, 25 MB in total.

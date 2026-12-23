@@ -11,7 +11,13 @@ import { create } from "zustand";
 import { AUTH_BASE_PATH, carryRequestsWith } from "@/core";
 
 import { ApiError, ask, OfflineError, send, type RequestOptions } from "./http";
-import { SessionAnswerSchema, type KeptSession, type SessionAnswer, type User } from "./schemas";
+import {
+  SessionAnswerSchema,
+  SessionCheckSchema,
+  type KeptSession,
+  type SessionAnswer,
+  type User,
+} from "./schemas";
 import { clearVault, readVault, writeVault } from "./vault";
 
 type SessionState = {
@@ -29,6 +35,10 @@ type SessionState = {
   leave: () => Promise<void>;
 };
 
+/** What the person is called: the name they chose, or the one they sign in with. */
+export const nameOf = ({ user }: Pick<SessionState, "user">): string =>
+  user?.displayName ?? user?.username ?? "";
+
 const NOBODY = { status: "signedOut", user: null, provider: null } as const;
 /** A token this close to its end is as good as over. */
 const MARGIN_MS = 60_000;
@@ -45,7 +55,7 @@ export const useSession = create<SessionState>()((set, get) => ({
     if (!kept) return set(NOBODY);
     get().open();
     // It may have been ended from another device. Without a network the person stays in.
-    await authorized(`${AUTH_BASE_PATH}/session`).catch(() => undefined);
+    await check().catch(() => undefined);
   },
   admit: keep,
   open: () => {
@@ -66,6 +76,17 @@ async function keep(answer: SessionAnswer, provider: string): Promise<void> {
     accessUntil: Date.now() + answer.expires_in * 1000,
     refresh: answer.refresh_token,
   };
+  await writeVault(kept);
+}
+
+/** Whether the session still counts, and who the person is by now: a name or a photo may have changed. */
+async function check(): Promise<void> {
+  const response = await authorized(`${AUTH_BASE_PATH}/session`);
+  const { user } = SessionCheckSchema.parse(await response.json());
+  // Signed out, or someone else signed in, while the answer was on its way.
+  if (kept?.user.id !== user.id) return;
+  kept = { ...kept, user };
+  useSession.setState({ user });
   await writeVault(kept);
 }
 

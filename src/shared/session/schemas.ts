@@ -5,6 +5,8 @@ const UserSchema = z.object({
   id: z.string(),
   username: z.string(),
   displayName: z.string().nullish(),
+  /** When they last put up a photo of their own. Without it there is none. */
+  avatarUpdatedAt: z.string().nullish(),
 });
 
 /** `AppSessionResponse` of the bridge. */
@@ -19,6 +21,9 @@ export const SessionAnswerSchema = z.object({
 
 export type SessionAnswer = z.infer<typeof SessionAnswerSchema>;
 export type User = z.infer<typeof UserSchema>;
+
+/** `GET /auth/session`: the person as the platform knows them now. */
+export const SessionCheckSchema = z.object({ user: UserSchema });
 
 /** The session as this phone keeps it. */
 export const KeptSessionSchema = z.object({

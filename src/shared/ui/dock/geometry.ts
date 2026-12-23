@@ -7,7 +7,7 @@
  * here is a worklet: it runs on the UI thread, once per frame while it moves.
  */
 
-/** `bar` two actions, `composer` a text field, `open` two separate pills with the pet free, `away` only the pet, `play` the pet small on the two pills,
+/** `bar` two actions, `composer` a text field with the pet in a round of its own at the end, `open` two separate pills with the pet free, `away` only the pet, `play` the pet small on the two pills,
  * `field` one text field from edge to edge with the pet free above it, `call` two round controls with the pet free,
  * `inside` the same two with the pet gone into something the screen draws. */
 export type DockShape = "bar" | "composer" | "open" | "away" | "play" | "field" | "call" | "inside";
@@ -19,9 +19,7 @@ export type DockFrame = {
   left: number;
   right: number;
   bottom: number;
-  /** Top edge of each side. Level with the arch's centre, that side is only the arch's leg. */
-  topL: number;
-  topR: number;
+  top: number;
   /** The arch: centre, outer and inner radius. */
   cx: number;
   cy: number;
@@ -33,6 +31,8 @@ export type DockFrame = {
   gap: number;
   /** 0 pills, 1 circles. */
   disc: number;
+  /** The round at the end of the left side that holds the pet: its radius. As small as the side's own end, it is not there. */
+  halo: number;
   /** How far the controls have sunk below their place. */
   drop: number;
   petX: number;
@@ -70,6 +70,10 @@ export const CAPTION = 26;
 const SOFT = 2 / 3;
 const CIRCLE = 0.5523;
 const PET_IN_DOCK = 82;
+/** The round that holds the pet in the composer: a little taller than the bar, above and below alike. */
+const HALO = 38;
+const NO_HALO = DOCK_HEIGHT / 2;
+const PET_IN_HALO = 72;
 /** What the top of home takes: the switch, the agent's name and its line. */
 const UNDER_TITLE = 150;
 
@@ -107,8 +111,7 @@ export function frameFor(shape: DockShape, screen: Screen, spot?: PetSpot): Dock
     left: MARGIN,
     right: width - MARGIN,
     bottom,
-    topL: top,
-    topR: top,
+    top,
     cx: width / 2,
     cy,
     outer: OUTER,
@@ -116,6 +119,7 @@ export function frameFor(shape: DockShape, screen: Screen, spot?: PetSpot): Dock
     open: 0,
     gap: HALF_GAP,
     disc: 0,
+    halo: NO_HALO,
     drop: 0,
     petX: width / 2,
     petY: bottom - 30,
@@ -127,8 +131,16 @@ export function frameFor(shape: DockShape, screen: Screen, spot?: PetSpot): Dock
   };
   if (shape === "bar") return bar;
   if (shape === "composer") {
-    const cx = width - MARGIN - OUTER;
-    return { ...bar, cx, topR: cy, petX: cx };
+    // One side alone, as in `field`. Its end and the round share a centre, so the round grows out of it.
+    return {
+      ...bar,
+      open: 1,
+      cx: width - MARGIN - HALO + NO_HALO + HALF_GAP,
+      halo: HALO,
+      petX: width - MARGIN - HALO,
+      petY: top + DOCK_HEIGHT / 2,
+      petSize: PET_IN_HALO,
+    };
   }
   const call = isCall(shape);
   const words = insetTop + (height < 720 ? 172 : 196) + (shape === "open" || call ? 40 : 0);
@@ -154,8 +166,7 @@ export function frameFor(shape: DockShape, screen: Screen, spot?: PetSpot): Dock
     left: width / 2 - DISC_GAP - DOCK_HEIGHT,
     right: width / 2 + DISC_GAP + DOCK_HEIGHT,
     bottom: bottom - CAPTION,
-    topL: top - CAPTION,
-    topR: top - CAPTION,
+    top: top - CAPTION,
     cy: cy - CAPTION,
   };
   if (shape === "inside" && spot) {
@@ -191,8 +202,7 @@ export function mixFrames(from: DockFrame, to: DockFrame, progress: number): Doc
     left: mix(from.left, to.left),
     right: mix(from.right, to.right),
     bottom: mix(from.bottom, to.bottom),
-    topL: mix(from.topL, to.topL),
-    topR: mix(from.topR, to.topR),
+    top: mix(from.top, to.top),
     cx: mix(from.cx, to.cx),
     cy: mix(from.cy, to.cy),
     outer: mix(from.outer, to.outer),
@@ -200,6 +210,7 @@ export function mixFrames(from: DockFrame, to: DockFrame, progress: number): Doc
     open: mix(from.open, to.open),
     gap: mix(from.gap, to.gap),
     disc: mix(from.disc, to.disc),
+    halo: mix(from.halo, to.halo),
     drop: mix(from.drop, to.drop),
     petX: mix(from.petX, to.petX),
     petY: mix(from.petY, to.petY),
@@ -215,8 +226,8 @@ export function mixFrames(from: DockFrame, to: DockFrame, progress: number): Doc
 export function lowered(frame: DockFrame, by: number): DockFrame {
   "worklet";
   if (by === 0) return frame;
-  const { topL, topR, cy, bottom } = frame;
-  return { ...frame, topL: topL + by, topR: topR + by, cy: cy + by, bottom: bottom + by };
+  const { top, cy, bottom } = frame;
+  return { ...frame, top: top + by, cy: cy + by, bottom: bottom + by };
 }
 
 /** A path that draws nothing, for a side that is not there. */
@@ -230,14 +241,13 @@ const NOTHING = "M0 0Z";
  */
 export function halfPath(frame: DockFrame, side: "left" | "right"): string {
   "worklet";
-  const { cx, cy, outer, bottom, open } = frame;
+  const { cx, cy, outer, top, bottom, open } = frame;
   const retract = Math.min(1, open * 2);
   const round = Math.max(0, open * 2 - 1);
   const inner = frame.inner + (frame.gap - frame.inner) * round;
   const most = CORNER + (DOCK_HEIGHT / 2 - CORNER) * frame.disc;
   const reach = SOFT + (CIRCLE - SOFT) * frame.disc;
   const sign = side === "left" ? -1 : 1;
-  const top = side === "left" ? frame.topL : frame.topR;
   const end = side === "left" ? cx - frame.left : frame.right - cx;
   // Pushed off the edge, this side is not there.
   if (round > 0 && end - inner < 2) return NOTHING;
@@ -293,15 +303,45 @@ export function halfPath(frame: DockFrame, side: "left" | "right"): string {
   );
 }
 
+/** How much of the round that holds the pet is there, 0..1. */
+export function haloShare({ halo }: DockFrame): number {
+  "worklet";
+  return (halo - NO_HALO) / (HALO - NO_HALO);
+}
+
+/** The middle of the round that holds the pet. */
+function haloCentre({ cx, gap, top }: DockFrame) {
+  "worklet";
+  return { x: cx - gap - NO_HALO, y: top + NO_HALO };
+}
+
+/** The round that holds the pet, joined to the bar above and below by a soft curve. */
+export function haloPath(frame: DockFrame): string {
+  "worklet";
+  const { halo, top, bottom } = frame;
+  if (halo - NO_HALO < 0.1) return NOTHING;
+  const { x, y } = haloCentre(frame);
+  // Each joint is part of a circle that touches both the bar's edge and the round.
+  const away = Math.sqrt((halo + FILLET) ** 2 - (NO_HALO + FILLET) ** 2);
+  const share = halo / (halo + FILLET);
+  const touch = x - away * share;
+  const rise = (NO_HALO + FILLET) * share;
+  const at = (a: number, b: number) => `${a.toFixed(2)} ${b.toFixed(2)}`;
+  const joint = `A${FILLET} ${FILLET} 0 0 0`;
+  return (
+    `M${at(x - away, top)}${joint} ${at(touch, y - rise)}` +
+    `A${halo.toFixed(2)} ${halo.toFixed(2)} 0 1 1 ${at(touch, y + rise)}` +
+    `${joint} ${at(x - away, bottom)}Z`
+  );
+}
+
 /** The rectangle of each action, at rest. */
 export function actionRects(frame: DockFrame) {
-  const edge = frame.open === 1 ? frame.gap : frame.outer - 2;
+  const { left, right, top, cx, open, gap, outer, halo } = frame;
+  const edge = open === 1 ? gap : outer - 2;
+  const end = halo > NO_HALO ? haloCentre(frame).x - halo + 2 : cx - edge;
   return {
-    left: { left: frame.left, width: Math.max(0, frame.cx - edge - frame.left), top: frame.topL },
-    right: {
-      left: frame.cx + edge,
-      width: Math.max(0, frame.right - frame.cx - edge),
-      top: frame.topR,
-    },
+    left: { left, width: Math.max(0, end - left), top },
+    right: { left: cx + edge, width: Math.max(0, right - cx - edge), top },
   };
 }

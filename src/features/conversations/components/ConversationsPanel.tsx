@@ -1,4 +1,4 @@
-/** Past conversations by day, with a search, a new one at the top and the settings at the bottom. */
+/** Past conversations by day, with a search, a new one at the top and the person at the bottom, who opens the settings. */
 import { useRouter } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -12,9 +12,11 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { nameOf, useSession } from "@/shared/session";
 import { radius, spacing, typography } from "@/shared/theme/tokens";
 import { useTheme } from "@/shared/theme/useTheme";
-import { Icon, type IconName } from "@/shared/ui/Icon";
+import { Face } from "@/shared/ui/Face";
+import { Icon } from "@/shared/ui/Icon";
 import { LoadState } from "@/shared/ui/LoadState";
 import { usePanels } from "@/shared/ui/panels";
 import { Txt } from "@/shared/ui/Txt";
@@ -35,6 +37,7 @@ export function ConversationsPanel() {
   const loadMore = useWorkspace((work) => work.loadMore);
   const opened = usePanels((panels) => panels.menu);
   const { closeAll, openSheet } = usePanels.getState();
+  const name = useSession(nameOf);
   const [query, setQuery] = useState("");
   const field = useRef<TextInputInstance>(null);
   const searching = query.trim() !== "";
@@ -81,14 +84,17 @@ export function ConversationsPanel() {
           style={[typography.body, styles.input, { color: colors.ink }]}
         />
       </View>
-      <PanelButton
-        icon="pen"
-        label={t("chats.new")}
+      <Pressable
+        accessibilityRole="button"
         onPress={() => {
           leave();
           router.dismissTo("/");
         }}
-      />
+        style={({ pressed }) => [styles.button, { opacity: pressed ? 0.5 : 1 }]}
+      >
+        <Icon name="pen" color={colors.ink} />
+        <Txt variant="label">{t("chats.new")}</Txt>
+      </Pressable>
       <SectionList
         style={styles.list}
         sections={byDay(recent, query)}
@@ -114,28 +120,23 @@ export function ConversationsPanel() {
           </View>
         }
       />
-      <PanelButton
-        icon="settings"
-        label={t("chats.settings")}
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={t("chats.settings")}
+        accessibilityValue={{ text: name }}
         onPress={() => openSheet("settings")}
-      />
+        style={({ pressed }) => [
+          styles.person,
+          { backgroundColor: colors.soft, opacity: pressed ? 0.6 : 1 },
+        ]}
+      >
+        <Face name={name} size={40} />
+        <Txt variant="label" numberOfLines={1} style={styles.name}>
+          {name}
+        </Txt>
+        <Icon name="settings" color={colors.muted} />
+      </Pressable>
     </View>
-  );
-}
-
-type PanelButtonProps = { icon: IconName; label: string; onPress: () => void };
-
-function PanelButton({ icon, label, onPress }: PanelButtonProps) {
-  const { colors } = useTheme();
-  return (
-    <Pressable
-      accessibilityRole="button"
-      onPress={onPress}
-      style={({ pressed }) => [styles.button, { opacity: pressed ? 0.5 : 1 }]}
-    >
-      <Icon name={icon} color={colors.ink} />
-      <Txt variant="label">{label}</Txt>
-    </Pressable>
   );
 }
 
@@ -159,5 +160,16 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
   },
   list: { flex: 1 },
+  person: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    minHeight: 60,
+    marginTop: spacing.sm,
+    paddingLeft: 10,
+    paddingRight: 18,
+    borderRadius: 30,
+  },
+  name: { flex: 1 },
   day: { paddingTop: 18, paddingBottom: 4, paddingHorizontal: 14 },
 });

@@ -5,6 +5,7 @@ import {
   dockTop,
   frameFor,
   halfPath,
+  haloPath,
   insetUnderKeyboard,
   mixFrames,
   type DockShape,
@@ -28,8 +29,8 @@ it("draws a complete outline at every moment of every change of shape", () => {
             frameFor(to, phone, SPOT),
             step / 20,
           );
-          for (const side of ["left", "right"] as const) {
-            const path = halfPath(frame, side);
+          const sides = (["left", "right"] as const).map((side) => halfPath(frame, side));
+          for (const path of [...sides, haloPath(frame)]) {
             expect(path).toMatch(/^M.*Z$/);
             expect(path).not.toMatch(/NaN|Infinity/);
           }
@@ -47,7 +48,7 @@ it("keeps the pet and both actions on the screen, and the free pet clear of the 
     }
     const open = frameFor("open", phone);
     // The body fills about 70% of the pet's box, the rest is its glow.
-    expect(open.petY + open.petSize * 0.35).toBeLessThan(open.topL);
+    expect(open.petY + open.petSize * 0.35).toBeLessThan(open.top);
   }
 });
 
@@ -58,8 +59,25 @@ it("lays the field from edge to edge, with nothing left of the other side", () =
     expect(left.left + left.width).toBeCloseTo(field.right);
     expect(right.width).toBe(0);
     expect(halfPath(field, "right")).toBe("M0 0Z");
-    expect(field.petY + field.petSize * 0.35).toBeLessThan(field.topL);
+    expect(field.petY + field.petSize * 0.35).toBeLessThan(field.top);
   }
+});
+
+it("holds the pet of a conversation all the way round, and hardly taller than the bar", () => {
+  for (const phone of PHONES) {
+    const frame = frameFor("composer", phone);
+    const { left, right } = actionRects(frame);
+    const body = frame.petSize * 0.35;
+    expect(frame.petY).toBeCloseTo((frame.top + frame.bottom) / 2);
+    expect(frame.halo - body).toBeGreaterThan(9);
+    expect(frame.halo - DOCK_HEIGHT / 2).toBeLessThan(9);
+    // On the screen, with the field ending before it and nothing on its other side.
+    expect(frame.petX + frame.halo).toBeLessThan(phone.width);
+    expect(left.left + left.width).toBeLessThan(frame.petX - body);
+    expect(left.width).toBeGreaterThan(200);
+    expect(right.width).toBe(0);
+  }
+  expect(haloPath(frameFor("field", PHONES[1]))).toBe("M0 0Z");
 });
 
 it("sends the pet to the spot the screen gives, and hides it there", () => {
@@ -88,7 +106,7 @@ it("gives a call two circles in the middle, with room for a word under them", ()
     expect([left.width, right.width]).toEqual([DOCK_HEIGHT, DOCK_HEIGHT]);
     expect((left.left + right.left + right.width) / 2).toBeCloseTo(phone.width / 2);
     expect(phone.height - phone.insetBottom - frame.bottom).toBeGreaterThanOrEqual(CAPTION);
-    expect(frame.petY + frame.petSize * 0.35).toBeLessThan(frame.topL);
+    expect(frame.petY + frame.petSize * 0.35).toBeLessThan(frame.top);
     // Whoever's face is above them, they stay where they are.
     expect(actionRects(frameFor("inside", phone, SPOT))).toEqual({ left, right });
   }

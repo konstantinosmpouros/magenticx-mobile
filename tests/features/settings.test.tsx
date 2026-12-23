@@ -25,7 +25,12 @@ it("changes the theme at once, keeps it on the phone, and signs out", async () =
   );
   expect(screen.getByText("Maria Lekka")).toBeTruthy();
   expect(screen.getByText("Signed in with Oracle")).toBeTruthy();
+  expect(screen.queryByRole("radio")).toBeNull();
+  await fireEvent.press(screen.getByRole("button", { name: "Theme" }));
   await fireEvent.press(screen.getByRole("radio", { name: "Dark" }));
+  // Chosen, so the line closes and says it.
+  expect(screen.queryByRole("radio")).toBeNull();
+  expect(screen.getByText("Dark")).toBeTruthy();
   expect(screen.getByTestId("mode", { includeHiddenElements: true })).toHaveTextContent("dark");
   await fireEvent.press(screen.getByRole("switch", { name: "Agent memory" }));
   await act(async () => {});

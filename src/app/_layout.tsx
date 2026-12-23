@@ -14,7 +14,7 @@ import { SettingsSheet } from "@/features/settings/components/SettingsSheet";
 import { readEnv } from "@/shared/config/env";
 import { languageFor, showLanguage, startI18n } from "@/shared/i18n";
 import { usePreferences, usePreferencesReady } from "@/shared/preferences";
-import { useSession } from "@/shared/session";
+import { nameOf, useSession } from "@/shared/session";
 import { useAppFonts } from "@/shared/theme/useAppFonts";
 import { useTheme } from "@/shared/theme/useTheme";
 import { Dock } from "@/shared/ui/dock";
@@ -84,7 +84,7 @@ export default function RootLayout() {
         <NotificationsSheet />
         <SettingsSheet
           account={{
-            name: user?.displayName ?? user?.username ?? "",
+            name: nameOf({ user }),
             provider: providerName(provider),
           }}
           onSignOut={() => {

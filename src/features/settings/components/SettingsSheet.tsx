@@ -9,11 +9,12 @@ import { Pressable, StyleSheet, View } from "react-native";
 import { usePreferences, type ThemeChoice } from "@/shared/preferences";
 import { radius, spacing } from "@/shared/theme/tokens";
 import { useTheme } from "@/shared/theme/useTheme";
-import { Icon } from "@/shared/ui/Icon";
+import { Face } from "@/shared/ui/Face";
 import { Sheet, usePanels } from "@/shared/ui/panels";
 import { Txt } from "@/shared/ui/Txt";
 
 import { Choice } from "./Choice";
+import { Row } from "./Row";
 import { Toggle } from "./Toggle";
 
 /** Each language in its own words, so that everyone finds theirs. */
@@ -46,39 +47,46 @@ export function SettingsSheet({ account, onSignOut }: SettingsSheetProps) {
   return (
     <Sheet open={open} tall title={t("settings.title")} onClose={close}>
       <View style={styles.account}>
-        <View style={[styles.person, { backgroundColor: colors.ink }]}>
-          <Icon name="person" color={colors.onInk} />
-        </View>
-        <View style={styles.words}>
-          <Txt variant="label" numberOfLines={1}>
-            {account.name}
-          </Txt>
-          <Txt variant="small" color="muted">
-            {t("settings.signedInWith", { name: account.provider })}
-          </Txt>
-        </View>
+        <Face name={account.name} size={76} />
+        <Txt variant="heading" numberOfLines={1} style={styles.name}>
+          {account.name}
+        </Txt>
+        <Txt variant="small" color="muted">
+          {t("settings.signedInWith", { name: account.provider })}
+        </Txt>
       </View>
       <Group title={t("settings.general")}>
         <Choice
+          icon="sun"
           label={t("settings.theme")}
           value={chosen.theme}
           options={themes}
           onChange={(theme) => change({ theme })}
         />
         <Choice
+          icon="globe"
           label={t("settings.language")}
           value={i18n.language}
           options={LANGUAGES}
           onChange={(language) => change({ language })}
         />
+        <Choice
+          icon="waves"
+          label={t("settings.omniVoice")}
+          value={chosen.voice}
+          options={VOICES}
+          onChange={(voice) => change({ voice })}
+        />
       </Group>
       <Group title={t("settings.notifications")}>
         <Toggle
+          icon="shield"
           label={t("settings.notifyRequests")}
           on={chosen.notifyRequests}
           onChange={(notifyRequests) => change({ notifyRequests })}
         />
         <Toggle
+          icon="chat"
           label={t("settings.notifyAnswers")}
           on={chosen.notifyAnswers}
           onChange={(notifyAnswers) => change({ notifyAnswers })}
@@ -86,36 +94,30 @@ export function SettingsSheet({ account, onSignOut }: SettingsSheetProps) {
       </Group>
       <Group title={t("settings.personalization")}>
         <Toggle
+          icon="mark"
           label={t("settings.agentMemory")}
           line={t("settings.agentMemoryLine")}
           on={chosen.agentMemory}
           onChange={(agentMemory) => change({ agentMemory })}
         />
         <Toggle
+          icon="clock"
           label={t("settings.chatHistory")}
           line={t("settings.chatHistoryLine")}
           on={chosen.chatHistory}
           onChange={(chatHistory) => change({ chatHistory })}
         />
       </Group>
-      <Group title={t("settings.voice")}>
-        <Choice
-          label={t("settings.omniVoice")}
-          value={chosen.voice}
-          options={VOICES}
-          onChange={(voice) => change({ voice })}
-        />
-      </Group>
-      <Pressable
-        accessibilityRole="button"
-        onPress={onSignOut}
-        style={({ pressed }) => [
-          styles.signOut,
-          { borderColor: colors.ink, backgroundColor: pressed ? colors.soft : undefined },
-        ]}
-      >
-        <Txt variant="label">{t("settings.signOut")}</Txt>
-      </Pressable>
+      <View style={[styles.group, styles.last, { backgroundColor: colors.soft }]}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={t("settings.signOut")}
+          onPress={onSignOut}
+          style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}
+        >
+          <Row icon="exit" label={t("settings.signOut")} />
+        </Pressable>
+      </View>
       <Txt variant="small" color="muted" style={styles.note}>
         {t("settings.elsewhere")}
       </Txt>
@@ -135,33 +137,11 @@ function Group({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
-const PERSON = 48;
-
 const styles = StyleSheet.create({
-  account: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 14,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-  },
-  person: {
-    width: PERSON,
-    height: PERSON,
-    borderRadius: PERSON / 2,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  words: { flex: 1 },
+  account: { alignItems: "center", paddingTop: spacing.sm, paddingHorizontal: 10 },
+  name: { marginTop: spacing.md },
   title: { paddingHorizontal: 10, paddingTop: 18, paddingBottom: 8 },
   group: { borderRadius: radius.card, paddingHorizontal: 16, paddingVertical: 6 },
-  signOut: {
-    minHeight: 52,
-    marginTop: 20,
-    borderRadius: 26,
-    borderWidth: 1.5,
-    alignItems: "center",
-    justifyContent: "center",
-  },
+  last: { marginTop: 18 },
   note: { paddingHorizontal: 10, paddingTop: spacing.md },
 });

@@ -4,16 +4,19 @@ import { Pressable, StyleSheet, View } from "react-native";
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
 
 import { useTheme } from "@/shared/theme/useTheme";
-import { Txt } from "@/shared/ui/Txt";
+import type { IconName } from "@/shared/ui/Icon";
+
+import { Row } from "./Row";
 
 type ToggleProps = {
+  icon: IconName;
   label: string;
   line?: string;
   on: boolean;
   onChange: (on: boolean) => void;
 };
 
-export function Toggle({ label, line, on, onChange }: ToggleProps) {
+export function Toggle({ icon, label, line, on, onChange }: ToggleProps) {
   const { colors } = useTheme();
   const at = useSharedValue(on ? 1 : 0);
   useEffect(() => {
@@ -28,33 +31,18 @@ export function Toggle({ label, line, on, onChange }: ToggleProps) {
       accessibilityLabel={label}
       accessibilityHint={line}
       onPress={() => onChange(!on)}
-      style={styles.row}
     >
-      <View style={styles.words}>
-        <Txt>{label}</Txt>
-        {line ? (
-          <Txt variant="small" color="muted">
-            {line}
-          </Txt>
-        ) : null}
-      </View>
-      <View style={[styles.track, { backgroundColor: colors.line }]}>
-        <Animated.View style={[styles.full, { backgroundColor: colors.ink }, filled]} />
-        <Animated.View style={[styles.knob, { backgroundColor: colors.background }, knob]} />
-      </View>
+      <Row icon={icon} label={label} line={line}>
+        <View style={[styles.track, { backgroundColor: colors.line }]}>
+          <Animated.View style={[styles.full, { backgroundColor: colors.ink }, filled]} />
+          <Animated.View style={[styles.knob, { backgroundColor: colors.background }, knob]} />
+        </View>
+      </Row>
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  row: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 14,
-    minHeight: 56,
-    paddingVertical: 8,
-  },
-  words: { flex: 1 },
   track: { width: 50, height: 30, padding: 3, borderRadius: 15 },
   full: { ...StyleSheet.absoluteFill, borderRadius: 15 },
   knob: { width: 24, height: 24, borderRadius: 12 },

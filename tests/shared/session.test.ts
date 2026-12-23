@@ -35,6 +35,24 @@ it("is still signed in after a restart, also without a network", async () => {
   expect(session()).toMatchObject({ status: "signedIn", user: { displayName: "Maria Lekka" } });
 });
 
+it("learns a new name and photo at the start, and keeps them", async () => {
+  await signIn();
+  const user = {
+    id: "u1",
+    username: "maria",
+    displayName: "Maria L.",
+    avatarUpdatedAt: "2026-12-01",
+  };
+  platform.answers["/auth/session"] = () => ({ user });
+  await session().restore();
+  expect(session().user).toEqual(user);
+  expect(JSON.parse(vault.get("session.rest") ?? "{}")).toMatchObject({ user });
+  // The photo is not public: an answer about someone else changes nothing.
+  platform.answers["/auth/session"] = () => ({ user: { ...user, id: "u2" } });
+  await session().restore();
+  expect(session().user?.id).toBe("u1");
+});
+
 it("sends the token and never a cookie", async () => {
   await signIn();
   await authorized("/api/v1/thing");

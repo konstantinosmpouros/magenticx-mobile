@@ -1,57 +1,105 @@
-/** One of a few options, all of them in sight. On a narrow phone the options go below the label. */
+/** One of a few options. The line says which one it is now, and opens in place to show the others. */
+import { useEffect, useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
+import Animated, {
+  FadeIn,
+  useAnimatedStyle,
+  useSharedValue,
+  withTiming,
+} from "react-native-reanimated";
 
-import { fonts } from "@/shared/theme/tokens";
+import { TOUCH } from "@/shared/theme/tokens";
 import { useTheme } from "@/shared/theme/useTheme";
+import { Icon, type IconName } from "@/shared/ui/Icon";
 import { Txt } from "@/shared/ui/Txt";
+import { degrees } from "@/shared/ui/degrees";
+
+import { Row, WORDS_AT } from "./Row";
 
 type ChoiceProps<T extends string> = {
+  icon: IconName;
   label: string;
   value: T;
   options: readonly { id: T; label: string }[];
   onChange: (id: T) => void;
 };
 
-export function Choice<T extends string>({ label, value, options, onChange }: ChoiceProps<T>) {
+export function Choice<T extends string>({
+  icon,
+  label,
+  value,
+  options,
+  onChange,
+}: ChoiceProps<T>) {
   const { colors } = useTheme();
+  const [open, setOpen] = useState(false);
+  const turned = useSharedValue(0);
+  useEffect(() => {
+    turned.set(withTiming(open ? 1 : 0, { duration: 200 }));
+  }, [open, turned]);
+  const arrow = useAnimatedStyle(() => ({
+    transform: [{ rotate: degrees(turned.get() * 180) }],
+  }));
+  const now = options.find((option) => option.id === value)?.label;
   return (
-    <View accessibilityRole="radiogroup" accessibilityLabel={label} style={styles.row}>
-      <Txt>{label}</Txt>
-      <View style={[styles.options, { backgroundColor: colors.background }]}>
-        {options.map((option) => {
-          const chosen = option.id === value;
-          return (
-            <Pressable
-              key={option.id}
-              accessibilityRole="radio"
-              accessibilityState={{ checked: chosen }}
-              hitSlop={{ top: 7, bottom: 7 }}
-              onPress={() => onChange(option.id)}
-              style={[styles.option, chosen && { backgroundColor: colors.ink }]}
-            >
-              <Txt variant="small" color={chosen ? "onInk" : "ink"} style={styles.word}>
-                {option.label}
-              </Txt>
-            </Pressable>
-          );
-        })}
-      </View>
+    <View>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={label}
+        accessibilityValue={{ text: now }}
+        accessibilityState={{ expanded: open }}
+        onPress={() => setOpen(!open)}
+        style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}
+      >
+        <Row icon={icon} label={label}>
+          <View style={styles.now}>
+            <Txt color="muted">{now}</Txt>
+            <Animated.View style={arrow}>
+              <Icon name="chevron" size={18} color={colors.muted} />
+            </Animated.View>
+          </View>
+        </Row>
+      </Pressable>
+      {open ? (
+        <Animated.View
+          entering={FadeIn.duration(200)}
+          accessibilityRole="radiogroup"
+          accessibilityLabel={label}
+          style={styles.options}
+        >
+          {options.map((option) => {
+            const chosen = option.id === value;
+            return (
+              <Pressable
+                key={option.id}
+                accessibilityRole="radio"
+                accessibilityState={{ checked: chosen }}
+                onPress={() => {
+                  onChange(option.id);
+                  setOpen(false);
+                }}
+                style={({ pressed }) => [styles.option, { opacity: pressed ? 0.6 : 1 }]}
+              >
+                <Txt variant={chosen ? "label" : "body"} color={chosen ? "ink" : "muted"}>
+                  {option.label}
+                </Txt>
+                {chosen ? <Icon name="check" size={18} color={colors.ink} /> : null}
+              </Pressable>
+            );
+          })}
+        </Animated.View>
+      ) : null}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  row: {
+  now: { flexDirection: "row", alignItems: "center", gap: 6 },
+  options: { paddingLeft: WORDS_AT, paddingBottom: 8 },
+  option: {
+    minHeight: TOUCH,
     flexDirection: "row",
-    flexWrap: "wrap",
     alignItems: "center",
     justifyContent: "space-between",
-    columnGap: 12,
-    rowGap: 4,
-    minHeight: 56,
-    paddingVertical: 7,
   },
-  options: { flexDirection: "row", padding: 3, borderRadius: 21 },
-  option: { minHeight: 36, justifyContent: "center", paddingHorizontal: 12, borderRadius: 18 },
-  word: { fontFamily: fonts.medium },
 });

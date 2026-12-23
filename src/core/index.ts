@@ -27,6 +27,7 @@ export type {
 export { carryRequestsWith, requestJson, type PlatformRequest } from "./adapters/http";
 export {
   AUTH_BASE_PATH,
+  avatarPathFor,
   CATALOG_BASE_PATH,
   INFERENCE_BASE_PATH,
   VOICE_BASE_PATH,
