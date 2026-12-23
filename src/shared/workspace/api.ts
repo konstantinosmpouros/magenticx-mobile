@@ -1,6 +1,9 @@
 /** What the app asks the platform about the person's work, through the platform's own calls. */
+import { z } from "zod";
+
 import {
   CATALOG_BASE_PATH,
+  CONVERSATIONS_BASE_PATH,
   requestJson,
   startInference,
   transformAgent,
@@ -8,6 +11,7 @@ import {
   type InferenceStartResponse,
 } from "@/core";
 import type { PickedFile } from "@/shared/attachments";
+import { readEnv } from "@/shared/config/env";
 import { ApiError, OfflineError } from "@/shared/session";
 
 import { readBase64 } from "./readFile";
@@ -31,30 +35,79 @@ type Outgoing = {
   spoken?: boolean;
   /** Where it goes: after this message of this conversation. A new conversation has neither. */
   after?: { conversationId: string; messageId: string };
+  /** The message it takes the place of. Its files stay with it. */
+  edits?: { conversationId: string; messageId: string };
 };
 
 /** Send the person's message. The platform keeps it and starts the answer. */
 export async function sendMessage(
   userId: string,
-  { agentId, text, files, spoken, after }: Outgoing,
+  { agentId, text, files, spoken, after, edits }: Outgoing,
 ): Promise<InferenceStartResponse> {
   const attachments = await Promise.all(
-    files.map(async ({ uri, name, mime }) => ({
+    (edits ? [] : files).map(async ({ uri, name, mime }) => ({
       name,
       mime: mime ?? "application/octet-stream",
       dataB64: await readBase64(uri),
     })),
   );
   return startInference(userId, {
-    ...(after
-      ? { mode: "send", conversationId: after.conversationId, parentMessageId: after.messageId }
-      : { mode: "new", isPrivate: false }),
+    ...(edits
+      ? {
+          mode: "edit",
+          conversationId: edits.conversationId,
+          targetMessageId: edits.messageId,
+          keepAttachmentIds: files.map(({ id }) => id),
+        }
+      : after
+        ? { mode: "send", conversationId: after.conversationId, parentMessageId: after.messageId }
+        : { mode: "new", isPrivate: false }),
     agentId,
     message: {
       ...{ sender: "user", content: text, attachments, parentMessageId: after?.messageId },
       ...(spoken ? { effort: "none" } : {}),
     },
   });
+}
+
+/** Another answer to the same message. The one that is there stays as an earlier version. */
+export const answerAgain = (
+  userId: string,
+  conversationId: string,
+  messageId: string,
+  /** The messages it answers, from the first. */
+  messagePath: string[],
+): Promise<InferenceStartResponse> =>
+  startInference(userId, {
+    mode: "retry",
+    conversationId,
+    targetMessageId: messageId,
+    messagePath,
+  });
+
+const SharedSchema = z.object({ shareUrl: z.string(), expiresAt: z.string().nullish() });
+export type SharedLink = { url: string; until: Date | null };
+
+/** A public page with the conversation as it is now, up to this answer. */
+export async function shareLine(
+  userId: string,
+  conversationId: string,
+  messageId: string,
+): Promise<SharedLink> {
+  const { shareUrl, expiresAt } = await requestJson(
+    `${CONVERSATIONS_BASE_PATH}/${userId}/${conversationId}/share`,
+    {
+      method: "POST",
+      body: { messageId, mode: "branch" },
+      schema: SharedSchema,
+    },
+  );
+  // The platform keeps its times in UTC, and does not always say so.
+  const until = expiresAt && (/(Z|[+-]\d\d:\d\d)$/.test(expiresAt) ? expiresAt : `${expiresAt}Z`);
+  return {
+    url: new URL(shareUrl, readEnv().apiUrl).toString(),
+    until: until ? new Date(until) : null,
+  };
 }
 
 export function problemOf(error: unknown): SendProblem {

@@ -7,6 +7,7 @@ import { create } from "zustand";
 import { writeDown } from "./api";
 import { mayListen, record, stopListening } from "./microphone";
 import { hearingProblem, type VoiceProblem } from "./problem";
+import { useReading } from "./useReading";
 
 /** `writing`: the platform is putting it in words. */
 type DictationPhase = "off" | "listening" | "writing";
@@ -43,6 +44,7 @@ export const useDictation = create<Dictation>()((set, get) => {
     start: async (onWords) => {
       if (get().phase !== "off") return;
       stop();
+      useReading.getState().stop();
       const mine = visit;
       give = onWords;
       set({ phase: "listening", problem: null });

@@ -92,7 +92,7 @@ export function ConversationsPanel() {
         }}
         style={({ pressed }) => [styles.button, { opacity: pressed ? 0.5 : 1 }]}
       >
-        <Icon name="pen" color={colors.ink} />
+        <Icon name="compose" color={colors.ink} />
         <Txt variant="label">{t("chats.new")}</Txt>
       </Pressable>
       <SectionList

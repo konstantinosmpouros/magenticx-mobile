@@ -36,6 +36,8 @@ export type DockComposer = {
   onStop?: () => void;
   /** Only words can go now, so there is nothing to add. */
   wordsOnly?: boolean;
+  /** A message being said differently: its words are in the field until they are sent or left as they were. */
+  editing?: { id: string; text: string; onCancel: () => void };
   /** Who it is written to, where that can still change. A tap opens the choice. */
   agent?: string;
   /** The pet, as the last control of the bar: talk instead. */

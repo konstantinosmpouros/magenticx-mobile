@@ -44,7 +44,7 @@ A screen says what the dock shows with `useDock(...)`. The dock is drawn once, a
 | --- | --- |
 | Sign-in | The pet at play on the two ways in. The magnet closes around it on the way home. The providers' marks keep their own colours, as their brand rules ask |
 | Home | A new conversation, in the pattern people know from chat apps: the field is ready, says who it is written to, and changes it once it is open |
-| Chat | Your message in a bubble, the answer as a page. What the agent did is one quiet line that opens |
+| Chat | Your message in a bubble, the answer as a page. What the agent did is one quiet line that opens. The top is the one people know from chat apps: the past conversations, the title, a new one, and three dots. **It is a place beside home, not a page under it**, so there is no way back in it |
 | Approval | Exactly what will be sent. **Yes takes a press and hold**, so a slip cannot approve. The hold runs its full time with reduced motion too. A screen reader's double tap counts as deliberate |
 | Voice | The agent's name in the same place as home, what it is doing, the words, and the pet below |
 | Avatar | The same as voice, with a living character, one of 24 small furry ones. Its name is the title and opens who it is and what it wears. It turns with a finger, and a touch interrupts the answer |
@@ -59,6 +59,7 @@ A screen says what the dock shows with `useDock(...)`. The dock is drawn once, a
 | Agents, characters, files to add, notifications, settings | Below, where the thumb is | One component (`shared/ui/panels/Sheet`), closed by a pull, the cross, a tap outside or Android's back |
 
 - **The characters' sheet does not darken the screen**: the character steps back above it, to be seen while it changes. The 24 are two rows that slide sideways, so the sheet stays low.
+- **A panel with a field stands on the keyboard.**
 - **Notifications hold only what waits for the person**: approvals and questions, as cards. Running work shows in the list and inside its own conversation.
 - **Settings start with the person**, large in the middle. Every line under them has an icon and says how it stands now; a line with more options opens in place, and closes once one is chosen.
 - **Settings hold what makes sense on a phone.** Providers, usage and data export stay on the platform, and the panel says so.
@@ -66,6 +67,21 @@ A screen says what the dock shows with `useDock(...)`. The dock is drawn once, a
 **The plus** stands first in the field, at home and in a conversation. It opens a sheet with photos, the camera and files, each through the phone's own picker. What was chosen waits in a row above the field, a picture as itself and anything else by name, and then sits above the words of the message. The limits are the platform's: 5 files, 25 MB in total.
 
 **Dictation** is the microphone in the bar: the voice shows as lines where the text goes, a cross forgets it and a check has it written down. The words join the draft, to be read before they are sent.
+
+**What can be done with something** is in one small menu beside it (`shared/ui/menu`), black and white like everything else.
+
+| Where | What |
+| --- | --- |
+| Under an answer | A quiet row, as on the platform: copy, what you thought of it, read aloud, answer again, and behind the dots share up to here and a new conversation from here |
+| Your message, held | Copy, select text, edit. A plain tap does nothing |
+| The dots of a conversation, or its line in the list, held | Pin, rename, share, find in it, delete. Delete asks once more |
+
+- **Editing happens in the bar**, with the old words in it and a cross that leaves everything as it was. The draft that was there waits and comes back.
+- **Nothing said before is lost**: a message edited, or an answer given again, keeps its earlier versions behind `‹ 1/2 ›`.
+- **A link is made only after the panel says what it shows**, and until when.
+- **Find** takes the place of the top. What is found is turned over: white on black.
+
+**A picture** opens over the whole screen, on black in both themes: two fingers or a double tap bring it closer, a pull down puts it away, and one button hands it to the phone. A file that is not a picture goes straight to the phone's own choice of apps.
 
 **While an answer is written** the button that stops it takes the microphone's place. What is typed meanwhile stays in the field. Under an answer there is at most one quiet line: that it is thinking, that it was stopped or not completed, or that there is more of it on the computer.
 
@@ -77,7 +93,6 @@ A screen says what the dock shows with `useDock(...)`. The dock is drawn once, a
 
 ## Open
 
-- Opening a sent file
 - Tablets and landscape
 
 The interactive prototype these screens come from is outside the repository, in the design previews on port 5796 (`#mobile`).

@@ -11,6 +11,7 @@ import { Linking, ScrollView, StyleSheet, Text, View } from "react-native";
 import { fonts, radius, spacing, typography } from "@/shared/theme/tokens";
 import { useTheme } from "@/shared/theme/useTheme";
 
+import { Found } from "./Found";
 import { Txt } from "./Txt";
 
 /** Only web addresses open: an answer must not reach another app through its own link. */
@@ -43,7 +44,7 @@ function Inline({ tokens }: { tokens: Token[] | undefined }): ReactNode {
       case "codespan":
         return (
           <Text key={index} style={{ backgroundColor: colors.soft }}>
-            {(token as Tokens.Codespan).text}
+            <Found>{(token as Tokens.Codespan).text}</Found>
           </Text>
         );
       case "link":
@@ -62,10 +63,8 @@ function Inline({ tokens }: { tokens: Token[] | undefined }): ReactNode {
       default:
         return "tokens" in token && token.tokens ? (
           <Inline key={index} tokens={token.tokens} />
-        ) : "text" in token ? (
-          String(token.text)
         ) : (
-          token.raw
+          <Found key={index}>{"text" in token ? String(token.text) : token.raw}</Found>
         );
     }
   });
@@ -91,7 +90,7 @@ function Block({ token }: { token: Token }): ReactNode {
       return (
         <ScrollView horizontal style={[styles.code, { backgroundColor: colors.soft }]}>
           <Text selectable style={[styles.codeText, { color: colors.ink }]}>
-            {(token as Tokens.Code).text}
+            <Found>{(token as Tokens.Code).text}</Found>
           </Text>
         </ScrollView>
       );

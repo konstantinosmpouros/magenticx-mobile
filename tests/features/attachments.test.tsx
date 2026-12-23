@@ -112,6 +112,8 @@ it("shows a sent file in its message", async () => {
   await render(
     <MessageRow
       conversationId="c"
+      ends
+      onEdit={jest.fn()}
       message={{ id: "m", role: "user", text: "", files: [{ id: "f", ...file("offer.pdf") }] }}
     />,
   );

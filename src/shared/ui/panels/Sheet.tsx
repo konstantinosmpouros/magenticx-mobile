@@ -13,6 +13,7 @@ import {
   GestureHandlerRootView,
   usePanGesture,
 } from "react-native-gesture-handler";
+import { useReanimatedKeyboardAnimation } from "react-native-keyboard-controller";
 import Animated, {
   Easing,
   useAnimatedStyle,
@@ -90,7 +91,11 @@ export function Sheet({
       else away.set(withTiming(0, MOVE));
     },
   });
-  const slide = useAnimatedStyle(() => ({ transform: [{ translateY: away.get() * height }] }));
+  /** A field in it brings the keyboard up: the panel stands on it. */
+  const keyboard = useReanimatedKeyboardAnimation();
+  const slide = useAnimatedStyle(() => ({
+    transform: [{ translateY: away.get() * height + keyboard.height.get() }],
+  }));
   const dim = useAnimatedStyle(() => ({ opacity: 1 - away.get() }));
 
   const most = height - insets.top - TOP_GAP;

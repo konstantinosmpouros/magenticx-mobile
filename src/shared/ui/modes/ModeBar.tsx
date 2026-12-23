@@ -20,7 +20,7 @@ import Animated, {
 
 import { fonts, typography } from "@/shared/theme/tokens";
 import { useTheme } from "@/shared/theme/useTheme";
-import { Icon, type IconName } from "@/shared/ui/Icon";
+import { BAR_BUTTON, BarButton, MenuButton } from "@/shared/ui/BarButton";
 import { usePanels } from "@/shared/ui/panels";
 import { Txt } from "@/shared/ui/Txt";
 import { useWorkspace } from "@/shared/workspace";
@@ -29,7 +29,6 @@ const MODES = ["text", "voice", "avatar"] as const;
 export type Mode = (typeof MODES)[number];
 
 const MOVE = { duration: 400, easing: Easing.bezier(0.22, 1, 0.36, 1) };
-const SIDE = 48;
 const HEIGHT = 36;
 const PAD = 4;
 
@@ -43,8 +42,7 @@ export function ModeBar({ mode }: { mode: Mode }) {
   const focused = useIsFocused();
   const { width } = useWindowDimensions();
   const waiting = useWorkspace((work) => work.waiting.length);
-  const unread = useWorkspace((work) => work.recent.some((item) => item.unread));
-  const { openMenu, openSheet } = usePanels.getState();
+  const { openSheet } = usePanels.getState();
 
   const index = MODES.indexOf(mode);
   const at = useSharedValue(lastDrawn);
@@ -55,7 +53,7 @@ export function ModeBar({ mode }: { mode: Mode }) {
     lastDrawn = index;
   }, [focused, index, at]);
 
-  const segment = Math.min(84, (width - 2 * (SIDE + 12 + PAD)) / MODES.length);
+  const segment = Math.min(84, (width - 2 * (BAR_BUTTON + 12 + PAD)) / MODES.length);
   const mark = useAnimatedStyle(() => ({ transform: [{ translateX: at.get() * segment }] }));
 
   // Home is always at the bottom of the stack; the other two lie on it, never on each other.
@@ -69,17 +67,7 @@ export function ModeBar({ mode }: { mode: Mode }) {
 
   return (
     <View style={styles.bar}>
-      <SideButton
-        icon="menu"
-        label={unread ? `${t("chats.title")}, ${t("chats.unread")}` : t("chats.title")}
-        onPress={openMenu}
-      >
-        {unread ? (
-          <View
-            style={[styles.dot, { backgroundColor: colors.ink, borderColor: colors.background }]}
-          />
-        ) : null}
-      </SideButton>
+      <MenuButton />
       <View
         accessibilityRole="tablist"
         style={[styles.switch, { backgroundColor: colors.soft, width: segment * 3 + PAD * 2 }]}
@@ -101,7 +89,7 @@ export function ModeBar({ mode }: { mode: Mode }) {
           </Pressable>
         ))}
       </View>
-      <SideButton
+      <BarButton
         icon="bell"
         label={t("notifications.count", { number: waiting })}
         onPress={() => openSheet("notifications")}
@@ -115,7 +103,7 @@ export function ModeBar({ mode }: { mode: Mode }) {
             </Txt>
           </View>
         ) : null}
-      </SideButton>
+      </BarButton>
     </View>
   );
 }
@@ -134,28 +122,6 @@ function ModeLabel({ at, place, text }: { at: SharedValue<number>; place: number
   );
 }
 
-type SideButtonProps = {
-  icon: IconName;
-  label: string;
-  onPress: () => void;
-  children: React.ReactNode;
-};
-
-function SideButton({ icon, label, onPress, children }: SideButtonProps) {
-  const { colors } = useTheme();
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      onPress={onPress}
-      style={styles.side}
-    >
-      <Icon name={icon} color={colors.ink} />
-      {children}
-    </Pressable>
-  );
-}
-
 const styles = StyleSheet.create({
   bar: {
     flexDirection: "row",
@@ -163,16 +129,6 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     paddingHorizontal: 8,
     paddingTop: 4,
-  },
-  side: { width: SIDE, height: SIDE, alignItems: "center", justifyContent: "center" },
-  dot: {
-    position: "absolute",
-    top: 9,
-    right: 7,
-    width: 13,
-    height: 13,
-    borderRadius: 7,
-    borderWidth: 2,
   },
   count: {
     position: "absolute",

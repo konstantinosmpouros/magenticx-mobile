@@ -6,6 +6,7 @@ import Animated, { FadeIn, FadeOut } from "react-native-reanimated";
 import { MAX_FILES, MAX_MEGABYTES, useDraftFiles } from "@/shared/attachments";
 import { FileTile, TILE } from "@/shared/ui/FileTile";
 import { Txt } from "@/shared/ui/Txt";
+import { viewPicture } from "@/shared/ui/viewer";
 import { useDictation } from "@/shared/voice";
 
 const GAP = 12;
@@ -67,7 +68,12 @@ export function DockFiles({
           contentContainerStyle={styles.row}
         >
           {files.map((file) => (
-            <FileTile key={file.id} file={file} onRemove={() => remove(file.id)} />
+            <FileTile
+              key={file.id}
+              file={file}
+              onRemove={() => remove(file.id)}
+              onPress={file.image ? () => viewPicture(files, file.id) : undefined}
+            />
           ))}
         </ScrollView>
       ) : null}

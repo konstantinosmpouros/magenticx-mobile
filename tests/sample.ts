@@ -29,7 +29,7 @@ const CHART = {
 };
 
 const talk = (id: string, ask: string, timeline: ReturnType<typeof fold>): Conversation => ({
-  ...{ id, agent: OMNI, state: "ready", saved: true },
+  ...{ id, agent: OMNI, state: "ready", saved: true, tree: [] },
   messages: [
     { id: `${id}-question`, role: "user", text: ask },
     { id: `${id}-answer`, role: "assistant", timeline, running: false },

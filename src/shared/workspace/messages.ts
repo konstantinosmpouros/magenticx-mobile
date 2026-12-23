@@ -8,7 +8,10 @@ import {
 } from "@/core";
 import type { PickedFile } from "@/shared/attachments";
 
-import type { ChatMessage } from "./types";
+import type { ChatMessage, Versions } from "./types";
+
+/** The platform's own notes to an agent. */
+const NOTE = "task_notification";
 
 /**
  * One line through the conversation. Editing and retrying on the web leave several
@@ -29,6 +32,32 @@ export function pathTo(messages: MessageOut[], leafId?: string | null): MessageO
     step = step.parentMessageId ? byId.get(step.parentMessageId) : undefined;
   }
   return path;
+}
+
+/** The end of the newest line that goes through this message. */
+export function newestAfter(messages: MessageOut[], id: string): string {
+  const next = messages
+    .filter(({ parentMessageId }) => parentMessageId === id)
+    .reduce<MessageOut | undefined>(
+      (last, message) => (last && last.created_at > message.created_at ? last : message),
+      undefined,
+    );
+  return next ? newestAfter(messages, next.id) : id;
+}
+
+/** The other versions of a message: they answer, or follow, the same one. */
+function versionsOf(message: MessageOut, all: MessageOut[]): Versions | undefined {
+  const parent = message.parentMessageId ?? null;
+  const ids = all
+    .filter(
+      (other) =>
+        (other.parentMessageId ?? null) === parent &&
+        other.sender === message.sender &&
+        other.kind !== NOTE,
+    )
+    .sort((a, b) => a.created_at.getTime() - b.created_at.getTime())
+    .map(({ id }) => id);
+  return ids.length > 1 ? { ids, at: ids.indexOf(message.id) } : undefined;
 }
 
 const sentFiles = ({ attachments }: MessageOut): PickedFile[] =>
@@ -54,11 +83,15 @@ export function toChatMessage(message: MessageOut): ChatMessage {
     // The words of an answer still being written come from its live events.
     timeline: works ? createTimeline() : settledTimeline(message),
     running: works,
+    liked: message.liked ?? undefined,
   };
 }
 
 /** The conversation as it is read. The platform's own notes to an agent are not something the person said. */
 export const toChatMessages = (messages: MessageOut[], leafId?: string | null): ChatMessage[] =>
   pathTo(messages, leafId)
-    .filter(({ kind }) => kind !== "task_notification")
-    .map(toChatMessage);
+    .filter(({ kind }) => kind !== NOTE)
+    .map((message) => {
+      const versions = versionsOf(message, messages);
+      return versions ? { ...toChatMessage(message), versions } : toChatMessage(message);
+    });

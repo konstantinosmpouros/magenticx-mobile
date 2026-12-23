@@ -29,14 +29,19 @@ export {
   AUTH_BASE_PATH,
   avatarPathFor,
   CATALOG_BASE_PATH,
+  CONVERSATIONS_BASE_PATH,
   INFERENCE_BASE_PATH,
   SPEECH_BASE_PATH,
   VOICE_BASE_PATH,
 } from "./platform/shared/lib/api/paths";
 export {
+  deleteConversation,
+  forkConversation,
   getConversationDetail,
   getConversations,
   getSidebarConversations,
+  renameConversation,
+  setConversationPinned,
 } from "./platform/shared/lib/api/conversations";
 export {
   cancelInferenceRun,
@@ -46,6 +51,7 @@ export {
   transformInferenceRunEvent,
   type ResumeInferenceRunBody,
 } from "./platform/shared/lib/api/inference";
+export { dislikeMessage, likeMessage } from "./platform/shared/lib/api/messages";
 export { readSseStream, type SseEvent } from "./platform/shared/lib/api/sse";
 export {
   hideUnclosedCitationMarker,

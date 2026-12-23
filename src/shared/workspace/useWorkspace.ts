@@ -9,6 +9,7 @@ import { create } from "zustand";
 
 import {
   cancelInferenceRun,
+  createTimeline,
   getActiveInferenceRuns,
   getConversationDetail,
   getConversations,
@@ -27,20 +28,23 @@ import {
   type DecisionsInFlight,
   type InferenceRun,
   type InferenceRunEvent,
+  type InferenceStartResponse,
+  type MessageOut,
   type ResumeInferenceRunBody,
 } from "@/core";
 import type { PickedFile } from "@/shared/attachments";
 import { ApiError, OfflineError, useSession } from "@/shared/session";
 
-import { loadAgents, problemOf, sendMessage } from "./api";
+import { answerAgain, loadAgents, problemOf, sendMessage } from "./api";
 import { followRun } from "./follow";
-import { toChatMessage, toChatMessages } from "./messages";
+import { newestAfter, pathTo, toChatMessage, toChatMessages } from "./messages";
 import type {
   AgentSummary,
   ChatMessage,
   Conversation,
   ConversationSummary,
   Loading,
+  SendProblem,
   UserMessage,
   WaitingItem,
 } from "./types";
@@ -92,6 +96,14 @@ type Workspace = Work & {
   send: (conversationId: string, text: string, files?: PickedFile[], spoken?: boolean) => void;
   /** Send a message that did not leave once more. */
   resend: (conversationId: string, messageId: string) => void;
+  /** Say one of the person's messages differently. What was said before stays as an earlier version. */
+  edit: (conversationId: string, messageId: string, text: string) => void;
+  /** Have a message answered once more. Says why when it was not. */
+  retry: (conversationId: string, messageId: string) => Promise<SendProblem | null>;
+  /** Go to another version of a message, and what followed it. */
+  turn: (conversationId: string, versionId: string) => void;
+  /** Put a conversation in the list, or bring what the list says of it up to date. */
+  list: (summary: PlatformSummary) => void;
   /** Stop the answer being written. */
   stop: (conversationId: string) => void;
 };
@@ -155,18 +167,31 @@ export const useWorkspace = create<Workspace>()((set, get) => {
   const changeMessage = (id: string, messageId: string, next: ChatMessage) =>
     change(id, (now) => ({
       ...now,
-      messages: now.messages.map((message) => (message.id === messageId ? next : message)),
+      messages: now.messages.map((message) =>
+        message.id === messageId
+          ? ({ versions: message.versions, ...next } as ChatMessage)
+          : message,
+      ),
+    }));
+  /** The platform's last word on an answer, for when the person comes back to it from another version. */
+  const keep = (id: string, message: MessageOut) =>
+    change(id, (now) => ({
+      ...now,
+      tree: now.tree.map((other) => (other.id === message.id ? message : other)),
     }));
 
   /** The list's row for what the platform says. Whether it was read is known only here. */
-  const rowOf = (summary: PlatformSummary, unread?: boolean): ConversationSummary => {
+  const rowOf = (
+    summary: Omit<PlatformSummary, "created_at" | "updated_at"> & { updated_at: string | Date },
+    unread?: boolean,
+  ): ConversationSummary => {
     const before = get().recent.find(({ id }) => id === summary.id);
     const running = Boolean(summary.isStreaming) || Boolean(summary.hasActiveTasks);
     return {
       id: summary.id,
       title: summary.title ?? "",
       agent: summary.agent.name,
-      at: Date.parse(summary.updated_at) || Date.now(),
+      at: new Date(summary.updated_at).getTime() || Date.now(),
       pinned: Boolean(summary.isPinned),
       // It finished while nobody here was listening.
       unread: unread ?? (before ? before.unread || (before.running && !running) : false),
@@ -262,7 +287,10 @@ export const useWorkspace = create<Workspace>()((set, get) => {
       // Over: nothing waits in it, even if the line takes a while to close.
       entry.run = null;
       wait(runId);
-      if (event.message) changeMessage(conversationId, runId, toChatMessage(event.message));
+      if (event.message) {
+        keep(conversationId, event.message);
+        changeMessage(conversationId, runId, toChatMessage(event.message));
+      }
       if (event.summary) place(rowOf(event.summary, true));
     };
     const { signal } = entry.end;
@@ -280,6 +308,39 @@ export const useWorkspace = create<Workspace>()((set, get) => {
       });
   };
 
+  /** The platform began an answer: the conversation is what it says now, and the answer is followed. */
+  const begun = (
+    conversationId: string,
+    { detail, summary, run }: InferenceStartResponse,
+    message?: UserMessage,
+  ) => {
+    const { id, agent } = detail;
+    const tree = detail.messages ?? [];
+    set(({ conversations, renamed }) => {
+      const { [conversationId]: before, ...others } = conversations;
+      const messages = toChatMessages(tree, run.id).map((item) =>
+        // The phone's own pictures are already on the screen; no need to draw their copies.
+        message && item.role === "user" && item.id === run.parentMessageId
+          ? { ...item, files: message.files }
+          : item,
+      );
+      const conversation: Conversation = {
+        ...{ id, saved: true, state: "ready", tree },
+        messages: [
+          ...messages,
+          ...before.messages.filter((item) => item.id !== message?.id && unsent(item)),
+        ],
+        agent: { id: agent.id, name: agent.name },
+      };
+      return {
+        conversations: { ...others, [id]: conversation },
+        renamed: id === conversationId ? renamed : { ...renamed, [conversationId]: id },
+      };
+    });
+    place(rowOf(summary, false));
+    follow(id, run.id);
+  };
+
   /** Bring one of the person's messages to the platform, and listen to the answer. */
   const deliver = async (conversationId: string, message: UserMessage) => {
     const mine = person;
@@ -290,38 +351,15 @@ export const useWorkspace = create<Workspace>()((set, get) => {
       const agentId = before.agent.id || get().agent;
       if (!agentId) throw new OfflineError("No agent yet");
       const last = before.messages.findLast((item) => !unsent(item));
-      const { detail, summary, run } = await sendMessage(userId(), {
+      const started = await sendMessage(userId(), {
         agentId,
         text: message.text,
         files: message.files ?? [],
         spoken: message.spoken,
         after: before.saved && last ? { conversationId, messageId: last.id } : undefined,
+        edits: message.edits ? { conversationId, messageId: message.edits } : undefined,
       });
-      if (mine !== person) return;
-      const { id, agent } = detail;
-      set(({ conversations, renamed }) => {
-        const { [conversationId]: begun, ...others } = conversations;
-        const messages = toChatMessages(detail.messages ?? [], run.id).map((item) =>
-          // The phone's own pictures are already on the screen; no need to draw their copies.
-          item.role === "user" && item.id === run.parentMessageId
-            ? { ...item, files: message.files }
-            : item,
-        );
-        const conversation: Conversation = {
-          ...{ id, saved: true, state: "ready" },
-          messages: [
-            ...messages,
-            ...begun.messages.filter((item) => item.id !== message.id && unsent(item)),
-          ],
-          agent: { id: agent.id, name: agent.name },
-        };
-        return {
-          conversations: { ...others, [id]: conversation },
-          renamed: id === conversationId ? renamed : { ...renamed, [conversationId]: id },
-        };
-      });
-      place(rowOf(summary, false));
-      follow(id, run.id);
+      if (mine === person) begun(conversationId, started, message);
     } catch (error) {
       if (mine !== person) return;
       changeMessage(conversationId, message.id, {
@@ -417,7 +455,7 @@ export const useWorkspace = create<Workspace>()((set, get) => {
           conversations: {
             ...conversations,
             [id]: {
-              ...{ id, messages: [], saved: true, state: "loading" },
+              ...{ id, messages: [], tree: [], saved: true, state: "loading" },
               agent: { id: "", name: row?.agent ?? "" },
             },
           },
@@ -430,15 +468,26 @@ export const useWorkspace = create<Workspace>()((set, get) => {
         const detail = await getConversationDetail(userId(), id);
         if (outdated()) return;
         const { agent, activeRunId } = detail;
+        const tree = detail.messages ?? [];
+        // It stays on the version the person was reading.
+        const reading = asked.messages.findLast((message) => !unsent(message))?.id;
+        const leaf =
+          activeRunId ??
+          (reading && tree.some((message) => message.id === reading)
+            ? newestAfter(tree, reading)
+            : undefined);
         change(id, (now) => ({
           ...now,
+          tree,
           state: "ready",
           agent: { id: agent.id, name: agent.name },
-          messages: [
-            ...toChatMessages(detail.messages ?? [], activeRunId).map(withLive),
-            ...now.messages.filter(unsent),
-          ],
+          messages: [...toChatMessages(tree, leaf).map(withLive), ...now.messages.filter(unsent)],
         }));
+        if (!get().recent.some((row) => row.id === id)) {
+          // Older than the part of the list that is here.
+          const row = rowOf(detail);
+          set(({ recent }) => ({ recent: [...recent, row].sort((a, b) => b.at - a.at) }));
+        }
         if (activeRunId) follow(id, activeRunId);
       } catch (error) {
         if (outdated() || asked.state === "ready") return;
@@ -486,7 +535,7 @@ export const useWorkspace = create<Workspace>()((set, get) => {
         conversations: {
           ...conversations,
           [id]: {
-            ...{ id, messages: [], saved: false, state: "ready" },
+            ...{ id, messages: [], tree: [], saved: false, state: "ready" },
             agent: { id: chosen?.id ?? "", name: chosen?.name ?? "" },
           },
         },
@@ -511,12 +560,69 @@ export const useWorkspace = create<Workspace>()((set, get) => {
       changeMessage(conversationId, messageId, message);
       void deliver(conversationId, message);
     },
+    edit: (conversationId, messageId, text) => {
+      const now = get().conversations[conversationId];
+      const at = now?.messages.findIndex(({ id }) => id === messageId) ?? -1;
+      const old = now?.messages[at];
+      if (old?.role !== "user" || !text.trim()) return;
+      const message: UserMessage = {
+        ...{ id: nextId(), role: "user", text, sending: true, files: old.files },
+        // One that never left has nothing on the platform to take the place of.
+        edits: unsent(old) ? old.edits : messageId,
+      };
+      change(conversationId, (before) => ({
+        ...before,
+        messages: [...before.messages.slice(0, at), message],
+      }));
+      void deliver(conversationId, message);
+    },
+    retry: async (conversationId, messageId) => {
+      const mine = person;
+      const now = get().conversations[conversationId];
+      const at = now?.messages.findIndex(({ id }) => id === messageId) ?? -1;
+      if (!now || at < 0 || now.messages[at].role !== "assistant") return null;
+      const before = now.messages;
+      const parent = now.tree.find(({ id }) => id === messageId)?.parentMessageId;
+      const path = parent ? pathTo(now.tree, parent).map(({ id }) => id) : [];
+      const id = nextId();
+      const blank = { id, role: "assistant", timeline: createTimeline(), running: true } as const;
+      change(conversationId, (then) => ({ ...then, messages: [...before.slice(0, at), blank] }));
+      try {
+        const started = await answerAgain(userId(), conversationId, messageId, path);
+        if (mine === person) begun(conversationId, started);
+        return null;
+      } catch (error) {
+        if (mine !== person) return null;
+        // Only if nothing else happened there since.
+        change(conversationId, (then) =>
+          then.messages.at(-1)?.id === id ? { ...then, messages: before } : then,
+        );
+        return problemOf(error);
+      }
+    },
+    turn: (conversationId, versionId) =>
+      change(conversationId, (now) => ({
+        ...now,
+        messages: [
+          ...toChatMessages(now.tree, newestAfter(now.tree, versionId)).map(withLive),
+          ...now.messages.filter(unsent),
+        ],
+      })),
+    list: (summary) => {
+      const row = rowOf(summary);
+      set(({ recent }) => ({
+        recent: recent.some(({ id }) => id === row.id)
+          ? recent.map((item) => (item.id === row.id ? row : item))
+          : [row, ...recent],
+      }));
+    },
     stop: (conversationId) => {
       const running = get().conversations[conversationId]?.messages.findLast(
         (message) => message.role === "assistant" && message.running,
       );
       // Its end arrives like any other, with the answer's last frame.
-      if (running) void cancelInferenceRun(userId(), running.id).catch(() => undefined);
+      if (running && live.has(running.id))
+        void cancelInferenceRun(userId(), running.id).catch(() => undefined);
     },
   };
 });

@@ -8,6 +8,9 @@ import { KeyboardProvider } from "react-native-keyboard-controller";
 import { AttachSheet } from "@/features/attachments/components/AttachSheet";
 import { providerName } from "@/features/auth/components/ProviderMark";
 import { ConversationsPanel } from "@/features/conversations/components/ConversationsPanel";
+import { DeleteSheet } from "@/features/conversations/components/DeleteSheet";
+import { RenameSheet } from "@/features/conversations/components/RenameSheet";
+import { ShareSheet } from "@/features/conversations/components/ShareSheet";
 import { AgentsSheet } from "@/features/home/components/AgentsSheet";
 import { NotificationsSheet } from "@/features/notifications/components/NotificationsSheet";
 import { SettingsSheet } from "@/features/settings/components/SettingsSheet";
@@ -18,7 +21,10 @@ import { nameOf, useSession } from "@/shared/session";
 import { useAppFonts } from "@/shared/theme/useAppFonts";
 import { useTheme } from "@/shared/theme/useTheme";
 import { Dock } from "@/shared/ui/dock";
+import { MenuHost } from "@/shared/ui/menu";
 import { SidePanel, usePanels } from "@/shared/ui/panels";
+import { ToastHost } from "@/shared/ui/toast";
+import { ViewerHost } from "@/shared/ui/viewer";
 import { useWorkspaceSync } from "@/shared/workspace";
 
 readEnv();
@@ -70,7 +76,11 @@ export default function RootLayout() {
             </Stack.Protected>
             <Stack.Protected guard={signedIn}>
               <Stack.Screen name="index" options={{ animation: "fade" }} />
-              <Stack.Screen name="chat/[id]" />
+              {/* A conversation is a place next to home, not a page under it. */}
+              <Stack.Screen
+                name="chat/[id]"
+                options={{ animation: "fade", gestureEnabled: false }}
+              />
               <Stack.Screen name="approvals/[id]" />
               {/* The pet travels here from the dock, so the screen under it only fades. */}
               <Stack.Screen name="voice" options={{ animation: "fade" }} />
@@ -82,6 +92,9 @@ export default function RootLayout() {
         <AgentsSheet />
         <AttachSheet />
         <NotificationsSheet />
+        <RenameSheet />
+        <ShareSheet />
+        <DeleteSheet />
         <SettingsSheet
           account={{
             name: nameOf({ user }),
@@ -92,6 +105,9 @@ export default function RootLayout() {
             void leave();
           }}
         />
+        <MenuHost />
+        <ViewerHost />
+        <ToastHost />
       </ThemeProvider>
     </KeyboardProvider>
   );

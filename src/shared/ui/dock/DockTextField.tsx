@@ -6,7 +6,7 @@
  * button that sends as soon as there is something to send. The text field is the same
  * one all the way and only moves, or it would lose the keyboard.
  */
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   Keyboard,
@@ -65,7 +65,7 @@ type DockTextFieldProps = {
 export function DockTextField({ composer, frame, target, turned, button }: DockTextFieldProps) {
   const { t } = useTranslation();
   const { mode, colors } = useTheme();
-  const { onStop, wordsOnly = false, agent } = composer;
+  const { onStop, wordsOnly = false, agent, editing } = composer;
   const { open, dictating, text: textHeight } = useBar();
   const files = useDraftFiles((chosen) => chosen.files);
   const clearFiles = useDraftFiles((chosen) => chosen.clear);
@@ -77,7 +77,9 @@ export function DockTextField({ composer, frame, target, turned, button }: DockT
   /** The field keeps its own text: written back into it at every letter, fast typing loses some. */
   const draft = useRef("");
   /** Dictated words come from outside, so the field starts anew with them. */
-  const [given, setGiven] = useState({ text: "", times: 0 });
+  const [given, setGiven] = useState({ text: "", times: 0, focus: false });
+  /** The draft that waits while a message is edited. */
+  const aside = useRef<string | null>(null);
   /** The sheet that was opened from here. The bar stays open under it. */
   const from = useRef<"agents" | "attach" | null>(null);
 
@@ -113,9 +115,32 @@ export function DockTextField({ composer, frame, target, turned, button }: DockT
     draft.current = text;
     useWriting.setState({ words: text.trim() !== "" });
   };
+  /** Words from outside. */
+  const put = (text: string, focus = false) => {
+    write(text);
+    // The field that had the keyboard is gone without a word of it.
+    useWriting.setState(text ? { here: focus } : { here: focus, height: TEXT_LINE });
+    setGiven(({ times }) => ({ text, times: times + 1, focus }));
+  };
+  const enter = useEffectEvent(() => {
+    if (editing) {
+      aside.current ??= draft.current;
+      put(editing.text, true);
+    } else if (aside.current !== null) {
+      put(aside.current);
+      aside.current = null;
+    }
+  });
+  const editingId = editing?.id;
+  useEffect(() => {
+    // The menu it was chosen from has to be gone, or the keyboard would not come.
+    const timer = setTimeout(() => enter(), 0);
+    return () => clearTimeout(timer);
+  }, [editingId]);
   const send = () => {
     const text = draft.current.trim();
-    if (!text && files.length === 0) return;
+    if (!text && (editing || files.length === 0)) return;
+    if (editing) return composer.onSend(text, []);
     write("");
     useWriting.setState({ height: TEXT_LINE });
     field.current?.clear();
@@ -127,8 +152,7 @@ export function DockTextField({ composer, frame, target, turned, button }: DockT
     void start((words) => {
       const before = draft.current.trimEnd();
       const text = before ? `${before} ${words}` : words;
-      write(text);
-      setGiven(({ times }) => ({ text, times: times + 1 }));
+      put(text);
     });
   };
 
@@ -195,6 +219,7 @@ export function DockTextField({ composer, frame, target, turned, button }: DockT
           key={given.times}
           ref={field}
           defaultValue={given.text}
+          autoFocus={given.focus}
           multiline
           accessibilityLabel={composer.placeholder}
           placeholder={composer.placeholder}
@@ -228,8 +253,10 @@ export function DockTextField({ composer, frame, target, turned, button }: DockT
       {dictating || !wordsOnly ? (
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={t(dictating ? "dictation.cancel" : "attach.open")}
-          onPress={dictating ? cancel : () => openFrom("attach")}
+          accessibilityLabel={t(
+            dictating ? "dictation.cancel" : editing ? "actions.leave" : "attach.open",
+          )}
+          onPress={dictating ? cancel : (editing?.onCancel ?? (() => openFrom("attach")))}
           hitSlop={4}
           style={({ pressed }) => [
             styles.control,
@@ -237,8 +264,18 @@ export function DockTextField({ composer, frame, target, turned, button }: DockT
             { left: left + EDGE, opacity: pressed ? 0.6 : 1 },
           ]}
         >
-          <Icon name={dictating ? "close" : "plus"} color={colors.onInk} />
+          <Icon name={dictating || editing ? "close" : "plus"} color={colors.onInk} />
         </Pressable>
+      ) : null}
+      {editing && !dictating ? (
+        <Animated.View
+          pointerEvents="none"
+          style={[styles.free, row, styles.what, { left: left + AFTER_PLUS }, cleared]}
+        >
+          <Txt variant="small" color="onInk" numberOfLines={1} maxFontSizeMultiplier={1.2}>
+            {t("actions.edit")}
+          </Txt>
+        </Animated.View>
       ) : null}
       {agent && !dictating ? (
         <Animated.View
@@ -356,6 +393,7 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     overflow: "hidden",
   },
+  what: { height: BUTTON, justifyContent: "center" },
   tint: { ...StyleSheet.absoluteFill, opacity: 0.16 },
   name: { flexShrink: 1 },
 });

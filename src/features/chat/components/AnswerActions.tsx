@@ -1,0 +1,132 @@
+/** What can be done with an answer, in one quiet row under it. As on the platform, the rarer things are behind the dots. */
+import * as Clipboard from "expo-clipboard";
+import { useRouter } from "expo-router";
+import { useEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { StyleSheet, View, type ViewInstance } from "react-native";
+
+import { openMenu } from "@/shared/ui/menu";
+import { usePanels } from "@/shared/ui/panels";
+import { toast } from "@/shared/ui/toast";
+import { useReading } from "@/shared/voice";
+import { fork, rate, useWorkspace, type AgentMessage, type SendProblem } from "@/shared/workspace";
+
+import { wordsOf } from "../answer";
+import { ActionButton } from "./ActionButton";
+import { VersionSwitch } from "./VersionSwitch";
+
+const COPIED_MS = 1500;
+
+type ActionsProps = { message: AgentMessage; conversationId: string };
+
+export function AnswerActions({ message, conversationId }: ActionsProps) {
+  const { t } = useTranslation();
+  const router = useRouter();
+  const { id, liked, versions } = message;
+  const retry = useWorkspace((work) => work.retry);
+  const reading = useReading((now) => now.id === id);
+  const [copied, setCopied] = useState(false);
+  const thumbs = useRef<ViewInstance>(null);
+  const more = useRef<ViewInstance>(null);
+  // Stopped before it said anything: there is only to ask again.
+  const words = wordsOf(message).trim();
+
+  useEffect(() => {
+    if (!copied) return;
+    const timer = setTimeout(() => setCopied(false), COPIED_MS);
+    return () => clearTimeout(timer);
+  }, [copied]);
+
+  const say = (problem: SendProblem | null | undefined) => {
+    if (!problem) return;
+    // A message that did not leave has its own words; the rest is about an answer.
+    toast(t(problem === "failed" ? "manage.problem.failed" : `chat.problem.${problem}`));
+  };
+  const read = () => {
+    const { start, stop } = useReading.getState();
+    if (reading) return stop();
+    start(id, words, (problem) =>
+      toast(
+        t(
+          problem === "offline" || problem === "provider"
+            ? `voice.problem.${problem}`
+            : "actions.unread",
+        ),
+      ),
+    );
+  };
+  const opine = () =>
+    openMenu(
+      thumbs.current,
+      ([true, false] as const).map((good) => ({
+        icon: good ? "good" : "bad",
+        label: t(good ? "actions.good" : "actions.bad"),
+        chosen: liked === good,
+        onPress: () => void rate(conversationId, id, good).then(say),
+      })),
+    );
+  const branch = async () => {
+    const { done, problem } = await fork(conversationId, id);
+    if (!done) return say(problem);
+    router.replace(`/chat/${encodeURIComponent(done)}`);
+    toast(t("actions.forked"), true);
+  };
+  const open = () =>
+    openMenu(more.current, [
+      {
+        icon: "share",
+        label: t("actions.share"),
+        onPress: () => usePanels.getState().openSheet("share", { conversationId, messageId: id }),
+      },
+      { icon: "fork", label: t("actions.fork"), onPress: () => void branch() },
+    ]);
+
+  return (
+    <View style={styles.row}>
+      {words ? (
+        <>
+          <ActionButton
+            icon={copied ? "check" : "copy"}
+            label={t(copied ? "actions.copied" : "actions.copy")}
+            onPress={() => {
+              void Clipboard.setStringAsync(words).then(() => setCopied(true));
+            }}
+          />
+          <ActionButton
+            ref={thumbs}
+            icon={liked === false ? "bad" : "good"}
+            label={t(
+              liked === undefined
+                ? "actions.feedback"
+                : liked
+                  ? "actions.wasGood"
+                  : "actions.wasBad",
+            )}
+            on={liked !== undefined}
+            onPress={opine}
+          />
+          <ActionButton
+            icon={reading ? "stop" : "speaker"}
+            label={t(reading ? "actions.quiet" : "actions.read")}
+            on={reading}
+            onPress={read}
+          />
+        </>
+      ) : null}
+      <ActionButton
+        icon="again"
+        label={t("actions.retry")}
+        onPress={() => void retry(conversationId, id).then(say)}
+      />
+      {words ? (
+        <ActionButton ref={more} icon="dots" label={t("actions.more")} onPress={open} />
+      ) : null}
+      {versions ? <VersionSwitch versions={versions} conversationId={conversationId} /> : null}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  // The first icon stands under the first letter.
+  row: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", marginLeft: -9 },
+});

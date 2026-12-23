@@ -5,6 +5,7 @@ import { ApprovalScreen } from "@/features/approvals/components/ApprovalScreen";
 import { AvatarScreen } from "@/features/avatar/components/AvatarScreen";
 import { ChatScreen } from "@/features/chat/components/ChatScreen";
 import { ConversationsPanel } from "@/features/conversations/components/ConversationsPanel";
+import { DeleteSheet } from "@/features/conversations/components/DeleteSheet";
 import { AgentsSheet } from "@/features/home/components/AgentsSheet";
 import { HomeScreen } from "@/features/home/components/HomeScreen";
 import { NotificationsSheet } from "@/features/notifications/components/NotificationsSheet";
@@ -15,6 +16,7 @@ import { useSession } from "@/shared/session";
 import { Dock } from "@/shared/ui/dock";
 import { useDockStore } from "@/shared/ui/dock/dockStore";
 import { isCall } from "@/shared/ui/dock/geometry";
+import { MenuHost } from "@/shared/ui/menu";
 import { usePanels } from "@/shared/ui/panels";
 import { useVoice } from "@/shared/voice";
 import { useWorkspace } from "@/shared/workspace";
@@ -33,7 +35,17 @@ jest.mock("@/core", () => ({
   ...jest.requireActual("@/core"),
   resumeInferenceRun: (...said: unknown[]) => mockResume(...said),
 }));
-jest.mock("expo-router", () => ({ useRouter: () => mockRouter, useIsFocused: () => true }));
+// Nothing is laid out here, so nothing can be measured.
+jest.mock("@/shared/ui/menu/whereIs", () => ({
+  corner: { current: null },
+  whereIs: (_: unknown, tell: (spot: object) => void) =>
+    tell({ x: 0, y: 100, width: 100, height: 40 }),
+}));
+jest.mock("expo-router", () => ({
+  useRouter: () => mockRouter,
+  useIsFocused: () => true,
+  usePathname: () => "/chat/bill",
+}));
 
 beforeEach(() => {
   jest.useFakeTimers();
@@ -272,4 +284,61 @@ it("draws the agent's text, chart and steps, without the marks of its sources", 
   expect(screen.getByText("The water heater.")).toBeTruthy();
   await fireEvent.press(screen.getByText("3 steps in 12 s"));
   expect(screen.getByText("bill-nov.pdf")).toBeTruthy();
+});
+
+it("leads a conversation with its title, and offers what can be done with it", async () => {
+  await render(
+    <>
+      <ChatScreen conversationId="bill" />
+      <MenuHost />
+      <DeleteSheet />
+    </>,
+  );
+  expect(screen.getByRole("header", { name: "Electricity bill" })).toBeTruthy();
+  expect(screen.getByRole("button", { name: /^Conversations/ })).toBeTruthy();
+  await fireEvent.press(screen.getByRole("button", { name: "Conversation options" }));
+  await fireEvent.press(screen.getByRole("menuitem", { name: "Delete" }));
+  await act(async () => jest.advanceTimersByTime(300));
+  // Nothing is gone before the person has said so twice.
+  expect(screen.getByText(/“Electricity bill” will be deleted/)).toBeTruthy();
+  expect(useWorkspace.getState().conversations.bill).toBeDefined();
+  await fireEvent.press(screen.getByRole("button", { name: "New conversation" }));
+  expect(mockRouter.dismissTo).toHaveBeenLastCalledWith("/");
+});
+
+it("finds words in the conversation and counts the messages that hold them", async () => {
+  await render(
+    <>
+      <ChatScreen conversationId="bill" />
+      <MenuHost />
+    </>,
+  );
+  await fireEvent.press(screen.getByRole("button", { name: "Conversation options" }));
+  await fireEvent.press(screen.getByRole("menuitem", { name: "Find in chat" }));
+  await act(async () => jest.advanceTimersByTime(300));
+  await fireEvent.changeText(screen.getByLabelText("Find in chat"), "WATER");
+  expect(screen.getByText("1/1")).toBeTruthy();
+  expect(screen.getByText("water")).toBeTruthy();
+  await fireEvent.press(screen.getByRole("button", { name: "Close find" }));
+  expect(screen.getByRole("header", { name: "Electricity bill" })).toBeTruthy();
+});
+
+it("edits a held message in the bar, and gives the old draft back", async () => {
+  await render(
+    <>
+      <ChatScreen conversationId="bill" />
+      <Dock />
+      <MenuHost />
+    </>,
+  );
+  await fireEvent.changeText(screen.getByLabelText("Message"), "A draft");
+  await fireEvent(screen.getByText(/Why was my electricity/), "longPress");
+  await fireEvent.press(screen.getByRole("menuitem", { name: "Edit message" }));
+  // The menu closes first, and then the bar takes the words.
+  await act(async () => jest.advanceTimersByTime(300));
+  await act(async () => jest.advanceTimersByTime(300));
+  expect(screen.getByLabelText("Edit message").props.defaultValue).toMatch(/^Why was my/);
+  await fireEvent.press(screen.getByRole("button", { name: "Leave it as it was" }));
+  await act(async () => jest.advanceTimersByTime(300));
+  expect(screen.getByLabelText("Message").props.defaultValue).toBe("A draft");
 });

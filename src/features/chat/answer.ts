@@ -1,6 +1,19 @@
 /** What an answer comes to for the reader, beyond its blocks. */
-import { pendingTimelineInterrupts, type RunTimeline, type TimelineBlock } from "@/core";
-import type { AgentMessage } from "@/shared/workspace";
+import {
+  answerText,
+  pendingTimelineInterrupts,
+  replaceCitationMarkers,
+  type RunTimeline,
+  type TimelineBlock,
+} from "@/core";
+import type { AgentMessage, ChatMessage } from "@/shared/workspace";
+
+/** The marks an agent leaves for its sources, until the app draws the sources themselves. */
+export const withoutMarks = (text: string) => replaceCitationMarkers(text, () => "");
+
+/** A message as plain words: to copy, to look into, to read aloud. */
+export const wordsOf = (message: ChatMessage): string =>
+  message.role === "user" ? message.text : withoutMarks(answerText(message));
 
 /** Results the app does not draw yet. */
 const ELSEWHERE: TimelineBlock["kind"][] = ["artifact", "workflow_build", "research"];

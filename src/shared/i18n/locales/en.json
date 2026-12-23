@@ -200,5 +200,67 @@
     "write": "Write your own",
     "go": "Continue",
     "skip": "You decide"
+  },
+  "actions": {
+    "copy": "Copy",
+    "copied": "Copied",
+    "select": "Select text",
+    "edit": "Edit message",
+    "leave": "Leave it as it was",
+    "hold": "Press and hold for more",
+    "feedback": "Give feedback",
+    "good": "Good response",
+    "bad": "Bad response",
+    "wasGood": "You found it good",
+    "wasBad": "You found it bad",
+    "read": "Read aloud",
+    "quiet": "Stop reading",
+    "unread": "It could not be read aloud.",
+    "retry": "Try again",
+    "more": "More",
+    "share": "Share up to here",
+    "fork": "New chat from here",
+    "forked": "New chat from this point",
+    "before": "Earlier version",
+    "after": "Later version",
+    "version": "Version {{number}} of {{total}}"
+  },
+  "manage": {
+    "more": "Conversation options",
+    "pin": "Pin",
+    "unpin": "Unpin",
+    "pinned": "Pinned",
+    "unpinned": "Unpinned",
+    "rename": "Rename",
+    "name": "Conversation name",
+    "save": "Save",
+    "share": "Share",
+    "find": "Find in chat",
+    "delete": "Delete",
+    "deleteTitle": "Delete conversation?",
+    "deleteBody": "“{{title}}” will be deleted for good, on your computer too.",
+    "keep": "Keep it",
+    "deleted": "Deleted",
+    "problem": {
+      "offline": "No connection to magenticX.",
+      "failed": "That did not work. Try again."
+    }
+  },
+  "share": {
+    "whole": "Anyone with the link can read the conversation as it is now. What is written later is not shown.",
+    "upTo": "Anyone with the link can read the conversation up to this answer.",
+    "make": "Create link",
+    "making": "One moment",
+    "until": "Works until {{date}}.",
+    "send": "Send"
+  },
+  "find": {
+    "before": "Previous",
+    "after": "Next",
+    "close": "Close find"
+  },
+  "file": {
+    "share": "Save or send",
+    "failed": "The file did not open."
   }
 }

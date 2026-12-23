@@ -1,7 +1,15 @@
 /** The person's work: asked from the platform, sent to it, followed live, and forgotten with the sign-out. */
 import { byDay } from "@/features/conversations/search";
 import { SessionAnswerSchema, useSession } from "@/shared/session";
-import { useWorkspace, type AgentMessage } from "@/shared/workspace";
+import {
+  pin,
+  rate,
+  remove,
+  rename,
+  share,
+  useWorkspace,
+  type AgentMessage,
+} from "@/shared/workspace";
 
 import { answer, LiveAnswer, platform, Refusal } from "../platform";
 
@@ -326,4 +334,124 @@ it("gives nothing of one person to the next", async () => {
   work().forget();
   await late;
   expect(work()).toMatchObject({ recent: [], agents: [], conversations: {} });
+});
+
+/** A message said twice, and the first time answered twice. */
+const LATER = (minute: number) => `2026-12-22T10:0${minute}:00Z`;
+const BRANCHES = [
+  ME,
+  message("a1", "ai", "One", { parentMessageId: "me", rawEvents: [text("One")] }),
+  message("a2", "ai", "Two", {
+    ...{ parentMessageId: "me", created_at: LATER(1), rawEvents: [text("Two")] },
+  }),
+  message("me2", "user", "Hello again", { created_at: LATER(2) }),
+  message("a3", "ai", "Three", {
+    ...{ parentMessageId: "me2", created_at: LATER(3), rawEvents: [text("Three")] },
+  }),
+];
+const branched = async () => {
+  platform.answers["/conversations/u1/c1"] = () => ({ ...summary("c1"), messages: BRANCHES });
+  await work().load();
+  await work().open("c1");
+};
+const line = () =>
+  work().conversations.c1.messages.map(({ id, versions }) => [
+    id,
+    versions && `${versions.at + 1}/${versions.ids.length}`,
+  ]);
+
+it("goes between the versions of a message, each with what followed it", async () => {
+  await branched();
+  expect(line()).toEqual([
+    ["me2", "2/2"],
+    ["a3", undefined],
+  ]);
+  work().turn("c1", "me");
+  expect(line()).toEqual([
+    ["me", "1/2"],
+    ["a2", "2/2"],
+  ]);
+  work().turn("c1", "a1");
+  expect(words("c1")).toBe("One");
+  // Brought again, it stays on the version that was being read.
+  await work().open("c1");
+  expect(words("c1")).toBe("One");
+});
+
+it("says a message differently in its own place, with its files", async () => {
+  await branched();
+  work().edit("c1", "me2", "Hello once more");
+  expect(work().conversations.c1.messages).toMatchObject([
+    { text: "Hello once more", sending: true },
+  ]);
+  await wait();
+  const { body } = starts()[0];
+  expect(body).toMatchObject({
+    ...{ mode: "edit", conversationId: "c1", targetMessageId: "me2", keepAttachmentIds: [] },
+    message: { content: "Hello once more", attachments: [] },
+  });
+  expect(body).not.toHaveProperty("parentMessageId");
+});
+
+it("answers again, and brings the old answer back when it could not", async () => {
+  await branched();
+  platform.answers["/inference/runs/u1/start"] = () => 429;
+  const refused = work().retry("c1", "a3");
+  expect(work().conversations.c1.messages.at(-1)).toMatchObject({ running: true });
+  expect(await refused).toBe("limit");
+  expect(words("c1")).toBe("Three");
+  platform.answers["/inference/runs/u1/start"] = () => STARTED;
+  expect(await work().retry("c1", "a3")).toBeNull();
+  expect(starts()[1].body).toMatchObject({
+    ...{ mode: "retry", conversationId: "c1", targetMessageId: "a3", messagePath: ["me2"] },
+  });
+});
+
+it("keeps the name and the pin only if the platform does", async () => {
+  await work().load();
+  const row = () => work().recent.find(({ id }) => id === "c1");
+  platform.answers["/conversations/u1/c1/title"] = () => summary("c1", { title: "Trip" });
+  expect(await rename("c1", "Trip")).toBeUndefined();
+  expect(row()?.title).toBe("Trip");
+  platform.answers["/conversations/u1/c1/pin"] = () => 409;
+  const late = pin("c1", true);
+  expect(row()?.pinned).toBe(true);
+  expect(await late).toBeTruthy();
+  expect(row()).toMatchObject({ title: "Trip", pinned: false });
+});
+
+it("lets a conversation go only when the platform has", async () => {
+  await work().load();
+  await work().open("c1");
+  platform.offline = true;
+  expect(await remove("c1")).toBe("offline");
+  expect(work().conversations.c1).toBeDefined();
+  platform.offline = false;
+  await remove("c1");
+  expect(platform.calls.at(-1)).toMatchObject({ path: "/conversations/u1/c1", method: "DELETE" });
+  expect(work().conversations.c1).toBeUndefined();
+  expect(work().recent.some(({ id }) => id === "c1")).toBe(false);
+});
+
+it("shares a conversation up to its last answer, or up to the one chosen", async () => {
+  await branched();
+  platform.answers["/conversations/u1/c1/share"] = () => ({
+    ...{ shareUrl: "/share/abc", expiresAt: "2027-01-22T10:00:00" },
+  });
+  const { done } = await share("c1");
+  expect(done?.url).toMatch(/^https?:\/\/[^/]+\/share\/abc$/);
+  expect(done?.until?.toISOString()).toBe("2027-01-22T10:00:00.000Z");
+  await share("c1", "a2");
+  const asked = platform.calls.filter(({ path }) => path.endsWith("/share"));
+  expect(asked.map(({ body }) => body)).toEqual([
+    { messageId: "a3", mode: "branch" },
+    { messageId: "a2", mode: "branch" },
+  ]);
+});
+
+it("remembers what the person thought of an answer", async () => {
+  await branched();
+  platform.answers["/messages/u1/c1/a3/like"] = () => ({ ...BRANCHES[4], liked: true });
+  expect(await rate("c1", "a3", true)).toBeUndefined();
+  expect(work().conversations.c1.messages.at(-1)).toMatchObject({ liked: true });
 });

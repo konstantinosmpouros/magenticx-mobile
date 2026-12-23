@@ -1,9 +1,7 @@
 magenticX mobile: pending work only. Delete a task when it is done and confirmed.
 
-Design
-- Open a sent picture or file from the message
-
 Platform (work in the magenticx repo)
+- Once the app is further on: check that merging feat/mobile-app-sign-in broke no flow of the platform, and fix the bridge if it did
 - Turn on the app's sign-in in production: a verified https link that opens the app, APP_SIGN_IN_RETURNS on Dennis, and the names of the preview and store builds in src/features/auth/api.ts
 - Add phone push as a channel of the notification plan (plans/04-notifications-and-pwa.md)
 
@@ -18,15 +16,15 @@ App
 - Speak in real time over WebRTC, and let the person cut in by talking (needs a native package that cancels echo)
 - Move the character's mouth with the real sound of the answer
 - Bring the characters through core:sync once the platform's feat/voice-avatar is merged
-- Read an answer aloud
 - Let a message be written while an answer runs, and be sent after it (the platform's queue)
-- Edit a message, retry an answer, and move between the branches
+- Bring a found word itself before the eyes in a long answer, not only its message
+- Report an answer, and see and end the links that were shared
 - Show an answer's sources in place of their marks
 - Follow live answers on a real phone: through a locked screen, a change of network and a long wait
 - Draw the rest of an answer's blocks: files, research, workflows, sub-agents
 - Add research and commands to the plus, as on the platform
 - Try the camera from the plus on a real phone
-- Pin, rename, archive and delete conversations
+- Archive a conversation, with a place on the phone to find it again
 - Build push notifications
 - Connect the settings for notifications, memory, history and voice to the platform
 - Translate the interface into German, Spanish, French, Italian and Portuguese

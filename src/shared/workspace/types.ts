@@ -1,5 +1,5 @@
 /** What the screens know about the person's work: what waits for them, what runs, what was said. */
-import type { AskUserAnswer, AskUserQuestion, RunTimeline } from "@/core";
+import type { AskUserAnswer, AskUserQuestion, MessageOut, RunTimeline } from "@/core";
 import type { PickedFile } from "@/shared/attachments";
 
 /** Why something the person said did not reach the agent. */
@@ -47,6 +47,9 @@ export type ConversationSummary = {
 
 export type AgentSummary = { id: string; name: string; purpose: string };
 
+/** Editing and answering again keep what was there before: which of them this is, and all their ids. */
+export type Versions = { at: number; ids: string[] };
+
 export type UserMessage = {
   id: string;
   role: "user";
@@ -54,6 +57,9 @@ export type UserMessage = {
   files?: PickedFile[];
   /** Said and not written: the person is waiting to hear the answer. */
   spoken?: boolean;
+  /** It takes the place of this message, which stays as an earlier version. */
+  edits?: string;
+  versions?: Versions;
   /** Still on its way. */
   sending?: boolean;
   problem?: SendProblem;
@@ -64,6 +70,9 @@ export type AgentMessage = {
   role: "assistant";
   timeline: RunTimeline;
   running: boolean;
+  /** What the person thought of it. */
+  liked?: boolean;
+  versions?: Versions;
 };
 
 export type ChatMessage = UserMessage | AgentMessage;
@@ -75,4 +84,6 @@ export type Conversation = {
   /** The platform knows it. A new one is only here until its first message arrives there. */
   saved: boolean;
   messages: ChatMessage[];
+  /** Every version of every message, as the platform has them. `messages` is one line through it. */
+  tree: MessageOut[];
 };
