@@ -6,10 +6,11 @@
 import * as THREE from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 
+import { pointsPerUnit, TALL, type Frame } from "../src/features/avatar/standing";
 import { Avatar } from "./engine/avatar";
 import type { EffectColors } from "./engine/effects";
-import { SHAPES, type CharacterId } from "./engine/fluffs";
-import { accent, accentPale, accentSoft } from "./engine/kit";
+import { FLUFFS, SHAPES, type CharacterId } from "./engine/fluffs";
+import { accent, accentPale, accentSoft, ball } from "./engine/kit";
 import { clamp, EMOTE_SECONDS, type AvatarState, type Emote } from "./engine/poses";
 import { skinOf } from "./engine/shapes";
 import { PLAIN, type Look } from "./engine/wardrobe";
@@ -19,12 +20,23 @@ const { damp, degToRad } = THREE.MathUtils;
 const NAP_AFTER = 60;
 /** A phone's share of the fur's layers. */
 const LAYERS = 20;
-/** Under about 40 frames a second it draws fewer pixels, down to this many per point. */
-const SLOW_FRAME = 1 / 40;
+/** Frames a second while it does something, and while it only breathes: nobody sees the rest, the battery does. */
+const LIVELY = 60;
+const CALM = 30;
+/** What only breathes. Who listens does too, until a voice is heard. */
+const BREATHING: AvatarState[] = ["idle", "muted", "sleeping", "listening"];
+/** Seconds of full rate after a change, for the body to settle. */
+const SETTLES = 1.2;
+/** The screen's own ticks come a little early or late, in milliseconds. */
+const EARLY = 2;
+/** Louder than a quiet room, on the scale of `heard`. */
+const VOICE = 0.15;
+/** Pixels per point: how many it starts with, and how few it goes down to when its frames take this much too long. */
+const FIRST_SHARP = 1.5;
 const LEAST_SHARP = 0.8;
-/** The character's height and width with its arms and signs, in its own units. */
-const TALL = 1.72;
-const WIDE = 2.4;
+const TOO_LONG = 1.5;
+/** How many characters stay made, so that going back to one is immediate. */
+const KEPT = 3;
 /** The camera looks down on it a little. */
 const TILT = 0.09;
 
@@ -39,15 +51,12 @@ const LIGHT = {
   },
 };
 
-/** Where it stands: free pixels above its head and below its feet. */
-export type Frame = { top: number; bottom: number };
+/** What the app is told. `drawn`: the first frame is on the screen. `sharp`: the phone needs fewer pixels, this many. */
+type Told = { tap: () => void; drawn: () => void; sharp: (perPoint: number) => void };
 
 export class Solo {
   /** Reduced motion: it moves only to say what it does. */
   calm = false;
-  frame: Frame = { top: 0, bottom: 0 };
-  /** The person's voice, 0..1. */
-  heard = 0;
 
   private renderer: THREE.WebGLRenderer;
   private scene = new THREE.Scene();
@@ -58,7 +67,16 @@ export class Solo {
   private cast = new Map<CharacterId, Avatar>();
   private avatar: Avatar | null = null;
   private looks: Partial<Record<CharacterId, Look>> = {};
+  private place: Frame = { top: 0, bottom: 0 };
+  /** The person's voice, 0..1. */
+  private heard = 0;
+  /** How long each frame took, as shares of the time it had, and all of them together in seconds. */
   private paces: number[] = [];
+  private paced = 0;
+  private rate = LIVELY;
+  private due = 0;
+  private livelyUntil = 0;
+  private frames = 0;
   private colors: EffectColors = signs("#000000");
 
   private asked: AvatarState = "idle";
@@ -72,7 +90,7 @@ export class Solo {
   private pokes = 0;
   private turnedAt = 0;
   private press: { x: number; y: number; id: number; spin: number; moved: boolean } | null = null;
-  private near = 1.2;
+  private near = 1;
   private at: { px: number; bottom: number } | null = null;
   private size = { w: 0, h: 0 };
   private watch = new THREE.Vector3();
@@ -80,11 +98,11 @@ export class Solo {
 
   constructor(
     private canvas: HTMLCanvasElement,
-    private onTap: () => void,
+    private told: Told,
   ) {
     const options = { canvas, antialias: true, alpha: true };
     this.renderer = new THREE.WebGLRenderer({ ...options, powerPreference: "high-performance" });
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    this.sharpen(FIRST_SHARP);
     this.renderer.toneMapping = THREE.NeutralToneMapping;
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFShadowMap;
@@ -114,23 +132,47 @@ export class Solo {
     const next = this.cast.get(id) ?? new Avatar(id, this.colors);
     if (this.avatar === next) return;
     if (!this.cast.has(id)) next.wear(this.looks[id] ?? PLAIN);
-    if (!this.avatar) this.warm();
-    else this.scene.remove(this.avatar.group, this.avatar.fx.group);
+    // The first one is already seen, as a picture: it goes on from there. The others grow.
+    this.grow = this.avatar ? 0 : 1;
+    if (this.avatar) this.scene.remove(this.avatar.group, this.avatar.fx.group);
+    this.cast.delete(id);
     this.cast.set(id, next);
+    this.forget();
     next.fx.group.scale.setScalar(0.8);
     next.spin = 0;
     this.scene.add(next.group, next.fx.group);
     this.avatar = next;
-    this.grow = 0;
+    this.stir();
     if (this.asked === "idle") this.emote("wave");
   }
-  /** The other shapes, one by one a little later: choosing one is then immediate. */
-  private warm() {
-    SHAPES.forEach((shape, i) => setTimeout(() => skinOf(shape), 1500 + 400 * i));
+  /** The person is about to choose: the other shapes, one by one once the sheet is up. Choosing one is then immediate. */
+  warm() {
+    SHAPES.forEach((shape, i) => setTimeout(() => skinOf(shape), 500 + 250 * i));
+  }
+  /** Lets go of who was seen longest ago. */
+  private forget() {
+    const [oldest] = this.cast;
+    if (this.cast.size <= KEPT || !oldest) return;
+    this.cast.delete(oldest[0]);
+    release(oldest[1]);
   }
   wear(id: CharacterId, look: Look) {
+    const worn = this.looks[id];
+    if (worn?.hat === look.hat && worn.glasses === look.glasses) return;
     this.looks[id] = look;
     this.cast.get(id)?.wear(look);
+    this.stir();
+  }
+  stand(frame: Frame) {
+    this.place = frame;
+    this.stir();
+  }
+  hear(level: number) {
+    this.heard = level;
+    if (level > VOICE) this.stir();
+  }
+  sharpen(perPoint: number) {
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, perPoint));
   }
   setState(state: AvatarState) {
     if (state === this.asked) return;
@@ -161,11 +203,26 @@ export class Solo {
   run(on: boolean) {
     cancelAnimationFrame(this.running);
     if (!on) return;
-    const loop = () => {
+    this.paces = [];
+    this.paced = 0;
+    const loop = (at: number) => {
       this.running = requestAnimationFrame(loop);
+      if (at < this.due - EARLY) return;
       this.draw();
+      this.rate = this.wanted();
+      // In step with the last one, so a screen of 90 still gets 60. After a pause it starts from now.
+      this.due = Math.max(this.due + 1000 / this.rate, at);
     };
     this.running = requestAnimationFrame(loop);
+  }
+  /** Something is seen to happen: full rate until it has settled. */
+  private stir() {
+    this.livelyUntil = this.now + SETTLES;
+  }
+  private wanted() {
+    const still = !this.avatar || BREATHING.includes(this.avatar.state);
+    const turned = Math.abs(this.avatar?.spin ?? 0) > 0.01;
+    return still && !turned && !this.press && this.now > this.livelyUntil ? CALM : LIVELY;
   }
 
   // -- what it does by itself
@@ -210,7 +267,9 @@ export class Solo {
     this.resize();
     const { avatar } = this;
     if (avatar) {
+      const { state } = avatar;
       this.behave(dt, avatar);
+      if (avatar.state !== state) this.stir();
       const level =
         avatar.state === "speaking" ? this.babble() : avatar.state === "listening" ? this.heard : 0;
       const { camera, calm } = this;
@@ -226,28 +285,34 @@ export class Solo {
     if (avatar && this.at)
       avatar.detail(this.at.px * this.renderer.getPixelRatio() * avatar.group.scale.y);
     this.renderer.render(this.scene, this.camera);
+    // The first frame waits for its shaders. With the second one it has been seen.
+    if (avatar && ++this.frames === 2) this.told.drawn();
   }
   /**
    * A phone that can't keep up draws fewer pixels, fewer still the further behind
-   * it is. It goes by the middle frame of a second, so one hiccup changes nothing.
+   * it is. It goes by the middle frame of a second, so one hiccup changes nothing,
+   * and by the time a frame had: one that only breathes is slow on purpose.
    */
   private keepPace(took: number) {
     if (!this.avatar || took <= 0) return;
-    this.paces.push(Math.min(took, 0.5));
-    if (this.paces.length < 5 || this.paces.reduce((a, b) => a + b, 0) < 1) return;
+    this.paces.push(took * this.rate);
+    this.paced += took;
+    if (this.paces.length < 5 || this.paced < 1) return;
     const middle = this.paces.sort((a, b) => a - b)[this.paces.length >> 1]!;
     const sharp = this.renderer.getPixelRatio();
     this.paces = [];
-    if (middle > SLOW_FRAME && sharp > LEAST_SHARP) {
-      const less = sharp * clamp(Math.sqrt(1 / 50 / middle), 0.5, 0.85);
-      this.renderer.setPixelRatio(Math.max(LEAST_SHARP, less));
+    this.paced = 0;
+    if (middle > TOO_LONG && sharp > LEAST_SHARP) {
+      const less = Math.max(LEAST_SHARP, sharp * clamp(Math.sqrt(1.2 / middle), 0.5, 0.85));
+      this.sharpen(less);
+      this.told.sharp(less);
     }
   }
   /** As large as the free middle of the screen lets it, with its feet on the same line. */
   private look(dt: number) {
     const { w, h } = this.size;
-    const { top, bottom } = this.frame;
-    const want = Math.max(40, Math.min(w / WIDE, (h - top - bottom) / TALL));
+    const { bottom } = this.place;
+    const want = pointsPerUnit({ width: w, height: h }, this.place);
     const at = (this.at ??= { px: want, bottom });
     at.px = damp(at.px, want, 7, dt);
     at.bottom = damp(at.bottom, bottom, 7, dt);
@@ -307,13 +372,30 @@ export class Solo {
     const { avatar } = this;
     if (!avatar) return;
     avatar.poke();
+    this.stir();
     this.alone = 0;
     if (this.asked === "idle") {
       const state = (["yes", "happy", "wave"] as const)[this.pokes++ % 3];
       this.act = { state, until: this.now + 1.6 };
     }
-    this.onTap();
+    this.told.tap();
   }
+}
+
+/**
+ * Frees the points of one that is not seen again. The body's belong to everyone of its
+ * shape, and one ball to all hats: those stay. So do the materials, which hold nothing
+ * but a share in a program that the others use.
+ */
+function release(avatar: Avatar) {
+  const skin = skinOf(FLUFFS[avatar.id].shape);
+  const shared = new Set([skin, ball()].map((each) => each.getAttribute("position")));
+  for (const root of [avatar.group, avatar.fx.group])
+    root.traverse((part) => {
+      if (!(part instanceof THREE.Mesh)) return;
+      const geometry = part.geometry as THREE.BufferGeometry;
+      if (!shared.has(geometry.getAttribute("position"))) geometry.dispose();
+    });
 }
 
 /** The signs around it, in the ink of the theme: colour belongs to the character. */

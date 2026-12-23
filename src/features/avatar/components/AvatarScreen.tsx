@@ -12,6 +12,7 @@ import { useTheme } from "@/shared/theme/useTheme";
 import { CallWords, useCall } from "@/shared/ui/call";
 import { CAPTION, dockTop, HINT_HEIGHT } from "@/shared/ui/dock";
 import { ModeBar, TitleButton } from "@/shared/ui/modes";
+import { usePanels } from "@/shared/ui/panels";
 import { useScreenSize } from "@/shared/ui/useScreenSize";
 
 import { characterOf, PLAIN, type Character } from "../characters";
@@ -31,6 +32,7 @@ export function AvatarScreen() {
   const insets = useSafeAreaInsets();
   const { width, height } = useScreenSize();
   const focused = useIsFocused();
+  const covered = usePanels((panels) => panels.menu || panels.sheet !== null);
   const [choosing, setChoosing] = useState(false);
   const [sheet, setSheet] = useState(0);
   const character = characterOf(usePreferences((chosen) => chosen.avatar));
@@ -56,7 +58,9 @@ export function AvatarScreen() {
         bottom={choosing ? sheet + 14 : bottom}
         state={call.state}
         dark={mode === "dark"}
-        running={focused}
+        // A panel over it gets the whole phone. The sheet it is chosen in is not one of those.
+        running={focused && !covered}
+        choosing={choosing}
         onTap={call.interrupt}
       />
       <View pointerEvents="box-none" style={{ paddingTop: insets.top }}>
