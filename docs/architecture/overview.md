@@ -42,7 +42,7 @@ This scope is a proposal, not yet confirmed.
 | Kind | Where |
 | --- | --- |
 | Tokens | Keychain / Keystore, through `expo-secure-store` |
-| What the server owns (conversations, messages) | Fetched, cached in memory |
+| What the server owns (conversations, messages) | Fetched, cached in memory without the pictures |
 | A running answer | Rebuilt by the core's reducer from the live stream, resumed from the last event after a drop |
 | Interface choices (theme, language) | On the device, `shared/preferences` over AsyncStorage. Nothing private goes there |
 
@@ -58,6 +58,7 @@ Packages for these are added with the feature that first needs them.
 | `listen.ts` | Listens to anything the platform tells piece by piece, whatever happens to the connection |
 | `follow.ts` | A running answer, until its end |
 | `tasks.ts` | Work an agent handed to others in the background: a tree for each conversation, what waits in it, and stopping it |
+| `memory.ts` | Which conversations stay on the phone: the last five used, and every one that still needs the person |
 | `messages.ts` | Turns the platform's messages into the ones the screens draw: one branch, the newest |
 | `waiting.ts` | What a paused answer needs from the person: a yes or no, or answers |
 | `useWorkspace.ts` | The store the screens read, and what a person can do |
@@ -84,6 +85,8 @@ Voice is not a second way to run an agent: every turn is an ordinary message of 
 
 It closes the microphone when muted, after three silent minutes, when the screen or the app is left, and at the end.
 
+**The screen stays on only while somebody talks, listens or thinks** (`shared/voice/awake.ts`): in a call, a dictation and a reading. A call whose microphone closed by itself lets it go dark. A dictation ends when the app is put away, and keeps what was said.
+
 **Voice and avatar are one call with two faces.** Both take it from `shared/ui/call`. When the person goes from one to the other, the conversation and the sentence being heard go on: the screen that leaves waits a moment (`TAKEOVER_MS`) for the next one to take over. The microphone never waits, it closes at once.
 
 ### The characters
@@ -94,7 +97,7 @@ The avatars are the platform's own Three.js characters, in a transparent WebView
 | --- | --- |
 | A WebView, not `expo-gl` | The same engine as the platform, unchanged, on its own thread: the fur cannot slow the voice. It runs in Expo Go too |
 | One packed page, no network | A content policy allows nothing from outside, and the view follows no link |
-| Models sent in when first needed | About 1 MB each, only for a character that is seen |
+| Characters made in code, no model files | The page is all there is to load, and only who is seen is made |
 | A picture when 3D does not start | An old phone still has a face to talk to |
 
 It draws nothing while its screen is not in front.

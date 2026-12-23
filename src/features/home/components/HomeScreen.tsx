@@ -37,6 +37,8 @@ export function HomeScreen() {
       agent,
       onTalk: () => router.push("/voice"),
       onSend: (text, files) => {
+        // While the field is still here: gone with this screen, it may not hear it in time.
+        Keyboard.dismiss();
         const { text: words, ...manner } = direct(text);
         router.push(`/chat/${begin(words, files, manner)}`);
       },

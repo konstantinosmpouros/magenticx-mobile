@@ -103,7 +103,17 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     web: { output: "single", favicon: "./assets/images/favicon.png" },
     plugins: [
       "expo-router",
-      "expo-font",
+      // In the app from the start, so its first screen does not wait for them (`useAppFonts`).
+      [
+        "expo-font",
+        {
+          android: {
+            fonts: ["400Regular", "500Medium", "600SemiBold"].map(
+              (cut) => `./node_modules/@expo-google-fonts/geologica/${cut}/Geologica_${cut}.ttf`,
+            ),
+          },
+        },
+      ],
       "expo-status-bar",
       "expo-localization",
       "expo-secure-store",

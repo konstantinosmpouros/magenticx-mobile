@@ -46,8 +46,11 @@ export function SidePanel({ panel, children }: { panel: ReactNode; children: Rea
 
   const aside = useAnimatedStyle(() => ({ transform: [{ translateX: at.get() * width }] }));
   const shade = useAnimatedStyle(() => ({ opacity: at.get() * 0.55 }));
-  // The search field brings the keyboard up: the list ends above it.
-  const above = useAnimatedStyle(() => ({ paddingBottom: -keyboard.height.get() }));
+  // The search field brings the keyboard up: the list ends above it. Closed, the panel
+  // stays as it is: another field's keyboard would lay the whole list out on every frame.
+  const above = useAnimatedStyle(() => ({
+    paddingBottom: at.get() === 0 ? 0 : -keyboard.height.get(),
+  }));
 
   return (
     <View style={[styles.fill, { backgroundColor: colors.background }]}>

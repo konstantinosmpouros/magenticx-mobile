@@ -42,7 +42,7 @@ export function ModeBar({ mode }: { mode: Mode }) {
   const focused = useIsFocused();
   const { width } = useWindowDimensions();
   const waiting = useWorkspace((work) => work.waiting.length);
-  const { openSheet } = usePanels.getState();
+  const openSheet = usePanels((panels) => panels.openSheet);
 
   const index = MODES.indexOf(mode);
   const at = useSharedValue(lastDrawn);

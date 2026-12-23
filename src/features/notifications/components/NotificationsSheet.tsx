@@ -17,7 +17,8 @@ export function NotificationsSheet() {
   const { t } = useTranslation();
   const router = useRouter();
   const open = usePanels((panels) => panels.sheet === "notifications");
-  const { closeSheet, closeAll } = usePanels.getState();
+  const closeSheet = usePanels((panels) => panels.closeSheet);
+  const closeAll = usePanels((panels) => panels.closeAll);
   const waiting = useWorkspace((work) => work.waiting);
   const look = useWorkspace((work) => work.look);
   useEffect(() => {
