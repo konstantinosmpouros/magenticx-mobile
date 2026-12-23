@@ -4,9 +4,11 @@ import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 
 import {
+  groupHasRunningTask,
   hideUnclosedCitationMarker,
   isTaskSettled,
   prepareStreamingMarkdown,
+  splitWorkedBlocks,
   type RunTimeline,
   type TimelineBlock,
 } from "@/core";
@@ -14,29 +16,55 @@ import { radius, spacing } from "@/shared/theme/tokens";
 import { useTheme } from "@/shared/theme/useTheme";
 import { Markdown } from "@/shared/ui/Markdown";
 import { Txt } from "@/shared/ui/Txt";
+import { useTasks } from "@/shared/workspace";
 
-import { drawnBlocks } from "../answer";
+import { drawnBlocks, workedLine } from "../answer";
 import { Sources } from "../hooks/useSources";
+import { usePlace } from "../look";
 import { cited } from "../sources";
+import { Asked } from "./Asked";
 import { ChartBlockView } from "./ChartBlockView";
 import { FileCard } from "./FileCard";
 import { HelperCard, TaskCard, titled } from "./HelperCard";
 import { ResearchCard } from "./ResearchCard";
+import { Steps } from "./Steps";
 import { WorkBlock } from "./WorkBlock";
+import { WorkLine } from "./WorkLine";
 import { WorkflowCard } from "./WorkflowCard";
 
 type AnswerBlocksProps = { timeline: RunTimeline; running: boolean };
 
+/** The answer in the conversation. How it came about is one line over it, once it is done. */
 export function AnswerBlocks({ timeline, running }: AnswerBlocksProps) {
+  const { t } = useTranslation();
+  const { conversationId, messageId } = usePlace();
+  /** Work it handed on goes on, and may still add to the answer. */
+  const waits = useTasks(({ trees }) =>
+    groupHasRunningTask(trees[conversationId]?.tasks, messageId ? [messageId] : []),
+  );
   const blocks = drawnBlocks(timeline, running);
+  const split = running || waits ? null : splitWorkedBlocks(blocks, true);
+  const shown = split ? split.final.map((index) => blocks[index]) : blocks;
+  return (
+    <>
+      {split ? <WorkLine label={workedLine(timeline, t)} /> : null}
+      <Blocks blocks={shown} timeline={timeline} running={running} />
+    </>
+  );
+}
+
+type BlocksProps = AnswerBlocksProps & {
+  blocks: TimelineBlock[];
+  /** The person came to see the work itself: every step stands there. */
+  steps?: boolean;
+};
+
+/** Blocks in a panel, with all the steps of the work. */
+export const StoryBlocks = (props: Omit<BlocksProps, "steps">) => <Blocks {...props} steps />;
+
+function Blocks({ blocks, ...rest }: BlocksProps) {
   return blocks.map((block, index) => (
-    <BlockView
-      key={block.id}
-      block={block}
-      after={blocks.slice(index + 1)}
-      timeline={timeline}
-      running={running}
-    />
+    <BlockView key={block.id} block={block} after={blocks.slice(index + 1)} {...rest} />
   ));
 }
 
@@ -48,13 +76,20 @@ export function AnswerText({ text, running = false }: { text: string; running?: 
   return <Markdown text={prepareStreamingMarkdown(soFar, true)} />;
 }
 
-type BlockViewProps = AnswerBlocksProps & { block: TimelineBlock; after: TimelineBlock[] };
+type BlockViewProps = Omit<BlocksProps, "blocks"> & {
+  block: TimelineBlock;
+  after: TimelineBlock[];
+};
 
-function BlockView({ block, after, timeline, running }: BlockViewProps) {
+function BlockView({ block, after, timeline, running, steps = false }: BlockViewProps) {
   const { t } = useTranslation();
   switch (block.kind) {
     case "thinking":
-      return <WorkBlock block={block} />;
+      return steps ? (
+        <Steps block={block} going={running} />
+      ) : (
+        <WorkBlock block={block} running={running} />
+      );
     case "content":
       return <AnswerText text={block.text} running={running} />;
     case "chart":
@@ -97,11 +132,8 @@ function BlockView({ block, after, timeline, running }: BlockViewProps) {
         </View>
       );
     case "task_input":
-      return (
-        <View style={styles.mine}>
-          <Said text={block.text} quiet />
-        </View>
-      );
+      // Said by the agent it works for, not by the person.
+      return <Asked again text={block.text} />;
   }
 }
 
@@ -114,12 +146,12 @@ function Quiet({ text }: { text: string }) {
   );
 }
 
-/** The person's own words, said while the answer was being written. `quiet`: another agent's. */
-function Said({ text, quiet = false }: { text: string; quiet?: boolean }) {
+/** The person's own words, said while the answer was being written. */
+function Said({ text }: { text: string }) {
   const { colors } = useTheme();
   return (
-    <View style={[styles.said, { backgroundColor: quiet ? colors.soft : colors.ink }]}>
-      <Txt color={quiet ? "ink" : "onInk"} selectable>
+    <View style={[styles.said, { backgroundColor: colors.ink }]}>
+      <Txt color="onInk" selectable>
         {text}
       </Txt>
     </View>

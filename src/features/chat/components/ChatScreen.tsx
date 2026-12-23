@@ -66,6 +66,8 @@ export function ChatScreen({ conversationId: opened }: ChatScreenProps) {
   const mood = useAnswerMood(messages);
   const list = useRef<FlatListInstance>(null);
   const following = useRef(true);
+  /** The list moves by the person's hand, or from its last push. */
+  const pushed = useRef(false);
   const [editing, setEditing] = useState<UserMessage | null>(null);
   const { find, start: startFinding, index: found } = useFind(messages);
   const focused = useIsFocused();
@@ -193,9 +195,20 @@ export function ChatScreen({ conversationId: opened }: ChatScreenProps) {
                   const left = contentSize.height - contentOffset.y - layoutMeasurement.height;
                   // The list also moves by itself as it grows: only a hand leaves the end.
                   if (left < FOLLOW_DISTANCE) following.current = true;
+                  else if (pushed.current) following.current = false;
                 }}
                 onScrollBeginDrag={() => {
                   following.current = false;
+                  pushed.current = true;
+                }}
+                onScrollEndDrag={() => {
+                  pushed.current = false;
+                }}
+                onMomentumScrollBegin={() => {
+                  pushed.current = true;
+                }}
+                onMomentumScrollEnd={() => {
+                  pushed.current = false;
                 }}
                 scrollEventThrottle={32}
                 ListEmptyComponent={

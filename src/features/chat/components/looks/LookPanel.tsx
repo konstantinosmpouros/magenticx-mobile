@@ -1,19 +1,28 @@
 /** The panel of what is being looked at. What is in it goes on living while it is open. */
 import { useTranslation } from "react-i18next";
 
-import type { AttachmentOut, TimelineBlock } from "@/core";
+import {
+  resolveSubagentParents,
+  taskAncestry,
+  type AttachmentOut,
+  type RunTimeline,
+  type SubagentBlock,
+  type TimelineBlock,
+} from "@/core";
 import { Sheet } from "@/shared/ui/panels";
 import { OnSource } from "@/shared/ui/Markdown";
 import { useTasks, type AgentMessage, type ChatMessage } from "@/shared/workspace";
 
+import { workedLine } from "../../answer";
 import { AnswerPlace, type useLooks } from "../../look";
-import { helperName } from "../HelperCard";
+import { helperName, titled } from "../HelperCard";
 import { HelperLook } from "./HelperLook";
 import { ReadLook } from "./ReadLook";
 import { ResearchLook } from "./ResearchLook";
 import { SourcesLook } from "./SourcesLook";
 import { TaskLook } from "./TaskLook";
 import { WorkflowLook } from "./WorkflowLook";
+import { WorkLook } from "./WorkLook";
 
 const NONE: AttachmentOut[] = [];
 
@@ -26,15 +35,14 @@ type LookPanelProps = {
 export function LookPanel({ looks, conversationId, messages }: LookPanelProps) {
   const { t } = useTranslation();
   const { open, current, deep, look, back, close } = looks;
-  const task = useTasks(({ trees }) =>
-    current?.kind === "task" ? trees[conversationId]?.tasks[current.id] : undefined,
-  );
+  const tree = useTasks(({ trees }) => trees[conversationId]);
   if (!current) return null;
 
   const messageId = "messageId" in current ? (current.messageId ?? "") : "";
   const message = messages.find(
     (item): item is AgentMessage => item.id === messageId && item.role === "assistant",
   );
+  const above = (names: string[]) => names.slice(0, -1).join(" › ") || undefined;
   /** A page to read takes the whole height; the rest is as tall as what is in it. */
   const frame = {
     open,
@@ -65,6 +73,18 @@ export function LookPanel({ looks, conversationId, messages }: LookPanelProps) {
             <SourcesLook message={message} ids={current.ids} />
           </Sheet>
         );
+      case "work":
+        return (
+          <Sheet
+            {...frame}
+            page="work"
+            title={
+              !message || message.running ? t("helper.running") : workedLine(message.timeline, t)
+            }
+          >
+            {message ? <WorkLook message={message} /> : null}
+          </Sheet>
+        );
       case "research": {
         const block = part("research", ({ researchId }) => researchId === current.id);
         return (
@@ -84,14 +104,27 @@ export function LookPanel({ looks, conversationId, messages }: LookPanelProps) {
       case "helper": {
         const block = part("subagent", ({ taskId }) => taskId === current.id);
         return (
-          <Sheet {...frame} title={block ? helperName(block) : ""}>
-            {block && message ? <HelperLook block={block} message={message} /> : null}
+          <Sheet
+            {...frame}
+            page={current.id}
+            title={block ? helperName(block) : ""}
+            under={block && message ? above(lineOf(block, message.timeline)) : undefined}
+          >
+            {block && message ? (
+              <HelperLook key={current.id} block={block} message={message} />
+            ) : null}
           </Sheet>
         );
       }
-      case "task":
+      case "task": {
+        const line = tree ? taskAncestry(tree, current.id).map(({ name }) => titled(name)) : [];
         return (
-          <Sheet {...frame} title={helperName({ type: task?.name })}>
+          <Sheet
+            {...frame}
+            page={current.id}
+            title={line.at(-1) ?? helperName({})}
+            under={above(line)}
+          >
             <TaskLook
               key={current.id}
               conversationId={conversationId}
@@ -100,6 +133,7 @@ export function LookPanel({ looks, conversationId, messages }: LookPanelProps) {
             />
           </Sheet>
         );
+      }
     }
   };
   return (
@@ -107,6 +141,16 @@ export function LookPanel({ looks, conversationId, messages }: LookPanelProps) {
       <OnSource value={(ids) => look({ kind: "sources", ids })}>{content()}</OnSource>
     </AnswerPlace>
   );
+}
+
+/** The names from the first sub-agent down to this one. */
+function lineOf(block: SubagentBlock, { blocks }: RunTimeline): string[] {
+  const helpers = blocks.filter((one) => one.kind === "subagent");
+  const parents = resolveSubagentParents(helpers);
+  const names: string[] = [];
+  for (let at = helpers.indexOf(block); at >= 0; at = parents[at])
+    names.unshift(helperName(helpers[at]));
+  return names;
 }
 
 type Of<K extends TimelineBlock["kind"]> = Extract<TimelineBlock, { kind: K }>;

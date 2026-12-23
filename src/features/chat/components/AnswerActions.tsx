@@ -13,6 +13,7 @@ import { fork, rate, useWorkspace, type AgentMessage, type SendProblem } from "@
 
 import { wordsOf } from "../answer";
 import { ActionButton } from "./ActionButton";
+import { SourcesLine } from "./SourcesLine";
 import { VersionSwitch } from "./VersionSwitch";
 
 const COPIED_MS = 1500;
@@ -122,6 +123,7 @@ export function AnswerActions({ message, conversationId }: ActionsProps) {
         <ActionButton ref={more} icon="dots" label={t("actions.more")} onPress={open} />
       ) : null}
       {versions ? <VersionSwitch versions={versions} conversationId={conversationId} /> : null}
+      <SourcesLine message={message} beside short={versions !== undefined} />
     </View>
   );
 }

@@ -43,8 +43,8 @@ export function startI18n(): void {
     lng: languageFor(null),
     fallbackLng: FALLBACK_LANGUAGE,
     resources: {
-      en: { translation: en, chat: coreEn },
-      el: { translation: el, chat: coreEl },
+      en: { translation: en, chat: coreEn, common: coreEn },
+      el: { translation: el, chat: coreEl, common: coreEl },
     },
     initAsync: false,
     returnNull: false,

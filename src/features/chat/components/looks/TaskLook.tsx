@@ -18,9 +18,10 @@ import { Txt } from "@/shared/ui/Txt";
 import { ApprovalCard, QuestionCard } from "@/shared/ui/waiting";
 import { stopTask, useTasks, useWorkspace, viewTask } from "@/shared/workspace";
 
-import { AnswerBlocks, AnswerText } from "../AnswerBlocks";
+import { drawnBlocks, workedFor } from "../../answer";
+import { AnswerText, StoryBlocks } from "../AnswerBlocks";
+import { Asked } from "../Asked";
 import { TaskCard } from "../HelperCard";
-import { Asked } from "./HelperLook";
 import { Parts } from "./Part";
 
 type TaskLookProps = {
@@ -44,7 +45,9 @@ export function TaskLook({ conversationId, taskId, onLeave }: TaskLookProps) {
   const task = tree?.tasks[taskId];
   if (!tree || !task) return <Txt color="muted">{t("load.loading")}</Txt>;
   const status = taskDisplayStatus(tree, taskId);
+  const settled = isTaskSettled(task.status);
   const timeline = tree.nodes[taskId]?.timeline;
+  const took = settled && timeline ? workedFor(timeline) : null;
   const says = timeline?.blocks.some((block) => block.kind === "content" && block.text.trim());
   const left = task.resultPreview ?? task.error;
   const known = new Set(
@@ -60,7 +63,7 @@ export function TaskLook({ conversationId, taskId, onLeave }: TaskLookProps) {
     <Parts>
       {status ? (
         <Txt color="muted" accessibilityLiveRegion="polite">
-          {t(`helper.${taskSubagentStatus(status)}`)}
+          {[t(`helper.${taskSubagentStatus(status)}`), took].filter(Boolean).join(", ")}
         </Txt>
       ) : null}
       {asks.map((item) =>
@@ -78,7 +81,13 @@ export function TaskLook({ conversationId, taskId, onLeave }: TaskLookProps) {
         ),
       )}
       {task.description ? <Asked text={task.description} /> : null}
-      {timeline ? <AnswerBlocks timeline={timeline} running={!isTaskSettled(task.status)} /> : null}
+      {timeline ? (
+        <StoryBlocks
+          blocks={drawnBlocks(timeline, !settled)}
+          timeline={timeline}
+          running={!settled}
+        />
+      ) : null}
       {inside.map((one) => (
         <TaskCard key={one.taskId} {...one} about={one.description} />
       ))}

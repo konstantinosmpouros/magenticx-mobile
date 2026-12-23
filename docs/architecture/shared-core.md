@@ -52,5 +52,5 @@ The streams are carried in the same way (`carryStreamsWith`): the platform's own
 
 - A web package whose values are used gets an adapter too, under its own name: `lucide-react` is the names of the app's own drawings.
 - The shared types mention other web packages (`framer-motion`, `platejs`, `shiki`). They are declared as opaque types in `src/core/platform-packages.d.ts` and never reach the app.
-- The platform tests with Vitest, this app with Jest. `tests/core/vitest.ts` bridges the difference.
+- The platform tests with Vitest, this app with Jest. `tests/core/vitest.ts` bridges the difference, and starts the words for the tests that read them.
 - The app must keep `zod` and `@ag-ui/core` on the platform's major versions.

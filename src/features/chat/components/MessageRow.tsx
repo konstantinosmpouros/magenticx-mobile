@@ -44,10 +44,11 @@ function Answer({
             {"key" in note ? t(`chat.${note.key}`) : t("chat.expired", { count: note.minutes })}
           </Txt>
         ) : null}
-        {running ? null : <SourcesLine message={message} />}
-        {ends && !running ? (
+        {running ? null : ends ? (
           <AnswerActions message={message} conversationId={conversationId} />
-        ) : null}
+        ) : (
+          <SourcesLine message={message} />
+        )}
       </View>
     </AnswerPlace>
   );

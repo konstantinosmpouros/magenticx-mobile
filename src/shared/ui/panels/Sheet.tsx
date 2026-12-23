@@ -5,7 +5,7 @@
  * back. It is a native modal, because the dock is drawn above the navigation and
  * a sheet of the navigation would come up behind it.
  */
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ComponentRef, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Modal, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import {
@@ -39,6 +39,10 @@ const TOP_GAP = 14;
 type SheetProps = {
   open: boolean;
   title: string;
+  /** What it is a part of, in small letters over the title. */
+  under?: string;
+  /** Which of its pages this is: each begins at its top. One gone back to is where it was left. */
+  page?: string;
   /** As tall as the screen allows, instead of as tall as what is in it. */
   tall?: boolean;
   /** The screen behind stays as bright as it is: the person chooses by looking at it. */
@@ -56,6 +60,8 @@ type SheetProps = {
 export function Sheet({
   open,
   title,
+  under,
+  page = "",
   tall = false,
   clear = false,
   onHeight,
@@ -104,6 +110,21 @@ export function Sheet({
   }));
   const dim = useAnimatedStyle(() => ({ opacity: 1 - away.get() }));
 
+  /** How far down each page was. */
+  const places = useRef(new Map<string, number>());
+  const pages = useRef<ComponentRef<typeof ScrollView>>(null);
+  const placed = useRef<string | null>(null);
+  useEffect(() => {
+    if (open) return;
+    places.current.clear();
+    placed.current = null;
+  }, [open]);
+
+  const goBack = () => {
+    places.current.delete(page);
+    onBack?.();
+  };
+
   const most = height - insets.top - TOP_GAP;
   return (
     <Modal
@@ -112,7 +133,7 @@ export function Sheet({
       animationType="none"
       statusBarTranslucent
       navigationBarTranslucent
-      onRequestClose={onBack ?? onClose}
+      onRequestClose={onBack ? goBack : onClose}
     >
       <GestureHandlerRootView pointerEvents={open ? "auto" : "none"} style={styles.root}>
         <Animated.View style={[StyleSheet.absoluteFill, dim]}>
@@ -142,20 +163,22 @@ export function Sheet({
                 <Pressable
                   accessibilityRole="button"
                   accessibilityLabel={t("common.back")}
-                  onPress={onBack}
+                  onPress={goBack}
                   style={[styles.close, styles.back]}
                 >
                   <Icon name="back" color={colors.ink} />
                 </Pressable>
               ) : null}
-              <Txt
-                variant="heading"
-                accessibilityRole="header"
-                numberOfLines={2}
-                style={styles.title}
-              >
-                {title}
-              </Txt>
+              <View style={styles.title}>
+                {under ? (
+                  <Txt variant="small" color="muted" numberOfLines={1} ellipsizeMode="head">
+                    {under}
+                  </Txt>
+                ) : null}
+                <Txt variant="heading" accessibilityRole="header" numberOfLines={2}>
+                  {title}
+                </Txt>
+              </View>
               {action ? (
                 <Pressable
                   accessibilityRole="button"
@@ -177,6 +200,15 @@ export function Sheet({
             </View>
           </GestureDetector>
           <ScrollView
+            key={page}
+            ref={pages}
+            onScroll={({ nativeEvent }) => places.current.set(page, nativeEvent.contentOffset.y)}
+            scrollEventThrottle={64}
+            onContentSizeChange={() => {
+              if (placed.current === page) return;
+              placed.current = page;
+              pages.current?.scrollTo({ y: places.current.get(page) ?? 0, animated: false });
+            }}
             style={tall ? styles.root : styles.fitted}
             contentContainerStyle={[styles.within, { paddingBottom: insets.bottom + 18 }]}
             showsVerticalScrollIndicator={false}

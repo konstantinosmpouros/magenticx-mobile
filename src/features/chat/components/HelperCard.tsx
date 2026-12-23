@@ -2,6 +2,7 @@
 import { useTranslation } from "react-i18next";
 
 import {
+  liveCoTTitle,
   subagentRunStatus,
   taskDisplayStatus,
   taskSubagentStatus,
@@ -14,7 +15,6 @@ import {
 import { useTasks } from "@/shared/workspace";
 
 import { usePlace } from "../look";
-import { toolTitle } from "../toolText";
 import { ResultCard } from "./ResultCard";
 
 const WORKING: (SubagentRunStatus | null)[] = [
@@ -25,12 +25,8 @@ const WORKING: (SubagentRunStatus | null)[] = [
 ];
 
 /** The last thing it did, while it goes on. */
-const doing = (blocks: readonly TimelineBlock[]): string | null => {
-  const last = blocks
-    .flatMap((block) => (block.kind === "thinking" ? block.items : []))
-    .findLast((item) => item.kind === "tool");
-  return last?.kind === "tool" ? toolTitle(last.name) : null;
-};
+const doing = (blocks: readonly TimelineBlock[]): string | null =>
+  liveCoTTitle(blocks.flatMap((block) => (block.kind === "thinking" ? block.items : [])));
 
 /** `web_researcher` as a person would write it. */
 export const titled = (name: string): string => toTitleCase(name) ?? name;
@@ -47,8 +43,11 @@ function Helper({ name, about, status, now, onPress }: HelperProps & { onPress: 
   return (
     <ResultCard
       icon="bot"
-      title={about || name}
-      line={(status === "running" && now) || `${name}: ${t(`helper.${status}`)}`}
+      // Its name comes first: what it was asked often begins like what the agent above it was asked.
+      title={name}
+      line={
+        status === "done" && about ? about : (status === "running" && now) || t(`helper.${status}`)
+      }
       live={live}
       onPress={onPress}
     />

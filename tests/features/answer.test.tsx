@@ -1,13 +1,19 @@
 /** What an answer holds besides words: what is drawn of it, what each card says, and what it opens. */
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
 
-import { createTimeline, finalizeTimeline, reduceTimelineEvents } from "@/core";
+import {
+  createTaskTree,
+  createTimeline,
+  finalizeTimeline,
+  hydrateTaskTree,
+  reduceTimelineEvents,
+} from "@/core";
 import { drawnBlocks } from "@/features/chat/answer";
 import { ChatScreen } from "@/features/chat/components/ChatScreen";
 import { cited } from "@/features/chat/sources";
 import { startI18n } from "@/shared/i18n";
 import { useSession } from "@/shared/session";
-import { useWorkspace, type AgentMessage } from "@/shared/workspace";
+import { useTasks, useWorkspace, type AgentMessage } from "@/shared/workspace";
 
 import { showSample } from "../sample";
 
@@ -131,4 +137,83 @@ it("opens the report to be read, as it is now", async () => {
 it("waits for a file until the platform has it", async () => {
   await show([present("a", "/conversation/output/a.csv")], { running: true });
   expect(screen.getByLabelText("File a, Being prepared")).toBeTruthy();
+});
+
+/** One call of a tool that took `ms`. */
+const call = (name: string, args: object, result: string, ms = 100) => [
+  { type: "THINKING_START", timestamp: AT },
+  { type: "TOOL_CALL_START", toolCallId: name, toolCallName: name, timestamp: AT },
+  { type: "TOOL_CALL_ARGS", toolCallId: name, delta: JSON.stringify(args) },
+  { type: "TOOL_CALL_END", toolCallId: name, timestamp: AT },
+  { type: "TOOL_CALL_RESULT", toolCallId: name, content: result, timestamp: AT + ms },
+  { type: "THINKING_END", timestamp: AT + ms },
+];
+const HOUSE = "Error: File '/conversation/input/house.md' not found";
+const WORK = [
+  ...call("execute", { command: "pytest -q", description: "run the tests" }, "3 passed", 4000),
+  ...call("read_file", { file_path: "/conversation/input/house.md" }, HOUSE, 72_000),
+];
+
+it("says how long it worked once it is done, and keeps the steps behind that", async () => {
+  await show([...WORK, say("All good.")]);
+  expect(screen.queryByText("Run the tests")).toBeNull();
+  expect(screen.getByText("All good.")).toBeTruthy();
+  await fireEvent.press(screen.getByText("Worked for 1m 12s"));
+  // What it did, what came of it, and why it did not work.
+  expect(screen.getByLabelText("Run the tests, 4s")).toBeTruthy();
+  expect(screen.getByLabelText("Couldn't read house.md, file not found")).toBeTruthy();
+  expect(screen.queryByText("pytest -q")).toBeNull();
+  await fireEvent.press(screen.getByText("Run the tests"));
+  expect(screen.getByText("pytest -q")).toBeTruthy();
+  expect(screen.getByText("3 passed")).toBeTruthy();
+});
+
+it("does not show the words meant for the agent when a call was cut off", async () => {
+  const cut =
+    "Tool call start_async_task with id call_1 did not complete - no result was recorded.";
+  await show([...call("start_async_task", {}, cut), say("Again.")]);
+  await fireEvent.press(screen.getByText(/^Worked/));
+  expect(screen.getByLabelText("Start a background task, It was cut off")).toBeTruthy();
+});
+
+it("says what it is at while it works, without a time", async () => {
+  await show(WORK.slice(0, 4), { running: true });
+  expect(screen.getByText("Run the tests")).toBeTruthy();
+  expect(screen.queryByText(/Worked/)).toBeNull();
+});
+
+it("leaves a plain answer without a line about work", async () => {
+  await show([say("Hello.")]);
+  expect(screen.queryByText(/Worked/)).toBeNull();
+});
+
+it("opens each sub-agent as itself, three deep, under the names of those above it", async () => {
+  const task = (id: string, name: string, parent: string | null) => ({
+    ...{ taskId: id, conversationId: "bill", parentTaskId: parent, name, status: "success" },
+    ...{ description: "Test the chain.", resultPreview: `The ${name}'s words.` },
+  });
+  const tree = hydrateTaskTree(
+    createTaskTree("bill"),
+    [
+      task("t1", "coordinator", null),
+      task("t2", "analyst", "t1"),
+      task("t3", "checker", "t2"),
+    ] as never,
+    0,
+    AT,
+  );
+  useTasks.setState({ trees: { bill: tree } });
+  await show([
+    custom("TASK_LAUNCHED", { task_id: "t1", name: "coordinator", description: "Test the chain." }),
+    say("Done."),
+  ]);
+  await fireEvent.press(screen.getByText(/^Worked/));
+  await fireEvent.press(screen.getByText("Coordinator"));
+  expect(screen.getByText("The coordinator's words.")).toBeTruthy();
+  await fireEvent.press(screen.getByLabelText("Analyst, Test the chain."));
+  expect(screen.getByText("The analyst's words.")).toBeTruthy();
+  await fireEvent.press(screen.getByLabelText("Checker, Test the chain."));
+  expect(screen.getByText("The checker's words.")).toBeTruthy();
+  expect(screen.getByText("Coordinator › Analyst")).toBeTruthy();
+  expect(screen.queryByText("The analyst's words.")).toBeNull();
 });

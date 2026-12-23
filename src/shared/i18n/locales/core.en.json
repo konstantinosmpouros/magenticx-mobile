@@ -111,5 +111,120 @@
     "issues_other": "{{count}} issues to fix",
     "steps_one": "{{count}} step",
     "steps_other": "{{count}} steps"
+  },
+  "cotTitle": {
+    "used": "Used {{name}}",
+    "using": "Using {{name}}",
+    "delegatedTo": "Delegated to the {{name}} sub-agent",
+    "delegatingTo": "Delegating to the {{name}} sub-agent",
+    "delegatedAny": "Delegated to a sub-agent",
+    "delegatingAny": "Delegating to a sub-agent"
+  },
+  "duration": {
+    "lessThanSecond": "<1s",
+    "s": "{{s}}s",
+    "ms": "{{m}}m {{s}}s",
+    "hm": "{{h}}h {{m}}m",
+    "millis": "{{n}}ms"
+  },
+  "toolMeta": {
+    "linesRange": "lines {{first}}–{{last}}",
+    "linesRangeOf": "lines {{first}}–{{last}} of {{total}}",
+    "items_one": "{{count}} item",
+    "items_other": "{{count}} items",
+    "empty": "empty",
+    "files_one": "{{count}} file",
+    "files_other": "{{count}} files",
+    "none": "none",
+    "matches_one": "{{count}} match",
+    "matches_other": "{{count}} matches",
+    "allOccurrences": "all occurrences",
+    "tasks_one": "{{count}} task",
+    "tasks_other": "{{count}} tasks",
+    "notPosted": "not posted",
+    "notRead": "not read",
+    "region": "region {{width}}×{{height}}"
+  },
+  "toolOutcome": {
+    "writingFile": "Writing {{file}}…",
+    "writingAFile": "Writing a file…",
+    "itFailed": "it failed",
+    "reason": {
+      "fileNotFound": "file not found",
+      "textGone": "the text to replace isn't in the file any more",
+      "cantWrite": "the agent can't write in that folder",
+      "imageType": "{{type}} isn't supported (use PNG, JPG, GIF or WebP)",
+      "emptyMemory": "the memory had no text",
+      "sandboxDown": "the sandbox didn't answer",
+      "notEnabled": "created, but not switched on for this agent — enable it in Settings → Agents"
+    },
+    "own": {
+      "noSubagent": "No sub-agent called {{name}}",
+      "available": "available: {{types}}",
+      "taskGone": "That task no longer exists",
+      "alreadyFinished": "It had already finished",
+      "nothingToStop": "nothing to stop",
+      "noMemory": "No memory called “{{name}}”",
+      "nothingToForget": "nothing to forget"
+    },
+    "lead": {
+      "read": "Couldn't read {{file}}",
+      "write": "Couldn't write {{file}}",
+      "edit": "Couldn't edit {{file}}",
+      "list": "Couldn't list {{file}}",
+      "listFolder": "Couldn't list the folder",
+      "search": "Couldn't search",
+      "run": "Couldn't run the command",
+      "preview": "Can't preview {{file}}",
+      "saveMemory": "Couldn't save the memory",
+      "nothingToForget": "Nothing to forget",
+      "skill": "Skill “{{name}}”",
+      "createSkill": "Couldn't create the skill",
+      "startSubagent": "Couldn't start the {{name}} sub-agent",
+      "updateTask": "Couldn't update the task",
+      "checkTask": "Couldn't check the task",
+      "stopTask": "Didn't stop the task",
+      "searchPast": "Couldn't search past chats",
+      "failed": "{{title}} failed"
+    },
+    "timedOut": "timed out",
+    "phrase": {
+      "tests": "run the tests",
+      "install": "install packages",
+      "pythonSnippet": "run a Python snippet",
+      "run": "run {{name}}",
+      "show": "show {{name}}",
+      "list": "list {{name}}",
+      "listFiles": "list the files",
+      "runCommand": "run a command",
+      "and": "{{first}} and {{second}}"
+    },
+    "status": {
+      "declined": "Declined",
+      "needsApproval": "Needs approval",
+      "running": "Running…",
+      "didntRun": "Didn't run",
+      "linesHidden": "… {{n}} lines not shown …",
+      "outputCut": "Output cut at the size limit",
+      "stopped": "Stopped: {{reason}}",
+      "noExit": "No exit code",
+      "success": "Success",
+      "exit": "exit {{code}}"
+    }
+  },
+  "worked": {
+    "cancelled": "Cancelled",
+    "failed": "Failed",
+    "worked": "Worked",
+    "workedFor": "Worked for"
+  },
+  "lib": {
+    "tools": {
+      "viewImage": "View image",
+      "listComments": "Read the comments",
+      "replyToComment": "Replied to a comment",
+      "addComment": "Added a comment",
+      "reviewSuggestions": "Reviewed your suggestions"
+    }
   }
 }

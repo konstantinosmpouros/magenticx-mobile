@@ -111,5 +111,120 @@
     "issues_other": "{{count}} προβλήματα προς διόρθωση",
     "steps_one": "{{count}} βήμα",
     "steps_other": "{{count}} βήματα"
+  },
+  "cotTitle": {
+    "used": "Χρήση: {{name}}",
+    "using": "Χρήση: {{name}}",
+    "delegatedTo": "Το ανέθεσε στον sub-agent {{name}}",
+    "delegatingTo": "Το αναθέτει στον sub-agent {{name}}",
+    "delegatedAny": "Το ανέθεσε σε sub-agent",
+    "delegatingAny": "Το αναθέτει σε sub-agent"
+  },
+  "duration": {
+    "lessThanSecond": "<1δ",
+    "s": "{{s}}δ",
+    "ms": "{{m}}λ {{s}}δ",
+    "hm": "{{h}}ώ {{m}}λ",
+    "millis": "{{n}}ms"
+  },
+  "toolMeta": {
+    "linesRange": "γραμμές {{first}}–{{last}}",
+    "linesRangeOf": "γραμμές {{first}}–{{last}} από {{total}}",
+    "items_one": "{{count}} στοιχείο",
+    "items_other": "{{count}} στοιχεία",
+    "empty": "κενό",
+    "files_one": "{{count}} αρχείο",
+    "files_other": "{{count}} αρχεία",
+    "none": "κανένα",
+    "matches_one": "{{count}} αποτέλεσμα",
+    "matches_other": "{{count}} αποτελέσματα",
+    "allOccurrences": "όλες οι εμφανίσεις",
+    "tasks_one": "{{count}} εργασία",
+    "tasks_other": "{{count}} εργασίες",
+    "notPosted": "δεν δημοσιεύτηκε",
+    "notRead": "δεν διαβάστηκε",
+    "region": "περιοχή {{width}}×{{height}}"
+  },
+  "toolOutcome": {
+    "writingFile": "Εγγραφή {{file}}…",
+    "writingAFile": "Εγγραφή αρχείου…",
+    "itFailed": "απέτυχε",
+    "reason": {
+      "fileNotFound": "το αρχείο δεν βρέθηκε",
+      "textGone": "το κείμενο δεν υπάρχει πια στο αρχείο",
+      "cantWrite": "ο agent δεν γράφει σε αυτόν τον φάκελο",
+      "imageType": "το {{type}} δεν υποστηρίζεται (βάλε PNG, JPG, GIF ή WebP)",
+      "emptyMemory": "η μνήμη δεν είχε κείμενο",
+      "sandboxDown": "το sandbox δεν απάντησε",
+      "notEnabled": "δημιουργήθηκε, αλλά δεν είναι ενεργό για αυτόν τον agent: Ρυθμίσεις, Agents"
+    },
+    "own": {
+      "noSubagent": "Δεν υπάρχει sub-agent με όνομα {{name}}",
+      "available": "διαθέσιμοι: {{types}}",
+      "taskGone": "Αυτή η εργασία δεν υπάρχει πλέον",
+      "alreadyFinished": "Είχε ήδη ολοκληρωθεί",
+      "nothingToStop": "δεν έμεινε κάτι να σταματήσει",
+      "noMemory": "Δεν υπάρχει μνήμη με όνομα «{{name}}»",
+      "nothingToForget": "δεν έμεινε κάτι να ξεχαστεί"
+    },
+    "lead": {
+      "read": "Δεν διάβασε το {{file}}",
+      "write": "Δεν έγραψε το {{file}}",
+      "edit": "Δεν άλλαξε το {{file}}",
+      "list": "Δεν άνοιξε το {{file}}",
+      "listFolder": "Δεν άνοιξε τον φάκελο",
+      "search": "Δεν έγινε η αναζήτηση",
+      "run": "Δεν εκτελέστηκε η εντολή",
+      "preview": "Δεν άνοιξε το {{file}}",
+      "saveMemory": "Δεν αποθηκεύτηκε η μνήμη",
+      "nothingToForget": "Δεν υπάρχει κάτι για διαγραφή",
+      "skill": "Skill «{{name}}»",
+      "createSkill": "Δεν δημιουργήθηκε το skill",
+      "startSubagent": "Δεν ξεκίνησε ο sub-agent {{name}}",
+      "updateTask": "Δεν ενημερώθηκε η εργασία",
+      "checkTask": "Δεν ελέγχθηκε η εργασία",
+      "stopTask": "Η εργασία δεν σταμάτησε",
+      "searchPast": "Δεν έγινε αναζήτηση στις παλιές συνομιλίες",
+      "failed": "{{title}}: αποτυχία"
+    },
+    "timedOut": "έληξε ο χρόνος",
+    "phrase": {
+      "tests": "εκτέλεση των τεστ",
+      "install": "εγκατάσταση πακέτων",
+      "pythonSnippet": "εκτέλεση κώδικα Python",
+      "run": "εκτέλεση {{name}}",
+      "show": "εμφάνιση {{name}}",
+      "list": "λίστα {{name}}",
+      "listFiles": "λίστα των αρχείων",
+      "runCommand": "εκτέλεση εντολής",
+      "and": "{{first}} και {{second}}"
+    },
+    "status": {
+      "declined": "Απορρίφθηκε",
+      "needsApproval": "Χρειάζεται την έγκρισή σου",
+      "running": "Εκτελείται…",
+      "didntRun": "Δεν εκτελέστηκε",
+      "linesHidden": "… {{n}} γραμμές δεν εμφανίζονται …",
+      "outputCut": "Η έξοδος περικόπηκε στο όριο μεγέθους",
+      "stopped": "Διακόπηκε: {{reason}}",
+      "noExit": "Χωρίς κωδικό εξόδου",
+      "success": "Επιτυχία",
+      "exit": "έξοδος {{code}}"
+    }
+  },
+  "worked": {
+    "cancelled": "Ακυρώθηκε",
+    "failed": "Απέτυχε",
+    "worked": "Δούλεψε",
+    "workedFor": "Δούλεψε για"
+  },
+  "lib": {
+    "tools": {
+      "viewImage": "Προβολή εικόνας",
+      "listComments": "Ανάγνωση των σχολίων",
+      "replyToComment": "Απάντηση σε σχόλιο",
+      "addComment": "Προσθήκη σχολίου",
+      "reviewSuggestions": "Έλεγχος των προτάσεών σου"
+    }
   }
 }

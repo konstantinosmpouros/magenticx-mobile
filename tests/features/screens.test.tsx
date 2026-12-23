@@ -282,8 +282,8 @@ it("draws the agent's text, chart and steps, without the marks of its sources", 
     screen.getByLabelText(/Electricity per month: Sep 254 kWh, Oct 268 kWh, Nov 412 kWh/),
   ).toBeTruthy();
   expect(screen.getByText("The water heater.")).toBeTruthy();
-  await fireEvent.press(screen.getByText("3 steps in 12 s"));
-  expect(screen.getByText("bill-nov.pdf")).toBeTruthy();
+  await fireEvent.press(screen.getByText("Worked for 12s"));
+  expect(screen.getByLabelText("Read bill-nov.pdf, 4s")).toBeTruthy();
 });
 
 it("leads a conversation with its title, and offers what can be done with it", async () => {

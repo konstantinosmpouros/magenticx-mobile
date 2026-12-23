@@ -47,9 +47,6 @@
     "empty": "What do you need?",
     "missing": "This conversation is not here any more.",
     "thinking": "Thinking",
-    "stepOne": "1 step",
-    "stepMany": "{{number}} steps",
-    "stepsIn": "{{steps}} in {{seconds}} s",
     "message": "Message",
     "stop": "Stop",
     "answerFailed": "The answer was not completed.",
@@ -303,6 +300,7 @@
   },
   "helper": {
     "asked": "What it was asked",
+    "askedAgain": "Then it was asked",
     "pending": "Starting",
     "running": "Working",
     "awaiting_approval": "Needs your approval",
@@ -322,5 +320,16 @@
     "ask_selected_line": "For the tools you chose, and for code",
     "autopilot": "Autopilot",
     "autopilot_line": "Never asks, not even for code"
+  },
+  "steps": {
+    "title": "Its steps",
+    "declined": "You declined",
+    "approved": "You approved",
+    "asks": "Needs your approval",
+    "asked": "It asked you",
+    "answered": "You answered",
+    "skipped": "You left it to the agent",
+    "noAnswer": "No preference",
+    "cut": "It was cut off"
   }
 }

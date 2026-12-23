@@ -86,7 +86,9 @@ A screen says what the dock shows with `useDock(...)`. The dock is drawn once, a
 
 **While an answer is written** the button that stops it takes the microphone's place. What is typed meanwhile stays in the field. Under an answer there is at most one quiet line: that it is thinking, that it was stopped or not completed, or that it waited too long for the person.
 
-**What an answer holds besides words is one quiet card** (`ResultCard`): an icon or a small picture, a title, and one line that says how it stands or what it is doing now. A dot that breathes: still working. A tap opens it in a panel from below, live for as long as it goes on. A panel opened from another one has a way back to it.
+**How an answer came about is one quiet line in the conversation**, and never more than that. While the agent works it shows only the latest step: when the next one comes, that one goes up and out of sight, and the new one rises in its place. Once the answer is done, one line over it says "Worked for 1m 12s", without the time it waited for the person. A tap opens a panel with all the steps on one thread: an icon, what was done in words ("Read bill.pdf"), and under that what came of it. What the agent said and whom it called on the way are in there too, while a file or a chart it made stays in the answer. A tool's own name and its raw arguments are never shown; a tap on a step brings its command or its text.
+
+**What an answer holds besides words is one quiet card** (`ResultCard`): an icon or a small picture, a title, and one line that says how it stands or what it is doing now. A dot that breathes: still working. A tap opens it in a panel from below, live for as long as it goes on. A panel opened from another one begins at its top, names the ones above it in small letters over its title, and has a way back to where they were left.
 
 | Card | Opens |
 | --- | --- |
@@ -95,9 +97,9 @@ A screen says what the dock shows with `useDock(...)`. The dock is drawn once, a
 | Any other file | The phone's own choice of apps |
 | A research | Its questions, its sources and what it did. Its own steps never stand beside it in the answer |
 | A workflow | What it does, what it assumed and what is still wrong. Its steps and its publishing are on the platform, and the panel says so |
-| A sub-agent, or work in the background | What it was asked, what it did and what it said. Work in the background can be stopped there |
+| A sub-agent, or work in the background | What it was asked, what it did and what it said. Work in the background can be stopped there. The card leads with the name: what a sub-agent was asked often begins like what the one above it was asked |
 
-**Sources** are named by their site after the sentence, small and grey. Under the answer one line counts them, and opens the list with a title and a few words of each. A site's own small picture keeps its colours.
+**Sources** are named by their site after the sentence, small and grey. In the row of buttons under the answer the pictures of the first three sites lie one over the other, with how many pages there are; a tap opens the list with a title and a few words of each. A site's own small picture keeps its colours.
 
 **An agent that waits** has a card in the conversation and the same one behind the bell. An approval is the loudest thing on the screen and opens to be read in full; several at once are asked one by one and sent together. Work in the background asks in the same way, with its own name on the card. A question is answered with a tap, or in the person's own words in the bar below, which says so.
 

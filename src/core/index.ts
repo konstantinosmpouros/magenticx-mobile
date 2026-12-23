@@ -29,9 +29,11 @@ export type {
   SubagentBlock,
   SubagentRunStatus,
   TaskRefBlock,
+  ThinkingBlockItem,
   TimelineBlock,
   TimelineHitlApproval,
   TimelineTerminalStatus,
+  TimelineToolExecution,
   WorkflowBuildBlock,
 } from "./platform/shared/lib/types";
 
@@ -137,7 +139,42 @@ export {
   stepsLabel,
 } from "./platform/features/chat/lib/workflowBuildView";
 export { canStopTask, taskSubagentStatus } from "./platform/features/chat/lib/taskTreeAdapter";
-export { titleFromArgs } from "./platform/features/chat/lib/toolPresentation";
+export {
+  finalCoTTitle,
+  liveCoTTitle,
+  thoughtTitle,
+  withoutThoughtTitle,
+} from "./platform/features/chat/lib/cotTitle";
+export {
+  executeOutcome,
+  executeTitle,
+  failureLead,
+  failureText,
+  humanReason,
+  isPartialSuccess,
+  ownFailureSentence,
+  streamingToolTitle,
+} from "./platform/features/chat/lib/toolOutcome";
+export {
+  asToolArgs,
+  humaniseName,
+  isMcpTool,
+  isRoutineSuccess,
+  parseToolArgs,
+  REVIEW_SUGGESTIONS_TOOL,
+  reviewSuggestionsTitle,
+  titleFromArgs,
+  toolMeta,
+  toolTitle,
+} from "./platform/features/chat/lib/toolPresentation";
+export {
+  formatWorkedDuration,
+  groupHasRunningTask,
+  splitWorkedBlocks,
+  workedDurationMs,
+} from "./platform/features/chat/lib/workedRow";
+export { parseEvictedToolResult } from "./platform/shared/lib/evictedToolResult";
+export { toolIconFor } from "./platform/shared/lib/consts/tools";
 export {
   isDecisionInFlight,
   markDecisionSent,
@@ -158,6 +195,7 @@ export {
   isTaskSettled,
   requestTaskStop,
   STOP_GRACE_MS,
+  taskAncestry,
   taskChildrenIndex,
   taskDisplayStatus,
   waitingTasks,
@@ -167,6 +205,7 @@ export {
   finalizeTimeline,
   pendingTimelineInterrupts,
   reduceTimelineEvents,
+  resolveSubagentParents,
   subagentRunStatus,
   subagentTree,
   toTitleCase,
