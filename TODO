@@ -2,7 +2,7 @@ magenticX mobile: pending work only. Delete a task when it is done and confirmed
 
 Platform (work in the magenticx repo)
 - Once the app is further on: check that merging feat/mobile-app-sign-in broke no flow of the platform, and fix the bridge if it did
-- Turn on the app's sign-in in production. Done: the link in the app, the page and the server rules in the platform, APP_SIGN_IN_RETURNS for the preview build. Remains: the signing certificate's SHA-256 in assetlinks.json, the release to Dennis, a sign-in on a real phone
+- Turn on the app's sign-in in production. Done: the link in the app, the page and the server rules in the platform. Remains: the signing certificate's SHA-256 in assetlinks.json, with it `APP_SIGN_IN_RETURNS=app-preview=https://agents.magenticx.com/app/preview/sign-in` on the bridge in docker-compose-denis.yaml, the release to Dennis, a sign-in on a real phone
 - Add phone push as a channel of the notification plan (plans/04-notifications-and-pwa.md)
 
 App
