@@ -33,7 +33,7 @@ const MARKS = 3;
 
 type SourcesLineProps = {
   message: AgentMessage;
-  /** Among the buttons of the answer, at their other end. */
+  /** Among the buttons of the answer, right after them. */
   beside?: boolean;
   /** Only the number: something else needs the room. */
   short?: boolean;
@@ -90,7 +90,7 @@ export function SourcesLine({ message, beside = false, short = false }: SourcesL
 
 const styles = StyleSheet.create({
   line: { flexDirection: "row", alignItems: "center", alignSelf: "flex-start", gap: spacing.sm },
-  beside: { minHeight: 40, marginLeft: "auto" },
+  beside: { minHeight: 40, marginLeft: spacing.sm },
   marks: { flexDirection: "row" },
   mark: { padding: 2, borderRadius: 12 },
 });
