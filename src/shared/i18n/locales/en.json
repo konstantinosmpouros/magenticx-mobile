@@ -207,7 +207,10 @@
     "chatHistoryLine": "They can search your earlier chats",
     "omniVoice": "Omni's voice",
     "signOut": "Sign out",
-    "elsewhere": "Providers, usage and data export are in magenticX on your computer."
+    "elsewhere": "Providers, usage and data export are in magenticX on your computer.",
+    "archive": "Archived",
+    "archiveEmpty": "You have not archived a conversation.",
+    "archiveMore": "Show more"
   },
   "avatar": {
     "title": "Character",
@@ -264,7 +267,8 @@
     "forked": "New chat from this point",
     "before": "Earlier version",
     "after": "Later version",
-    "version": "Version {{number}} of {{total}}"
+    "version": "Version {{number}} of {{total}}",
+    "report": "Report"
   },
   "manage": {
     "more": "Conversation options",
@@ -285,7 +289,12 @@
     "problem": {
       "offline": "No connection to magenticX.",
       "failed": "That did not work. Try again."
-    }
+    },
+    "archive": "Archive",
+    "archived": "Archived",
+    "unarchive": "Unarchive",
+    "unarchived": "Back in your conversations",
+    "report": "Report"
   },
   "share": {
     "whole": "Anyone with the link can read the conversation as it is now. What is written later is not shown.",
@@ -437,5 +446,90 @@
     "you": "You",
     "agent": "The agent",
     "instructions": "Instructions"
+  },
+  "private": {
+    "title": "Private chat",
+    "line": "Kept out of your chat list, search and memory.",
+    "keep": "Save chat",
+    "kept": "Added to your conversations"
+  },
+  "connectors": {
+    "title": "Connectors",
+    "line": "What you turn on or off here goes for every agent. New ones are connected on your computer.",
+    "none": "You have not connected a service yet. Add one under Plugins, in magenticX on your computer."
+  },
+  "effort": {
+    "title": "Thinking",
+    "none": "No thinking",
+    "none_line": "Answers straight away",
+    "minimal": "Minimal",
+    "minimal_line": "The fastest",
+    "low": "Low",
+    "low_line": "Faster answers",
+    "medium": "Medium",
+    "medium_line": "Balanced",
+    "high": "High",
+    "high_line": "Thinks longer",
+    "xhigh": "Extra high",
+    "xhigh_line": "For hard questions",
+    "max": "Max",
+    "max_line": "The most thorough, and the slowest"
+  },
+  "report": {
+    "answer": "Report response",
+    "whole": "Report conversation",
+    "ask": "What is wrong?",
+    "details": "Details, if you like",
+    "send": "Send report",
+    "sent": "Report sent",
+    "reasons": {
+      "Unsafe": "Unsafe",
+      "Wrong": "Wrong",
+      "Policy": "Breaks the rules",
+      "Bug": "A bug",
+      "Spam": "Spam",
+      "Abuse": "Abusive",
+      "Privacy": "Personal data",
+      "Other": "Something else"
+    }
+  },
+  "context": {
+    "title": "Context window",
+    "open": "Context window: {{percent}}% full",
+    "usedOf": "{{used}} of {{window}} tokens",
+    "used": "{{used}} tokens",
+    "limit": "At {{percent}} the older messages are summarized by themselves.",
+    "about": "All that the agent reads before it answers. Summarizing the older messages makes room.",
+    "compact": "Compact",
+    "undo": "Undo",
+    "after": "The older messages were summarized. You can undo it until the next message.",
+    "done": "Conversation compacted",
+    "nothing": "There is nothing to compact yet",
+    "groups": {
+      "system": "System",
+      "tools": "Tools",
+      "messages": "Messages"
+    },
+    "parts": {
+      "instructions": "Agent instructions",
+      "platform": "Platform instructions",
+      "personalization": "Your preferences",
+      "memory": "Memory",
+      "skills": "Skills",
+      "subagents": "Helpers",
+      "tools": "Tools",
+      "mcp": "Tools from connectors",
+      "messages": "Your messages",
+      "replies": "Agent replies",
+      "tool_results": "Tool results",
+      "summary": "Summary of the older ones"
+    },
+    "not": {
+      "answering": "You can compact once the answer ends.",
+      "never": "This agent does not compact its conversations.",
+      "after": "You can compact after a finished answer.",
+      "short": "There are no older messages to compact yet.",
+      "little": "You can compact above {{percent}}."
+    }
   }
 }

@@ -38,6 +38,10 @@ export function useCall({ conversationId, name, spot }: Face) {
   const waiting = useWorkspace((work) =>
     work.waiting.find((item) => item.conversationId === here && !item.sending),
   );
+  /** The conversation it goes on with is a private one, or the one it is about to begin. */
+  const secret = useWorkspace((work) =>
+    here ? work.conversations[here]?.private === true : work.hidden,
+  );
   const deaf = problem === "microphone";
   const off = voice.muted || deaf;
   // An answer goes on in silence too: only the person is not heard.
@@ -74,7 +78,7 @@ export function useCall({ conversationId, name, spot }: Face) {
         : { state, label: name, spot },
     hint: phase === "speaking" ? t("voice.interrupt") : undefined,
   });
-  return { state, line, words: voice.words, problem, waiting, busy, interrupt };
+  return { state, line, secret, words: voice.words, problem, waiting, busy, interrupt };
 }
 
 export type Call = ReturnType<typeof useCall>;

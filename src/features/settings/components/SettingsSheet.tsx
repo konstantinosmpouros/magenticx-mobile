@@ -2,20 +2,23 @@
  * The platform's settings that make sense on a phone. What needs a large screen
  * stays in the platform, and the last line says so.
  */
-import type { ReactNode } from "react";
+import { useRouter } from "expo-router";
+import { useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Pressable, StyleSheet, View } from "react-native";
 
 import { usePreferences, type ThemeChoice } from "@/shared/preferences";
 import { radius, spacing } from "@/shared/theme/tokens";
 import { useTheme } from "@/shared/theme/useTheme";
+import { Choice } from "@/shared/ui/Choice";
 import { Face } from "@/shared/ui/Face";
+import { Icon } from "@/shared/ui/Icon";
 import { Sheet, usePanels } from "@/shared/ui/panels";
+import { Row } from "@/shared/ui/Row";
+import { Toggle } from "@/shared/ui/Toggle";
 import { Txt } from "@/shared/ui/Txt";
 
-import { Choice } from "@/shared/ui/Choice";
-import { Row } from "@/shared/ui/Row";
-import { Toggle } from "./Toggle";
+import { Archive } from "./Archive";
 
 /** Each language in its own words, so that everyone finds theirs. */
 const LANGUAGES = [
@@ -38,12 +41,39 @@ export function SettingsSheet({ account, onSignOut }: SettingsSheetProps) {
   const { colors } = useTheme();
   const open = usePanels((panels) => panels.sheet === "settings");
   const close = usePanels((panels) => panels.closeSheet);
+  const closeAll = usePanels((panels) => panels.closeAll);
+  const router = useRouter();
   const { change, ...chosen } = usePreferences();
+  const [archive, setArchive] = useState(false);
+  // It opens at its beginning, whatever it was left at.
+  const [was, setWas] = useState(open);
+  if (open !== was) {
+    setWas(open);
+    if (open) setArchive(false);
+  }
+  const read = (id: string) => {
+    closeAll();
+    router.dismissTo("/");
+    router.push(`/chat/${encodeURIComponent(id)}`);
+  };
   const themes: { id: ThemeChoice; label: string }[] = [
     { id: "system", label: t("settings.themeSystem") },
     { id: "light", label: t("settings.themeLight") },
     { id: "dark", label: t("settings.themeDark") },
   ];
+  if (archive)
+    return (
+      <Sheet
+        open={open}
+        tall
+        page="archive"
+        title={t("settings.archive")}
+        onClose={close}
+        onBack={() => setArchive(false)}
+      >
+        <Archive onOpen={read} />
+      </Sheet>
+    );
   return (
     <Sheet open={open} tall title={t("settings.title")} onClose={close}>
       <View style={styles.account}>
@@ -107,6 +137,17 @@ export function SettingsSheet({ account, onSignOut }: SettingsSheetProps) {
           on={chosen.chatHistory}
           onChange={(chatHistory) => change({ chatHistory })}
         />
+      </Group>
+      <Group title={t("chats.title")}>
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => setArchive(true)}
+          style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}
+        >
+          <Row icon="archive" label={t("settings.archive")}>
+            <Icon name="next" size={18} color={colors.muted} />
+          </Row>
+        </Pressable>
       </Group>
       <View style={[styles.group, styles.last, { backgroundColor: colors.soft }]}>
         <Pressable

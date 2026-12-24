@@ -11,5 +11,6 @@ One conversation: the messages, the live answer, the composer, attachments.
 - `sources.ts` and `useSources` turn the marks in a text into the names of the sites. A mark nobody knows is left out.
 - `AnswerActions` and `MyMessage` hold what can be done with a message. Every version of it comes from the conversation's `tree` (`shared/workspace`); the list draws one line through it.
 - What is written while an answer is being written waits on the platform (`shared/workspace/queue.ts`). `WaitingWords` shows it over the bar, where it stands still while the answer grows.
+- The ring in the open bar shows how full the context window is. `ContextSheet` shows what fills it (`fullness.ts`) and makes room.
 - `useFind` looks into the open conversation. `shared/ui/Found` marks the words wherever text is drawn.
 - The message list is virtualised from the first version.

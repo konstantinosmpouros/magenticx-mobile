@@ -42,6 +42,7 @@ import type { PickedFile } from "@/shared/attachments";
 import { ApiError, OfflineError, useSession } from "@/shared/session";
 
 import { answerAgain, loadAgents, problemOf, sendMessage } from "./api";
+import { effortFor } from "./effort";
 import { followRun } from "./follow";
 import { forgetUsed, markUsed, outOfUse, renameUsed } from "./memory";
 import {
@@ -116,6 +117,8 @@ type Work = {
   conversations: Record<string, Conversation>;
   /** What an agent may do without asking, as it was last chosen: a new conversation begins with it. */
   mode: ApprovalMode;
+  /** The next conversation is a private one. */
+  hidden: boolean;
   /** The conversation on the screen. */
   front: string | null;
   /** The id the platform gave to a conversation that began here under another. */
@@ -141,6 +144,8 @@ type Workspace = Work & {
   /** Answer the next of the agent's questions. Nothing chosen or written leaves it to the agent. */
   answer: (id: string, answer: Omit<AskUserAnswer, "id">) => Promise<boolean>;
   choose: (agentId: string) => void;
+  /** Have the next conversation be private, or not. */
+  hide: (hidden: boolean) => void;
   /** The person has seen what is in it. */
   read: (conversationId: string) => void;
   /** Start a conversation with the chosen agent and return its id. */
@@ -173,6 +178,7 @@ const NOTHING: Work = {
   agent: "",
   conversations: {},
   mode: DEFAULT_APPROVAL_MODE,
+  hidden: false,
   front: null,
   renamed: {},
 };
@@ -218,6 +224,9 @@ const withLive = (message: ChatMessage): ChatMessage => {
     ? { ...message, timeline }
     : message;
 };
+/** Private, or put away: it has no place in the list. */
+const unlisted = ({ isPrivate, isArchived }: Pick<PlatformSummary, "isPrivate" | "isArchived">) =>
+  Boolean(isPrivate || isArchived);
 const sameRow = (before: ConversationSummary, now: ConversationSummary) =>
   (Object.keys(now) as (keyof ConversationSummary)[]).every((key) => before[key] === now[key]);
 /** The first part of the list is whole: there may be more after it. */
@@ -293,6 +302,7 @@ export const useWorkspace = create<Workspace>()((set, get) => {
       // It finished while nobody here was listening.
       unread: unread ?? (before ? before.unread || (before.running && !running) : false),
       running,
+      reported: Boolean(summary.isReported),
     };
     // A row that says the same is the same one, so it is not drawn again.
     return before && sameRow(before, row) ? before : row;
@@ -427,7 +437,7 @@ export const useWorkspace = create<Workspace>()((set, get) => {
         keep(conversationId, message);
         changeMessage(conversationId, runId, toChatMessage(message));
       }
-      if (event.summary) place(rowOf(event.summary, true));
+      if (event.summary && !unlisted(event.summary)) place(rowOf(event.summary, true));
     };
     const { signal } = entry.end;
     void followRun({ userId: userId(), runId, signal, onEvent })
@@ -465,6 +475,7 @@ export const useWorkspace = create<Workspace>()((set, get) => {
       );
       const conversation: Conversation = {
         ...{ id, saved: true, state: "ready", tree, mode: detail.approvalMode ?? undefined },
+        ...{ title: detail.title, private: detail.isPrivate, archived: detail.isArchived },
         messages: [
           ...messages,
           ...before.messages.filter((item) => item.id !== message?.id && unsent(item)),
@@ -476,7 +487,7 @@ export const useWorkspace = create<Workspace>()((set, get) => {
         renamed: id === conversationId ? renamed : { ...renamed, [conversationId]: id },
       };
     });
-    place(rowOf(summary, false));
+    if (!unlisted(summary)) place(rowOf(summary, false));
     follow(id, run.id);
   };
 
@@ -491,9 +502,10 @@ export const useWorkspace = create<Workspace>()((set, get) => {
       const agentId = to ?? (before.agent.id || get().agent);
       if (!agentId) throw new OfflineError("No agent yet");
       const last = before.messages.findLast((item) => !unsent(item));
+      const effort = message.spoken ? undefined : await effortFor(userId(), agentId);
       const said = timesHeard(conversationId);
       const outcome = await sendMessage(userId(), {
-        ...{ agentId, text, command },
+        ...{ agentId, text, command, effort, hidden: before.private },
         files: message.files ?? [],
         spoken: message.spoken,
         after: before.saved && last ? { conversationId, messageId: last.id } : undefined,
@@ -674,11 +686,12 @@ export const useWorkspace = create<Workspace>()((set, get) => {
           ...now,
           tree,
           state: "ready",
+          ...{ title: detail.title, private: detail.isPrivate, archived: detail.isArchived },
           agent: { id: agent.id, name: agent.name },
           mode: detail.approvalMode ?? undefined,
           messages: [...lineFrom(now, tree, leaf).map(withLive), ...now.messages.filter(unsent)],
         }));
-        if (!get().recent.some((row) => row.id === id)) {
+        if (!unlisted(detail) && !get().recent.some((row) => row.id === id)) {
           // Older than the part of the list that is here.
           const row = rowOf(detail);
           set(({ recent }) => ({ recent: [...recent, row].sort((a, b) => b.at - a.at) }));
@@ -734,6 +747,7 @@ export const useWorkspace = create<Workspace>()((set, get) => {
     },
     choose: (agent) =>
       set((work) => (work.agents.some(({ id }) => id === agent) ? { agent } : work)),
+    hide: (hidden) => set({ hidden }),
     read: (id) =>
       set((work) => {
         const { recent } = work;
@@ -769,11 +783,13 @@ export const useWorkspace = create<Workspace>()((set, get) => {
     begin: (text, files, manner) => {
       const id = nextId();
       const chosen = get().agents.find((agent) => agent.id === get().agent);
-      set(({ conversations }) => ({
+      set(({ conversations, hidden }) => ({
+        // For this one only.
+        hidden: false,
         conversations: {
           ...conversations,
           [id]: {
-            ...{ id, messages: [], tree: [], saved: false, state: "ready" },
+            ...{ id, messages: [], tree: [], saved: false, state: "ready", private: hidden },
             agent: { id: chosen?.id ?? "", name: chosen?.name ?? "" },
           },
         },
@@ -870,6 +886,7 @@ export const useWorkspace = create<Workspace>()((set, get) => {
         ],
       })),
     list: (summary) => {
+      if (unlisted(summary)) return;
       const row = rowOf(summary);
       set(({ recent }) => ({
         recent: recent.some(({ id }) => id === row.id)

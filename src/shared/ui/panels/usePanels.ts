@@ -6,7 +6,15 @@ import { Keyboard } from "react-native";
 import { create } from "zustand";
 
 export type SheetName =
-  "agents" | "attach" | "delete" | "notifications" | "rename" | "settings" | "share";
+  | "agents"
+  | "attach"
+  | "context"
+  | "delete"
+  | "notifications"
+  | "rename"
+  | "report"
+  | "settings"
+  | "share";
 
 /** What a panel is about, when it is not about the whole app. */
 export type PanelSubject = { conversationId: string; messageId?: string };

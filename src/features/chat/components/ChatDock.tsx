@@ -13,6 +13,7 @@ import { useDraftCommand, type useAim } from "@/shared/commands";
 import { giveBack, useDock } from "@/shared/ui/dock";
 import { toast } from "@/shared/ui/toast";
 import {
+  contextOf,
   MOST_WAITING,
   useQueue,
   useWorkspace,
@@ -59,6 +60,11 @@ export const ChatDock = memo(function ChatDock({
   const edit = useWorkspace((work) => work.edit);
   const choose = useWorkspace((work) => work.choose);
   const reply = useWorkspace((work) => work.answer);
+  /** Whole percents, so that the dock is not drawn again for less. */
+  const full = useWorkspace((work) => {
+    const { percent } = contextOf(work.conversations[conversationId]) ?? {};
+    return percent === undefined ? null : Math.round(percent);
+  });
   const queued = useQueue(({ queues }) => queues[conversationId] ?? NO_WORDS);
 
   /** False when it has to stay where it is written. */
@@ -106,6 +112,13 @@ export const ChatDock = memo(function ChatDock({
             onSend: question ? (text) => void reply(question.id, { selected: [], text }) : send,
             onStop: answering && !question ? () => stop(conversationId) : undefined,
             onTalk: talk,
+            gauge:
+              full === null
+                ? undefined
+                : {
+                    ...{ share: full / 100, conversationId },
+                    label: t("context.open", { percent: full }),
+                  },
             editing: editing
               ? { id: editing.id, text: editing.text, onCancel: () => onEditing(null) }
               : undefined,

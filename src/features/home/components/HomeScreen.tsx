@@ -11,6 +11,8 @@ import { useDock } from "@/shared/ui/dock";
 import { ModeBar } from "@/shared/ui/modes";
 import { useWorkspace } from "@/shared/workspace";
 
+import { PrivateSwitch } from "./PrivateSwitch";
+
 const PLEASED_MS = 1800;
 
 export function HomeScreen() {
@@ -54,6 +56,7 @@ export function HomeScreen() {
       style={[styles.screen, { backgroundColor: colors.background, paddingTop: insets.top }]}
     >
       <ModeBar mode="text" />
+      <PrivateSwitch />
     </Pressable>
   );
 }

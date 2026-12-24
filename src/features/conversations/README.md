@@ -5,4 +5,5 @@ The side panel: past conversations by day, search, a new one, and the way to the
 - Fifty at a time, more as the list is scrolled. Pinned ones first.
 - The search ignores capitals and accents. It looks at titles, on the phone, and brings the older ones while it looks.
 - Three dots mean the agent is still working there, one dot a message not seen yet.
-- To come: pin, rename, archive, delete.
+- What can be done with a conversation is one menu (`shared/ui/manage`), here with a hold and in the conversation from its dots. The panels it opens are here: name, link, report, delete.
+- An archived one is in the settings. A private one is in no list.

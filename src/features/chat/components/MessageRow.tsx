@@ -33,7 +33,7 @@ function Answer({
   onLook: look,
 }: Omit<RowProps, "message" | "onEdit"> & { message: AgentMessage }) {
   const { t } = useTranslation();
-  const { id: messageId, timeline, running, made = NONE } = message;
+  const { id: messageId, timeline, running, made = NONE, compacted } = message;
   const note = noteOf(message);
   return (
     <AnswerPlace value={{ conversationId, messageId, made, look }}>
@@ -49,6 +49,11 @@ function Answer({
         ) : (
           <SourcesLine message={message} />
         )}
+        {compacted ? (
+          <Txt variant="small" color="muted" accessibilityLiveRegion="polite">
+            {t("chat.compacted")}
+          </Txt>
+        ) : null}
       </View>
     </AnswerPlace>
   );

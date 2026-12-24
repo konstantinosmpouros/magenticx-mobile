@@ -1,22 +1,29 @@
 /** What the person does to a conversation itself. Each one says why, when it did not happen. */
 import {
+  archiveConversation,
   deleteConversation,
   dislikeMessage,
   forkConversation,
+  getArchivedConversations,
   likeMessage,
   renameConversation,
+  reportConversation,
+  saveConversation,
   setConversationPinned,
+  unarchiveConversation,
+  type ConversationReportPayload,
 } from "@/core";
 import { ApiError, useSession } from "@/shared/session";
 
 import { problemOf, shareLine, type SharedLink } from "./api";
-import type { ConversationSummary, SendProblem } from "./types";
+import type { Conversation, ConversationSummary, SendProblem } from "./types";
 import { useWorkspace } from "./useWorkspace";
 
-type Outcome<T> = { done: T; problem?: undefined } | { done?: undefined; problem: SendProblem };
+export type Outcome<T> =
+  { done: T; problem?: undefined } | { done?: undefined; problem: SendProblem };
 
 /** Whoever asked may have signed out meanwhile: then the answer is nobody's. */
-async function attempt<T>(work: (userId: string) => Promise<T>): Promise<Outcome<T>> {
+export async function attempt<T>(work: (userId: string) => Promise<T>): Promise<Outcome<T>> {
   const { user } = useSession.getState();
   try {
     if (!user) throw new ApiError(401);
@@ -32,6 +39,13 @@ const changeRow = (id: string, edit: Partial<ConversationSummary>) =>
   useWorkspace.setState(({ recent }) => ({
     recent: recent.map((row) => (row.id === id ? { ...row, ...edit } : row)),
   }));
+
+/** What this phone knows of it, if it was opened here. */
+const changeHere = (id: string, edit: Partial<Conversation>) =>
+  useWorkspace.setState((work) => {
+    const now = work.conversations[id];
+    return now ? { conversations: { ...work.conversations, [id]: { ...now, ...edit } } } : work;
+  });
 
 /** Shown at once, and taken back if the platform refuses. */
 async function changeAtOnce(
@@ -65,6 +79,60 @@ export async function remove(id: string): Promise<SendProblem | undefined> {
       conversations: others,
     };
   });
+}
+
+/** Out of the list, but not gone: it waits in the archive. */
+export async function archive(id: string): Promise<SendProblem | undefined> {
+  const { problem } = await attempt((userId) => archiveConversation(userId, id));
+  if (problem) return problem;
+  changeHere(id, { archived: true });
+  useWorkspace.setState(({ recent }) => ({ recent: recent.filter((row) => row.id !== id) }));
+}
+
+/** Back into the list. */
+export async function unarchive(id: string): Promise<SendProblem | undefined> {
+  const { done, problem } = await attempt((userId) => unarchiveConversation(userId, id));
+  if (!done) return problem;
+  changeHere(id, { archived: false });
+  useWorkspace.getState().list(done);
+}
+
+export type Archived = { id: string; title: string; at: Date | null };
+const ARCHIVE_PAGE = 50;
+
+/**
+ * The archive after the `known` ones, the last put away first, and whether there is more.
+ * What went back into the list meanwhile moves the rest, so some may come twice.
+ */
+export async function archivedAfter(
+  known: number,
+): Promise<Outcome<{ rows: Archived[]; more: boolean }>> {
+  const { done, problem } = await attempt((userId) =>
+    getArchivedConversations(userId, Math.floor(known / ARCHIVE_PAGE) + 1, ARCHIVE_PAGE),
+  );
+  if (!done) return { problem: problem ?? "failed" };
+  const rows = done.map(({ id, title, archivedAt }) => ({
+    ...{ id, title: title ?? "", at: archivedAt ?? null },
+  }));
+  return { done: { rows, more: rows.length === ARCHIVE_PAGE } };
+}
+
+/** A private conversation becomes one like the others. It cannot be made private again. */
+export async function keepPrivate(id: string): Promise<SendProblem | undefined> {
+  const { done, problem } = await attempt((userId) => saveConversation(userId, id));
+  if (!done) return problem;
+  changeHere(id, { private: false, title: done.title });
+  useWorkspace.getState().list(done);
+}
+
+/** Tell the people of the platform that something is wrong with a conversation, or with one answer. */
+export async function report(
+  id: string,
+  what: ConversationReportPayload,
+): Promise<SendProblem | undefined> {
+  const { done, problem } = await attempt((userId) => reportConversation(userId, id, what));
+  if (!done) return problem;
+  changeRow(id, { reported: Boolean(done.isReported) });
 }
 
 /** Good or not. The same opinion twice takes it back. */

@@ -24,13 +24,14 @@ import { forgetCommand, spendCommand, useDraftCommand } from "@/shared/commands"
 import { typography } from "@/shared/theme/tokens";
 import { useTheme } from "@/shared/theme/useTheme";
 import { Icon } from "@/shared/ui/Icon";
-import { usePanels } from "@/shared/ui/panels";
+import { usePanels, type PanelSubject } from "@/shared/ui/panels";
 import { Txt } from "@/shared/ui/Txt";
 import { useDictation } from "@/shared/voice";
 import { degrees } from "../degrees";
 
 import { DictationLine } from "./DictationLine";
 import { DockChip } from "./DockChip";
+import { DockGauge } from "./DockGauge";
 import type { DockComposer } from "./dockStore";
 import { BUTTON, DOCK_HEIGHT, TEXT_LINE, TEXT_MOST, TEXT_TOP, type DockFrame } from "./geometry";
 import { stopWriting, useBar, useWriting } from "./writing";
@@ -47,6 +48,9 @@ const REST_TOP = (DOCK_HEIGHT - TEXT_LINE) / 2;
 /** The sheet has to be gone before the field can have the keyboard again. */
 const SHEET_GONE_MS = 480;
 
+/** The sheets that open from the bar, and leave it open under them. */
+type Opened = "agents" | "attach" | "context";
+
 type DockTextFieldProps = {
   composer: DockComposer;
   /** The bar as it moves, and where it comes to rest. */
@@ -60,7 +64,7 @@ type DockTextFieldProps = {
 export function DockTextField({ composer, frame, target, turned, button }: DockTextFieldProps) {
   const { t } = useTranslation();
   const { mode, colors } = useTheme();
-  const { onStop, wordsOnly = false, editing, aim, agent } = composer;
+  const { onStop, wordsOnly = false, editing, aim, agent, gauge } = composer;
   const { open, dictating, text: textHeight } = useBar();
   const files = useDraftFiles((chosen) => chosen.files);
   const clearFiles = useDraftFiles((chosen) => chosen.clear);
@@ -76,7 +80,7 @@ export function DockTextField({ composer, frame, target, turned, button }: DockT
   /** The draft that waits while a message is edited. */
   const aside = useRef<string | null>(null);
   /** The sheet that was opened from here. The bar stays open under it. */
-  const from = useRef<{ name: "agents" | "attach"; command: unknown } | null>(null);
+  const from = useRef<{ name: Opened; command: unknown } | null>(null);
   const back = useWriting((writing) => writing.back);
 
   // The draft, its files and what is being dictated belong to this field, and leave with it.
@@ -108,10 +112,10 @@ export function DockTextField({ composer, frame, target, turned, button }: DockT
     return () => clearTimeout(timer);
   }, [sheet]);
 
-  const openFrom = (name: "agents" | "attach") => {
+  const openFrom = (name: Opened, about?: PanelSubject) => {
     from.current = { name, command: useDraftCommand.getState().chosen };
     useWriting.setState({ here: true });
-    openSheet(name);
+    openSheet(name, about);
   };
   const write = (text: string) => {
     draft.current = text;
@@ -202,6 +206,9 @@ export function DockTextField({ composer, frame, target, turned, button }: DockT
   }));
   const end = open ? right - TEXT_LEFT : target.side - BUTTON / 2 - 4 - shift;
   const row = { top: bottom - BELOW - BUTTON };
+  const gauged = gauge !== undefined && !editing && !dictating;
+  /** For the chip, between the plus and what stands before the microphone. */
+  const room = target.side - left - AFTER_PLUS - BUTTON * (gauged ? 1.5 : 1);
 
   return (
     <Animated.View
@@ -296,12 +303,7 @@ export function DockTextField({ composer, frame, target, turned, button }: DockT
           pointerEvents={open ? "auto" : "none"}
           accessibilityElementsHidden={!open}
           importantForAccessibility={open ? "auto" : "no-hide-descendants"}
-          style={[
-            styles.free,
-            row,
-            { left: left + AFTER_PLUS, maxWidth: target.side - left - AFTER_PLUS - BUTTON },
-            cleared,
-          ]}
+          style={[styles.free, row, { left: left + AFTER_PLUS, maxWidth: room }, cleared]}
         >
           {aim ? (
             <DockChip
@@ -320,6 +322,19 @@ export function DockTextField({ composer, frame, target, turned, button }: DockT
               onPress={() => openFrom("agents")}
             />
           ) : null}
+        </Animated.View>
+      ) : null}
+      {gauged ? (
+        <Animated.View
+          pointerEvents={open ? "auto" : "none"}
+          accessibilityElementsHidden={!open}
+          importantForAccessibility={open ? "auto" : "no-hide-descendants"}
+          style={[styles.control, row, { left: -BUTTON }, beside, cleared]}
+        >
+          <DockGauge
+            {...{ share: gauge.share, label: gauge.label }}
+            onPress={() => openFrom("context", { conversationId: gauge.conversationId })}
+          />
         </Animated.View>
       ) : null}
       {dictating ? null : (

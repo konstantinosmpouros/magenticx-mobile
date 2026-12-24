@@ -8,7 +8,7 @@ import { Icon } from "@/shared/ui/Icon";
 import { openLink } from "@/shared/ui/markdown";
 import { Txt } from "@/shared/ui/Txt";
 
-import { SiteMark } from "./SiteMark";
+import { SiteMark } from "@/shared/ui/SiteMark";
 
 export function SourceRows({ sources }: { sources: CitationSource[] }) {
   const { colors } = useTheme();

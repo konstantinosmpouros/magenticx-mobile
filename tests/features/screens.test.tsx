@@ -6,6 +6,7 @@ import { AvatarScreen } from "@/features/avatar/components/AvatarScreen";
 import { ChatScreen } from "@/features/chat/components/ChatScreen";
 import { ConversationsPanel } from "@/features/conversations/components/ConversationsPanel";
 import { DeleteSheet } from "@/features/conversations/components/DeleteSheet";
+import { ReportSheet } from "@/features/conversations/components/ReportSheet";
 import { AgentsSheet } from "@/features/home/components/AgentsSheet";
 import { HomeScreen } from "@/features/home/components/HomeScreen";
 import { NotificationsSheet } from "@/features/notifications/components/NotificationsSheet";
@@ -304,6 +305,48 @@ it("leads a conversation with its title, and offers what can be done with it", a
   expect(useWorkspace.getState().conversations.bill).toBeDefined();
   await fireEvent.press(screen.getByRole("button", { name: "New conversation" }));
   expect(mockRouter.dismissTo).toHaveBeenLastCalledWith("/");
+});
+
+it("begins a private conversation from home, and says so until it has begun", async () => {
+  await render(<HomeScreen />);
+  const mask = () => screen.getByRole("switch", { name: "Private chat" });
+  expect(mask()).not.toBeChecked();
+  await fireEvent.press(mask());
+  expect(mask()).toBeChecked();
+  expect(screen.getByText("Kept out of your chat list, search and memory.")).toBeTruthy();
+  await act(async () => void useWorkspace.getState().begin("Between us"));
+  expect(mask()).not.toBeChecked();
+});
+
+it("offers nothing that takes a private conversation outside", async () => {
+  useWorkspace.setState(({ conversations, recent }) => ({
+    conversations: { ...conversations, bill: { ...conversations.bill, private: true } },
+    recent: recent.filter(({ id }) => id !== "bill"),
+  }));
+  await render(
+    <>
+      <ChatScreen conversationId="bill" />
+      <MenuHost />
+    </>,
+  );
+  expect(screen.getByRole("header", { name: "Private chat" })).toBeTruthy();
+  expect(screen.queryByRole("button", { name: "More" })).toBeNull();
+  await fireEvent.press(screen.getByRole("button", { name: "Conversation options" }));
+  expect(screen.getAllByRole("menuitem")).toHaveLength(2);
+  expect(screen.getByRole("menuitem", { name: "Save chat" })).toBeTruthy();
+  expect(screen.getByRole("menuitem", { name: "Find in chat" })).toBeTruthy();
+});
+
+it("sends a report only with a reason", async () => {
+  await act(async () =>
+    usePanels.getState().openSheet("report", { conversationId: "bill", messageId: "x" }),
+  );
+  await render(<ReportSheet />);
+  expect(screen.getByRole("header", { name: "Report response" })).toBeTruthy();
+  const send = () => screen.getByRole("button", { name: "Send report" });
+  expect(send()).toBeDisabled();
+  await fireEvent.press(screen.getByRole("radio", { name: "Wrong" }));
+  expect(send()).toBeEnabled();
 });
 
 it("finds words in the conversation and counts the messages that hold them", async () => {

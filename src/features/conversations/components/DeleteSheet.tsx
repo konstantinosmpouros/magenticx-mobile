@@ -1,10 +1,10 @@
 /** Asks once more before a conversation goes for good. */
-import { usePathname, useRouter } from "expo-router";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 
 import { Button } from "@/shared/ui/Button";
+import { useLeave } from "@/shared/ui/manage";
 import { Sheet, usePanels } from "@/shared/ui/panels";
 import { toast } from "@/shared/ui/toast";
 import { Txt } from "@/shared/ui/Txt";
@@ -12,11 +12,12 @@ import { remove, useWorkspace } from "@/shared/workspace";
 
 export function DeleteSheet() {
   const { t } = useTranslation();
-  const router = useRouter();
-  const pathname = usePathname();
+  const leave = useLeave();
   const { sheet, about, closeSheet } = usePanels();
   const id = about?.conversationId ?? "";
-  const title = useWorkspace((work) => work.recent.find((row) => row.id === id)?.title);
+  const title = useWorkspace(
+    (work) => work.recent.find((row) => row.id === id)?.title ?? work.conversations[id]?.title,
+  );
   const [going, setGoing] = useState(false);
 
   const go = async () => {
@@ -25,9 +26,7 @@ export function DeleteSheet() {
     setGoing(false);
     closeSheet();
     if (problem) return toast(t(`manage.problem.${problem === "offline" ? "offline" : "failed"}`));
-    // The screen may still carry the name the conversation began with.
-    const open = decodeURIComponent(pathname.replace(/^\/chat\//, ""));
-    if ((useWorkspace.getState().renamed[open] ?? open) === id) router.dismissTo("/");
+    leave(id);
     toast(t("manage.deleted"), true);
   };
   return (

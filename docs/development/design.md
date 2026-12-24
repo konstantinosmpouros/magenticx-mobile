@@ -34,7 +34,7 @@ The app has its own look. It shares the platform's name, logo and pet, not its s
 
 A screen says what the dock shows with `useDock(...)`. The dock is drawn once, above the navigation (`src/shared/ui/dock`). Its shape is one set of numbers, so a change of screen is a change of numbers and the shape flows. **The pet is the bar's last control and turns into the button that sends** as soon as there is something to send, and back when there is not. In a dictation the same place ends it.
 
-**The bar never fills with chips.** The agent is the only one. How freely the agent works is behind the plus, and so are research and the agent's commands. The one that is chosen, or the research that the next message goes on with, takes the agent's place in the same chip, and a tap leaves it. In the message it is a line over the words.
+**The bar never fills with chips.** The agent is the only one. How freely the agent works and how long it thinks are behind the plus, and so are the connectors, research and the agent's commands. In a conversation a ring before the microphone fills with the context window: a mark, without words. The one that is chosen, or the research that the next message goes on with, takes the agent's place in the same chip, and a tap leaves it. In the message it is a line over the words.
 
 **The two controls of a call show how things are, not what a touch would do.** Only the open microphone is lit, with a ring that follows the voice, and the word under it says "Mic on" or "Muted". A screen reader hears both: the action as the name, the state as the value. Voice and avatar take them from one place (`src/shared/ui/call`), so they cannot differ.
 

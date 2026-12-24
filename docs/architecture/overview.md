@@ -8,7 +8,7 @@ flowchart TB
       direction TB
       app["app<br/>routes, navigation"]
       features["features<br/>home · chat · approvals · voice · avatar<br/>auth · attachments · conversations · notifications · settings"]
-      shared["shared<br/>config · theme · ui · i18n · preferences · session · attachments · commands · workspace"]
+      shared["shared<br/>config · theme · ui · i18n · preferences · session · attachments · commands · servers · workspace"]
       core["core<br/>platform (copies) + adapters"]
       app --> features --> shared --> core
     end
@@ -21,7 +21,7 @@ flowchart TB
 | --- | --- | --- |
 | `app` | One thin file per route | Logic, API calls |
 | `features` | One folder per thing a person does | Another feature's insides |
-| `shared` | Design system with the dock and the pet, language, the person's choices (`preferences`), the session and the requests made with it (`session`), the files waiting to be sent (`attachments`), the commands an agent runs and which one goes with the next message (`commands`), the person's work (`workspace`) | Knowledge of a feature |
+| `shared` | Design system with the dock and the pet, language, the person's choices (`preferences`), the session and the requests made with it (`session`), the files waiting to be sent (`attachments`), the commands an agent runs and which one goes with the next message (`commands`), the services the person is connected to (`servers`), the person's work (`workspace`) | Knowledge of a feature |
 | `core` | The platform's rules and contracts | React, screens, words |
 
 `eslint.config.js` enforces the direction, so the shape does not depend on anyone remembering it.
@@ -44,7 +44,7 @@ This scope is a proposal, not yet confirmed.
 | Tokens | Keychain / Keystore, through `expo-secure-store` |
 | What the server owns (conversations, messages) | Fetched, cached in memory without the pictures |
 | A running answer | Rebuilt by the core's reducer from the live stream, resumed from the last event after a drop |
-| Interface choices (theme, language) | On the device, `shared/preferences` over AsyncStorage. Nothing private goes there |
+| Interface choices (theme, language, how long each agent thinks) | On the device, `shared/preferences` over AsyncStorage. Nothing private goes there |
 
 Packages for these are added with the feature that first needs them.
 
@@ -61,11 +61,15 @@ Packages for these are added with the feature that first needs them.
 | `memory.ts` | Which conversations stay on the phone: the last five used, and every one that still needs the person |
 | `messages.ts` | Turns the platform's messages into the ones the screens draw: one branch, the newest |
 | `waiting.ts` | What a paused answer needs from the person: a yes or no, or answers |
+| `manage.ts` | What can be done with a conversation besides talking: name, pin, archive, report, share, keep a private one |
+| `effort.ts` | How long each agent thinks first: the levels of its model, and the one the person chose |
+| `context.ts` | How full the agent's context window is, and summarizing the older messages by hand |
 | `useWorkspace.ts` | The store the screens read, and what a person can do |
 
 - An answer is written on the platform, not on the phone. A lost connection, or a phone put away, goes on from the last event.
 - A message shows at once. If it does not leave, it stays in its place with the reason and a way to send it again.
 - What is already on the screen stays there when the connection is lost.
+- `recent` is the list, and only that. A private or an archived conversation never enters it, from wherever it comes (`unlisted`): it is known by its id while it is open.
 
 ### Voice
 

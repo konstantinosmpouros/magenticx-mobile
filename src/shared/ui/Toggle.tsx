@@ -1,15 +1,15 @@
 /** A setting that is on or off. Our own switch: the phones' own ones bring their own colours. */
-import { useEffect } from "react";
+import { useEffect, type ReactElement } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
 
 import { useTheme } from "@/shared/theme/useTheme";
-import type { IconName } from "@/shared/ui/Icon";
 
-import { Row } from "@/shared/ui/Row";
+import type { IconName } from "./Icon";
+import { Row } from "./Row";
 
 type ToggleProps = {
-  icon: IconName;
+  icon: IconName | ReactElement;
   label: string;
   line?: string;
   on: boolean;

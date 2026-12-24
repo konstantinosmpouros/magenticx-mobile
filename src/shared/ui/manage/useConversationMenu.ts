@@ -1,12 +1,20 @@
 /** What can be done with a conversation: the same from its own top and from the list. */
 import * as Haptics from "expo-haptics";
+import { useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
 import type { ViewInstance } from "react-native";
 
-import { openMenu } from "@/shared/ui/menu";
+import { openMenu, type MenuItem } from "@/shared/ui/menu";
 import { usePanels } from "@/shared/ui/panels";
 import { toast } from "@/shared/ui/toast";
-import { pin, useWorkspace } from "@/shared/workspace";
+import {
+  archive,
+  keepPrivate,
+  pin,
+  unarchive,
+  useWorkspace,
+  type SendProblem,
+} from "@/shared/workspace";
 
 type Extra = {
   /** Only inside the conversation. */
@@ -15,21 +23,55 @@ type Extra = {
 
 export function useConversationMenu() {
   const { t } = useTranslation();
+  const leave = useLeave();
   return (touched: ViewInstance | null, conversationId: string, { onFind }: Extra = {}) => {
-    const row = useWorkspace.getState().recent.find(({ id }) => id === conversationId);
-    if (!row) return;
+    const { recent, conversations } = useWorkspace.getState();
+    const row = recent.find(({ id }) => id === conversationId);
+    const opened = conversations[conversationId];
+    if (!row && !opened?.saved) return;
     const { openSheet } = usePanels.getState();
-    const { pinned } = row;
-    const change = async () => {
-      const problem = await pin(conversationId, !pinned);
+    const pinned = row?.pinned === true;
+    /** Does it, and says how it went. */
+    const run = async (work: Promise<SendProblem | undefined>, done: string) => {
+      const problem = await work;
       if (problem) toast(t(`manage.problem.${problem === "offline" ? "offline" : "failed"}`));
-      else toast(t(pinned ? "manage.unpinned" : "manage.pinned"), true);
+      else toast(done, true);
+      return !problem;
     };
+    const find: MenuItem[] = onFind
+      ? [{ icon: "find", label: t("manage.find"), onPress: onFind }]
+      : [];
+    const bin: MenuItem = {
+      ...{ icon: "trash", label: t("manage.delete"), apart: true },
+      onPress: () => openSheet("delete", { conversationId }),
+    };
+
+    // It is in no list, so there is nothing to put in order: only to keep it.
+    if (opened?.private)
+      return openMenu(touched, [
+        {
+          icon: "save",
+          label: t("private.keep"),
+          onPress: () => void run(keepPrivate(conversationId), t("private.kept")),
+        },
+        ...find,
+      ]);
+    if (opened?.archived)
+      return openMenu(touched, [
+        {
+          icon: "unarchive",
+          label: t("manage.unarchive"),
+          onPress: () => void run(unarchive(conversationId), t("manage.unarchived")),
+        },
+        ...find,
+        bin,
+      ]);
     openMenu(touched, [
       {
         icon: pinned ? "unpin" : "pin",
         label: t(pinned ? "manage.unpin" : "manage.pin"),
-        onPress: () => void change(),
+        onPress: () =>
+          void run(pin(conversationId, !pinned), t(pinned ? "manage.unpinned" : "manage.pinned")),
       },
       {
         icon: "pen",
@@ -41,14 +83,35 @@ export function useConversationMenu() {
         label: t("manage.share"),
         onPress: () => openSheet("share", { conversationId }),
       },
-      ...(onFind ? [{ icon: "find", label: t("manage.find"), onPress: onFind } as const] : []),
+      ...find,
       {
-        icon: "trash",
-        label: t("manage.delete"),
-        apart: true,
-        onPress: () => openSheet("delete", { conversationId }),
+        icon: "archive",
+        label: t("manage.archive"),
+        onPress: () =>
+          void run(archive(conversationId), t("manage.archived")).then(
+            (done) => done && leave(conversationId),
+          ),
       },
+      // Once is enough.
+      ...(row?.reported
+        ? []
+        : [
+            {
+              icon: "flag",
+              label: t("manage.report"),
+              onPress: () => openSheet("report", { conversationId }),
+            } as const,
+          ]),
+      bin,
     ]);
+  };
+}
+
+/** Back to home, if the conversation on the screen is the one that is not there any more. */
+export function useLeave() {
+  const router = useRouter();
+  return (conversationId: string) => {
+    if (useWorkspace.getState().front === conversationId) router.dismissTo("/");
   };
 }
 

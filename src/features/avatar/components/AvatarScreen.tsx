@@ -68,6 +68,7 @@ export function AvatarScreen() {
         <TitleButton
           name={character.name}
           line={call.line}
+          secret={call.secret}
           label={t("avatar.current", { name: character.name })}
           hint={t("avatar.change")}
           onPress={() => setChoosing(true)}

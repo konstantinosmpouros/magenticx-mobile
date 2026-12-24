@@ -9,6 +9,8 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 
+import type { EffortLevel } from "@/core";
+
 export type ThemeChoice = "system" | "light" | "dark";
 
 /** What a character wears. */
@@ -26,6 +28,8 @@ export type Preferences = {
   notifyAnswers: boolean;
   agentMemory: boolean;
   chatHistory: boolean;
+  /** How long each agent thinks, by its id, where the person chose it. */
+  efforts: Record<string, EffortLevel>;
   avatar: string;
   avatarLooks: Record<string, AvatarLook>;
 };
@@ -59,6 +63,7 @@ export const usePreferences = create<Store>()(
       notifyAnswers: true,
       agentMemory: true,
       chatHistory: false,
+      efforts: {},
       avatar: "auri",
       avatarLooks: {},
       change: (next) => set(next),

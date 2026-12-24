@@ -8,6 +8,7 @@ import {
   startInference,
   startInferenceOrQueue,
   transformAgent,
+  type EffortLevel,
   WireObjectArraySchema,
   type InferenceStartOutcome,
   type InferenceStartRequest,
@@ -36,6 +37,10 @@ type Outgoing = {
   files: PickedFile[];
   /** Answered without long thinking, so the first words come soon. As the platform's own voice mode. */
   spoken?: boolean;
+  /** How long to think first, when the person chose it. */
+  effort?: EffortLevel;
+  /** Kept out of every list. Only a new conversation can be. */
+  hidden?: boolean;
   command?: string;
   /** Where it goes: after this message of this conversation. A new conversation has neither. */
   after?: { conversationId: string; messageId: string };
@@ -49,7 +54,7 @@ type Outgoing = {
  */
 export async function sendMessage(
   userId: string,
-  { agentId, text, files, spoken, command, after, edits }: Outgoing,
+  { agentId, text, files, spoken, effort, hidden, command, after, edits }: Outgoing,
 ): Promise<InferenceStartOutcome> {
   const attachments = await Promise.all(
     (edits ? [] : files).map(async ({ uri, name, mime }) => ({
@@ -68,11 +73,11 @@ export async function sendMessage(
         }
       : after
         ? { mode: "send", conversationId: after.conversationId, parentMessageId: after.messageId }
-        : { mode: "new", isPrivate: false }),
+        : { mode: "new", isPrivate: hidden === true }),
     agentId,
     message: {
       ...{ sender: "user", content: text, attachments, parentMessageId: after?.messageId },
-      ...(spoken ? { effort: "none" } : {}),
+      ...(spoken ? { effort: "none" } : effort ? { effort } : {}),
       ...(command ? { command: { name: command } } : {}),
     },
   };

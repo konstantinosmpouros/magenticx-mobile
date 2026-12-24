@@ -7,9 +7,11 @@ import { KeyboardProvider } from "react-native-keyboard-controller";
 
 import { AttachSheet } from "@/features/attachments/components/AttachSheet";
 import { providerName } from "@/features/auth/components/ProviderMark";
+import { ContextSheet } from "@/features/chat/components/ContextSheet";
 import { ConversationsPanel } from "@/features/conversations/components/ConversationsPanel";
 import { DeleteSheet } from "@/features/conversations/components/DeleteSheet";
 import { RenameSheet } from "@/features/conversations/components/RenameSheet";
+import { ReportSheet } from "@/features/conversations/components/ReportSheet";
 import { ShareSheet } from "@/features/conversations/components/ShareSheet";
 import { AgentsSheet } from "@/features/home/components/AgentsSheet";
 import { NotificationsSheet } from "@/features/notifications/components/NotificationsSheet";
@@ -91,9 +93,11 @@ export default function RootLayout() {
         </SidePanel>
         <AgentsSheet />
         <AttachSheet />
+        <ContextSheet />
         <NotificationsSheet />
         <RenameSheet />
         <ShareSheet />
+        <ReportSheet />
         <DeleteSheet />
         <SettingsSheet
           account={{

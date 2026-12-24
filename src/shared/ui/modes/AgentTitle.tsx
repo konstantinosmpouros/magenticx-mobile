@@ -6,7 +6,7 @@ import { useWorkspace } from "@/shared/workspace";
 
 import { TitleButton } from "./TitleButton";
 
-export function AgentTitle({ line }: { line?: string }) {
+export function AgentTitle({ line, secret }: { line?: string; secret?: boolean }) {
   const { t } = useTranslation();
   const chosen = useWorkspace((work) => work.agents.find(({ id }) => id === work.agent));
   const state = useWorkspace((work) => work.state);
@@ -18,6 +18,7 @@ export function AgentTitle({ line }: { line?: string }) {
       line={line ?? chosen?.purpose ?? (state === "ready" ? "" : t(`load.${state}`))}
       label={t("agents.current", { agent })}
       hint={t("agents.change")}
+      secret={secret}
       onPress={() => openSheet("agents")}
     />
   );

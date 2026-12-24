@@ -91,6 +91,8 @@ const isAsBefore = (before: MessageOut, now: MessageOut): boolean =>
   before.streamingStatus === now.streamingStatus &&
   before.content === now.content &&
   before.liked === now.liked &&
+  Boolean(before.compaction?.undoneAt) === Boolean(now.compaction?.undoneAt) &&
+  Boolean(before.compaction) === Boolean(now.compaction) &&
   before.agentId === now.agentId &&
   before.parentMessageId === now.parentMessageId &&
   before.rawEvents?.length === now.rawEvents?.length &&
@@ -126,6 +128,7 @@ export function toChatMessage(message: MessageOut): ChatMessage {
     running: works,
     made: message.attachments?.filter(({ origin }) => origin === "generated"),
     liked: message.liked ?? undefined,
+    compacted: Boolean(message.compaction && !message.compaction.undoneAt) || undefined,
   };
 }
 

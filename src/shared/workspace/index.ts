@@ -1,6 +1,29 @@
 export type { SharedLink } from "./api";
 export { pathTo } from "./messages";
-export { fork, pin, rate, remove, rename, share } from "./manage";
+export {
+  canUndo,
+  compact,
+  contextOf,
+  notNow,
+  undoCompact,
+  useCompacting,
+  type NotNow,
+} from "./context";
+export { useEffort } from "./effort";
+export {
+  archive,
+  archivedAfter,
+  fork,
+  keepPrivate,
+  pin,
+  rate,
+  remove,
+  rename,
+  report,
+  share,
+  unarchive,
+  type Archived,
+} from "./manage";
 export { MOST_WAITING, takeBack, useQueue, type WaitingWords } from "./queue";
 export { stopTask, useTasks, viewTask } from "./tasks";
 export type * from "./types";

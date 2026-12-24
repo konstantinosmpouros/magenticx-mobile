@@ -16,11 +16,10 @@ App
 - Bring the characters through core:sync once the platform's feat/voice-avatar is merged
 - Bring a found word itself before the eyes in a long answer, not only its message
 - Show one time for an answer that several runs wrote, as the platform does
-- Report an answer, and see and end the links that were shared
+- See and end the links that were shared
 - Follow live answers on a real phone: through a locked screen, a change of network and a long wait
 - Try files, research and background work on a real phone: the reading page with a long report, and handing a file to another app
 - Try the camera from the plus on a real phone
-- Archive a conversation, with a place on the phone to find it again
 - Open a long conversation at its end without drawing every message before it
 - Build push notifications
 - Connect the settings for notifications, memory, history and voice to the platform

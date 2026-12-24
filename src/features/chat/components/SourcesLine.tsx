@@ -16,7 +16,7 @@ import type { AgentMessage } from "@/shared/workspace";
 
 import { Sources } from "../hooks/useSources";
 import { usePlace } from "../look";
-import { SiteMark } from "./SiteMark";
+import { SiteMark } from "@/shared/ui/SiteMark";
 
 /** The ones the text points at, and the others it read. */
 export const sourcesOf = (

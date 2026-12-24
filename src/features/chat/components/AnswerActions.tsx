@@ -25,6 +25,11 @@ export function AnswerActions({ message, conversationId }: ActionsProps) {
   const router = useRouter();
   const { id, liked, versions } = message;
   const retry = useWorkspace((work) => work.retry);
+  /** Of a private conversation nothing goes out. */
+  const secret = useWorkspace((work) => work.conversations[conversationId]?.private === true);
+  const reported = useWorkspace((work) =>
+    work.recent.some((row) => row.id === conversationId && row.reported),
+  );
   const reading = useReading((now) => now.id === id);
   const [copied, setCopied] = useState(false);
   const thumbs = useRef<ViewInstance>(null);
@@ -80,6 +85,16 @@ export function AnswerActions({ message, conversationId }: ActionsProps) {
         onPress: () => usePanels.getState().openSheet("share", { conversationId, messageId: id }),
       },
       { icon: "fork", label: t("actions.fork"), onPress: () => void branch() },
+      ...(reported
+        ? []
+        : [
+            {
+              icon: "flag",
+              label: t("actions.report"),
+              onPress: () =>
+                usePanels.getState().openSheet("report", { conversationId, messageId: id }),
+            } as const,
+          ]),
     ]);
 
   return (
@@ -119,7 +134,7 @@ export function AnswerActions({ message, conversationId }: ActionsProps) {
         label={t("actions.retry")}
         onPress={() => void retry(conversationId, id).then(say)}
       />
-      {words ? (
+      {words && !secret ? (
         <ActionButton ref={more} icon="dots" label={t("actions.more")} onPress={open} />
       ) : null}
       {versions ? <VersionSwitch versions={versions} conversationId={conversationId} /> : null}

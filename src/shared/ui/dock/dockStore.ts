@@ -42,6 +42,8 @@ export type DockComposer = {
   agent?: string;
   /** What the message is for, when it is not just words. It stands where the agent's name does, and a tap leaves it. */
   aim?: { icon?: IconName; label: string; leave: () => void };
+  /** How full the agent's context window is, 0..1. A tap opens what fills it. */
+  gauge?: { share: number; label: string; conversationId: string };
   /** The pet, as the last control of the bar: talk instead. */
   onTalk: () => void;
 };

@@ -6,12 +6,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Pressable, StyleSheet, View } from "react-native";
 
-import {
-  APPROVAL_MODES,
-  filterCommands,
-  type ApprovalMode,
-  type SlashCommand,
-} from "@/core";
+import { APPROVAL_MODES, filterCommands, type ApprovalMode, type SlashCommand } from "@/core";
 import { useDraftFiles } from "@/shared/attachments";
 import { aboutOf, lookOf, refusalOf, RESEARCHES, useAim } from "@/shared/commands";
 import { radius } from "@/shared/theme/tokens";
@@ -21,9 +16,10 @@ import { Icon, type IconName } from "@/shared/ui/Icon";
 import { Sheet, usePanels } from "@/shared/ui/panels";
 import { toast } from "@/shared/ui/toast";
 import { Txt } from "@/shared/ui/Txt";
-import { useWorkspace } from "@/shared/workspace";
+import { useEffort, useWorkspace } from "@/shared/workspace";
 
 import { pickFrom, type FileSource } from "../pick";
+import { Connectors } from "./Connectors";
 
 const SOURCES: { source: FileSource; icon: IconName }[] = [
   { source: "photos", icon: "image" },
@@ -40,34 +36,45 @@ const MODE_ICONS: Record<ApprovalMode, IconName> = {
 /** An iPhone cannot open a picker over a sheet that is still leaving, so it leaves first. */
 const SHEET_GONE_MS = 480;
 
+/** What opens over its first page. */
+type Page = "commands" | "connectors";
+
 export function AttachSheet() {
   const { t } = useTranslation();
   const open = usePanels((panels) => panels.sheet === "attach");
   const close = usePanels((panels) => panels.closeSheet);
-  const [listing, setListing] = useState(false);
+  const [page, setPage] = useState<Page | null>(null);
   // It opens at its beginning, whatever it was left at.
   const [was, setWas] = useState(open);
   if (open !== was) {
     setWas(open);
-    if (open) setListing(false);
+    if (open) setPage(null);
   }
   return (
     <Sheet
       open={open}
-      page={listing ? "commands" : ""}
-      title={t(listing ? "commands.title" : "attach.title")}
+      page={page ?? ""}
+      title={t(page ? `${page}.title` : "attach.title")}
       onClose={close}
-      onBack={listing ? () => setListing(false) : undefined}
+      onBack={page ? () => setPage(null) : undefined}
     >
       {/* Made only while the panel is there: it follows the conversation in front. */}
-      <AttachPages listing={listing} onList={() => setListing(true)} onDone={close} />
+      {page === "connectors" ? (
+        <Connectors />
+      ) : (
+        <AttachPages listing={page === "commands"} onPage={setPage} onDone={close} />
+      )}
     </Sheet>
   );
 }
 
-type AttachPagesProps = { listing: boolean; onList: () => void; onDone: () => void };
+type AttachPagesProps = {
+  listing: boolean;
+  onPage: (page: Page) => void;
+  onDone: () => void;
+};
 
-function AttachPages({ listing, onList, onDone }: AttachPagesProps) {
+function AttachPages({ listing, onPage, onDone }: AttachPagesProps) {
   const { t } = useTranslation();
   const { colors } = useTheme();
   const add = useDraftFiles((draft) => draft.add);
@@ -79,6 +86,13 @@ function AttachPages({ listing, onList, onDone }: AttachPagesProps) {
   );
   const allow = useWorkspace((work) => work.allow);
   const { aim, commands, toggle } = useAim(front);
+  const {
+    levels,
+    level,
+    choose: think,
+  } = useEffort(
+    useWorkspace((work) => (work.front && work.conversations[work.front]?.agent.id) || work.agent),
+  );
 
   const choose = async (source: FileSource) => {
     onDone();
@@ -134,12 +148,36 @@ function AttachPages({ listing, onList, onDone }: AttachPagesProps) {
             />
           ))}
           {others.length > 0 ? (
-            <Line icon="slash" label={t("commands.title")} further onPress={onList} />
+            <Line
+              icon="slash"
+              label={t("commands.title")}
+              further
+              onPress={() => onPage("commands")}
+            />
           ) : null}
         </>
       ) : null}
       <View style={[styles.line, { backgroundColor: colors.line }]} />
+      <Line
+        icon="plug"
+        label={t("connectors.title")}
+        further
+        onPress={() => onPage("connectors")}
+      />
       <View style={styles.mode}>
+        {level ? (
+          <Choice
+            icon="memory"
+            label={t("effort.title")}
+            value={level}
+            options={levels.map((id) => ({
+              id,
+              label: t(`effort.${id}`),
+              line: t(`effort.${id}_line`),
+            }))}
+            onChange={think}
+          />
+        ) : null}
         <Choice
           icon={MODE_ICONS[mode]}
           label={t("freedom.title")}

@@ -18,7 +18,7 @@ export function VoiceScreen({ conversationId }: { conversationId?: string }) {
   return (
     <View style={[styles.screen, { backgroundColor: colors.background, paddingTop: insets.top }]}>
       <ModeBar mode="voice" />
-      <AgentTitle line={call.line} />
+      <AgentTitle line={call.line} secret={call.secret} />
       <CallWords call={call} />
     </View>
   );

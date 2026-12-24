@@ -9,7 +9,7 @@ import { Txt } from "@/shared/ui/Txt";
 
 import { Sources } from "../hooks/useSources";
 import { usePlace } from "../look";
-import { SiteMark } from "./SiteMark";
+import { SiteMark } from "@/shared/ui/SiteMark";
 
 const HEIGHT = 22;
 

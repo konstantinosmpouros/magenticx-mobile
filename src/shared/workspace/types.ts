@@ -52,6 +52,8 @@ export type ConversationSummary = {
   /** Holds an answer the person has not seen. */
   unread: boolean;
   running: boolean;
+  /** The person reported it, so there is nothing more to report. */
+  reported?: boolean;
 };
 
 export type AgentSummary = { id: string; name: string; purpose: string };
@@ -93,6 +95,8 @@ export type AgentMessage = {
   made?: AttachmentOut[];
   /** What the person thought of it. */
   liked?: boolean;
+  /** The person had everything before it put into a summary, for the agent. */
+  compacted?: boolean;
   versions?: Versions;
 };
 
@@ -100,6 +104,11 @@ export type ChatMessage = UserMessage | AgentMessage;
 
 export type Conversation = {
   id: string;
+  title?: string;
+  /** In no list, no search and no memory, until the person keeps it. */
+  private?: boolean;
+  /** Put away: it is in the archive, not in the list. */
+  archived?: boolean;
   agent: { id: string; name: string };
   state: Loading | "missing";
   /** The platform knows it. A new one is only here until its first message arrives there. */
