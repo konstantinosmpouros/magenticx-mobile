@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { useTheme } from "@/shared/theme/useTheme";
 import { CallWords, useCall } from "@/shared/ui/call";
-import { AgentTitle, ModeBar } from "@/shared/ui/modes";
+import { AgentTitle, TopBar } from "@/shared/ui/modes";
 import { useWorkspace } from "@/shared/workspace";
 
 /** `conversationId`: the conversation it was opened from, which it goes on with. */
@@ -17,7 +17,7 @@ export function VoiceScreen({ conversationId }: { conversationId?: string }) {
   const call = useCall({ conversationId, name: agent ?? t("app.name") });
   return (
     <View style={[styles.screen, { backgroundColor: colors.background, paddingTop: insets.top }]}>
-      <ModeBar mode="voice" />
+      <TopBar />
       <AgentTitle line={call.line} secret={call.secret} />
       <CallWords call={call} />
     </View>

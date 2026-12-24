@@ -8,6 +8,9 @@ import {
   halfPath,
   haloPath,
   insetUnderKeyboard,
+  MODES_HEIGHT,
+  modesFloor,
+  standOn,
   mixFrames,
   TEXT_LINE,
   type DockShape,
@@ -110,12 +113,23 @@ it("sends the pet to the spot the screen gives, and hides it there", () => {
 
 it("leaves the same gap above an open keyboard on every phone", () => {
   const keyboard = 300;
-  const gaps = [0, 24, 34].map((insetBottom) => {
-    const height = 852;
-    const bottom = dockTop({ height, insetBottom }) + DOCK_HEIGHT;
-    return height - keyboard - (bottom - keyboard + insetUnderKeyboard(insetBottom));
-  });
-  expect(gaps).toEqual([14, 14, 14]);
+  const gaps = [false, true].flatMap((modes) =>
+    [0, 24, 34].map((inset) => {
+      const height = 852;
+      const insetBottom = standOn(inset, modes);
+      const bottom = dockTop({ height, insetBottom }) + DOCK_HEIGHT;
+      return height - keyboard - (bottom - keyboard + insetUnderKeyboard(insetBottom));
+    }),
+  );
+  expect(gaps).toEqual([14, 14, 14, 14, 14, 14]);
+});
+
+it("leaves room for the choice of modes under it", () => {
+  for (const { height, insetBottom } of PHONES) {
+    const bottom = dockTop({ height, insetBottom: standOn(insetBottom, true) }) + DOCK_HEIGHT;
+    const modes = height - modesFloor(insetBottom) - MODES_HEIGHT;
+    expect(modes - bottom).toBeGreaterThanOrEqual(10);
+  }
 });
 
 it("gives a call two circles in the middle, with room for a word under them", () => {

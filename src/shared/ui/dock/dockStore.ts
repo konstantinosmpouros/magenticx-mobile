@@ -48,8 +48,14 @@ export type DockComposer = {
   onTalk: () => void;
 };
 
+/** The three ways to be with an agent. */
+export const MODES = ["text", "voice", "avatar"] as const;
+export type Mode = (typeof MODES)[number];
+
 export type DockConfig = {
   shape: DockShape;
+  /** The screen is one of the three, so the choice between them stands under the dock. */
+  mode?: Mode;
   actions?: { left: DockAction; right: DockAction };
   composer?: DockComposer;
   pet: {

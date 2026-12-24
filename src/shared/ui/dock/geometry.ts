@@ -90,8 +90,19 @@ const UNDER_TEXT = 57;
 export const TEXT_LINE = 20;
 /** The tallest the text gets before it scrolls. */
 export const TEXT_MOST = 7 * TEXT_LINE;
-/** What the top of home takes: the switch, the agent's name and its line. */
-const UNDER_TITLE = 150;
+/** What the top of home takes: its controls, and the words of a private conversation. */
+const UNDER_TITLE = 112;
+
+/** Under the dock, on the screens that have it: the choice between text, voice and avatar. */
+export const MODES_HEIGHT = 40;
+const MODES_GAP = 10;
+
+/** Where that choice ends, from the bottom of the screen. */
+export const modesFloor = (insetBottom: number): number => Math.max(insetBottom, MARGIN);
+
+/** What the dock stands on: the bottom safe area, with the choice of modes over it where there is one. */
+export const standOn = (insetBottom: number, modes: boolean): number =>
+  modes ? modesFloor(insetBottom) + MODES_HEIGHT + MODES_GAP : insetBottom;
 
 /** The pet's body takes this much of its box. */
 export const BODY_SHARE = 0.7;

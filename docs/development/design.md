@@ -49,7 +49,7 @@ A screen says what the dock shows with `useDock(...)`. The dock is drawn once, a
 | Voice | The agent's name in the same place as home, what it is doing, the words, and the pet below |
 | Avatar | The same as voice, with a living character, one of 24 small furry ones. Its name is the title and opens who it is and what it wears. It turns with a finger, and a touch interrupts the answer |
 
-**The switch on top** goes between text, voice and avatar in place (`src/shared/ui/modes`). They are three routes that draw the same top on the same spot.
+**Three icons under the dock** go between text, voice and avatar (`src/shared/ui/dock/DockModes.tsx`), where the thumb is; their names are for screen readers. They are three routes, and a screen says which one it is with `mode` in `useDock`. The dock stands higher there, and the keyboard covers the icons. The top keeps only the past conversations, the bell, and on home the mask that has the next conversation be private.
 
 ## The panels
 

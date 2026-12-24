@@ -8,10 +8,10 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAim } from "@/shared/commands";
 import { useTheme } from "@/shared/theme/useTheme";
 import { useDock } from "@/shared/ui/dock";
-import { ModeBar } from "@/shared/ui/modes";
+import { TopBar } from "@/shared/ui/modes";
 import { useWorkspace } from "@/shared/workspace";
 
-import { PrivateSwitch } from "./PrivateSwitch";
+import { PrivateSwitch, PrivateWords } from "./PrivateSwitch";
 
 const PLEASED_MS = 1800;
 
@@ -33,6 +33,7 @@ export function HomeScreen() {
 
   useDock({
     shape: "field",
+    mode: "text",
     composer: {
       placeholder: aim?.placeholder ?? (agent ? t("chat.writeTo", { agent }) : t("chat.message")),
       aim: aim ?? undefined,
@@ -55,8 +56,10 @@ export function HomeScreen() {
       onPress={Keyboard.dismiss}
       style={[styles.screen, { backgroundColor: colors.background, paddingTop: insets.top }]}
     >
-      <ModeBar mode="text" />
-      <PrivateSwitch />
+      <TopBar>
+        <PrivateSwitch />
+      </TopBar>
+      <PrivateWords />
     </Pressable>
   );
 }

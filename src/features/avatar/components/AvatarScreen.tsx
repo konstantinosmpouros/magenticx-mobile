@@ -10,8 +10,8 @@ import Svg, { Defs, LinearGradient, RadialGradient, Rect, Stop } from "react-nat
 import { usePreferences } from "@/shared/preferences";
 import { useTheme } from "@/shared/theme/useTheme";
 import { CallWords, useCall } from "@/shared/ui/call";
-import { CAPTION, dockTop, HINT_HEIGHT } from "@/shared/ui/dock";
-import { ModeBar, TitleButton } from "@/shared/ui/modes";
+import { CAPTION, dockTop, HINT_HEIGHT, standOn } from "@/shared/ui/dock";
+import { TitleButton, TopBar } from "@/shared/ui/modes";
 import { usePanels } from "@/shared/ui/panels";
 import { useScreenSize } from "@/shared/ui/useScreenSize";
 
@@ -19,7 +19,7 @@ import { characterOf, PLAIN, type Character } from "../characters";
 import { AvatarStage } from "./AvatarStage";
 import { CharacterSheet } from "./CharacterSheet";
 
-/** The switch, the name, its line and a few words. */
+/** The controls on top, the name, its line and a few words. */
 const ABOVE = 224;
 /** Without the words, while the person dresses it. */
 const ABOVE_CHOOSING = 118;
@@ -40,7 +40,8 @@ export function AvatarScreen() {
 
   const top = insets.top + ABOVE;
   // Its feet stand above the controls and the hint, also when it leans closer to talk.
-  const controls = height - dockTop({ height, insetBottom: insets.bottom }) + CAPTION;
+  const insetBottom = standOn(insets.bottom, true);
+  const controls = height - dockTop({ height, insetBottom }) + CAPTION;
   const bottom = controls + HINT_HEIGHT + 12;
   const tall = Math.min(width * 0.85, height - top - bottom);
   const call = useCall({
@@ -64,7 +65,7 @@ export function AvatarScreen() {
         onTap={call.interrupt}
       />
       <View pointerEvents="box-none" style={{ paddingTop: insets.top }}>
-        <ModeBar mode="avatar" />
+        <TopBar />
         <TitleButton
           name={character.name}
           line={call.line}

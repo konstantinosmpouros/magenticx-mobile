@@ -1,4 +1,5 @@
 /** The screens with the sample work: what a person reads and can do. */
+import type { ReactNode } from "react";
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
 
 import { ApprovalScreen } from "@/features/approvals/components/ApprovalScreen";
@@ -106,14 +107,28 @@ it("ends the bar with the pet to talk to, or with the way to send once there is 
 });
 
 it("moves between text, voice and avatar without piling them up", async () => {
-  await render(<HomeScreen />);
+  const later = Date.now() + 10_000;
+  const clock = jest.spyOn(Date, "now").mockReturnValue(later);
+  const at = (page: ReactNode) => (
+    <>
+      {page}
+      <Dock />
+    </>
+  );
+  await render(at(<HomeScreen />));
   await fireEvent.press(screen.getByRole("tab", { name: "Voice" }));
-  expect(mockRouter.push).toHaveBeenCalledWith("/voice");
-  await screen.rerender(<VoiceScreen />);
+  // A second tap before the first one was answered opens nothing more.
+  await fireEvent.press(screen.getByRole("tab", { name: "Avatar" }));
+  expect(mockRouter.push.mock.calls).toEqual([["/voice"]]);
+  await screen.rerender(at(<VoiceScreen />));
+  expect(screen.getByRole("tab", { name: "Voice" })).toBeSelected();
+  clock.mockReturnValue(later + 1000);
   await fireEvent.press(screen.getByRole("tab", { name: "Avatar" }));
   expect(mockRouter.replace).toHaveBeenCalledWith("/avatar");
+  clock.mockReturnValue(later + 2000);
   await fireEvent.press(screen.getByRole("tab", { name: "Text" }));
   expect(mockRouter.dismissTo).toHaveBeenCalledWith("/");
+  clock.mockRestore();
 });
 
 it("gives voice and avatar the same two controls, which say how things are", async () => {

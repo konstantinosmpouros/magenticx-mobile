@@ -58,6 +58,7 @@ export function useCall({ conversationId, name, spot }: Face) {
   };
   useDock({
     shape: spot ? "inside" : "call",
+    mode: spot ? "avatar" : "voice",
     actions: {
       left: {
         label: t(voice.muted ? "voice.unmute" : "voice.mute"),

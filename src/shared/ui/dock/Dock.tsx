@@ -32,6 +32,7 @@ import { useScreenSize } from "../useScreenSize";
 
 import { DockActionButton } from "./DockActionButton";
 import { DockCallButton } from "./DockCallButton";
+import { DockModes } from "./DockModes";
 import { DockTextField } from "./DockTextField";
 import { DockFiles, useFilesHeight } from "./DockFiles";
 import { useDockStore, type DockConfig } from "./dockStore";
@@ -48,6 +49,7 @@ import {
   lowered,
   mixFrames,
   playBody,
+  standOn,
   TEXT_MOST,
   growthFor,
   type DockShape,
@@ -81,10 +83,10 @@ function timeFor(before: DockShape, shape: DockShape, from: DockFrame, to: DockF
 }
 
 /** The dock's frame, easing to each new shape from wherever it is. */
-function useFrame(shape: DockShape, spot: PetSpot | undefined, text: number) {
+function useFrame(shape: DockShape, spot: PetSpot | undefined, text: number, floor: number) {
   const { width, height } = useScreenSize();
   const insets = useSafeAreaInsets();
-  const screen = { width, height, insetTop: insets.top, insetBottom: insets.bottom };
+  const screen = { width, height, insetTop: insets.top, insetBottom: floor };
   const target = frameFor(shape, screen, spot, text);
   const key = JSON.stringify([shape, screen, spot, text]);
   const from = useSharedValue(target);
@@ -142,11 +144,13 @@ function DockView({ config }: { config: DockConfig }) {
   const writes = holdsText(config.shape);
   const writing = writes && composer !== undefined && bar.open;
   const shape = writing ? "write" : config.shape;
-  const { frame, target, width, height } = useFrame(shape, config.pet.spot, bar.text);
+  const insets = useSafeAreaInsets();
+  const stand = standOn(insets.bottom, config.mode !== undefined);
+  const { frame, target, width, height } = useFrame(shape, config.pet.spot, bar.text, stand);
   const playing = config.shape === "play";
   const { pose, mood, poke } = usePlay(playing);
-  const insets = useSafeAreaInsets();
-  const taken = useKeyboardRoom(insets.bottom);
+  // The keyboard covers the choice of modes: the dock comes down onto the keys.
+  const taken = useKeyboardRoom(stand);
 
   const left = useAnimatedProps(() => ({
     d: halfPath(lowered(frame.value, pose.value.dipLeft * frame.value.play), "left"),
@@ -338,6 +342,8 @@ function DockView({ config }: { config: DockConfig }) {
           />
         </>
       ) : null}
+
+      {config.mode ? <DockModes mode={config.mode} taken={taken} /> : null}
 
       {config.hint ? (
         <Animated.View
