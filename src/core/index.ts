@@ -22,7 +22,10 @@ export type {
   ConversationDetail,
   ConversationReportPayload,
   ConversationSummary,
+  CustomInstructions,
   EffortLevel,
+  EmbeddingModelChoice,
+  ExportStatus,
   InferenceRun,
   InferenceRunEvent,
   InferenceStartOutcome,
@@ -30,6 +33,7 @@ export type {
   InferenceStartResponse,
   McpServer,
   MessageOut,
+  Provider,
   QueuedMessage,
   ResearchBlock,
   RunContextUsage,
@@ -43,12 +47,14 @@ export type {
   TimelineHitlApproval,
   TimelineTerminalStatus,
   TimelineToolExecution,
+  UserPreferences,
   WorkflowBuildBlock,
 } from "./platform/shared/lib/types";
 
-export { carryRequestsWith, requestJson, type PlatformRequest } from "./adapters/http";
+export { carryRequestsWith, requestJson, requestVoid, type PlatformRequest } from "./adapters/http";
 export { carryStreamsWith, type StreamHandlers } from "./adapters/stream";
 export {
+  ACCOUNT_BASE_PATH,
   ATTACHMENTS_BASE_PATH,
   AUTH_BASE_PATH,
   avatarPathFor,
@@ -102,7 +108,26 @@ export {
 } from "./platform/shared/lib/api/approvalModes";
 export { APPROVAL_MODES, DEFAULT_APPROVAL_MODE } from "./platform/shared/lib/consts/approvalModes";
 export { isConnector, isConnectorSignedIn } from "./platform/shared/lib/connectors";
-export { getAgentModelChoice, getProviderModels } from "./platform/shared/lib/api/providers";
+export {
+  getAgentModelChoice,
+  getEmbeddingModel,
+  getProviderModels,
+  getProviders,
+  setEmbeddingModel,
+  setProviderEnabled,
+  testProvider,
+} from "./platform/shared/lib/api/providers";
+export { getUserPreferences, updateUserPreferences } from "./platform/shared/lib/api/preferences";
+export {
+  exportDownloadUrl,
+  getExportStatus,
+  requestExportToken,
+} from "./platform/shared/lib/api/export";
+export {
+  CUSTOM_INSTRUCTIONS_LIMITS,
+  PERSONALITY_PRESETS,
+  type PersonalityId,
+} from "./platform/shared/lib/consts/personalization";
 export { resolveEffort } from "./platform/features/chat/lib/effort";
 export {
   contextLevel,
@@ -131,10 +156,16 @@ export { transformAgent } from "./platform/shared/lib/consts/transforms/agent";
 export {
   CanvasDocumentVersionSchema,
   parseToolResultImages,
+  SignInMethodsSchema,
   WireObjectArraySchema,
+  type SignInMethods,
   type ToolResultImage,
 } from "./platform/shared/lib/schemas";
-export { VOICE_IDLE_MS } from "./platform/shared/lib/consts/voice";
+export {
+  REALTIME_VOICES,
+  VOICE_IDLE_MS,
+  type RealtimeVoice,
+} from "./platform/shared/lib/consts/voice";
 export {
   answerText,
   createTurnDetector,
