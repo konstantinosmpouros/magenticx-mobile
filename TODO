@@ -2,7 +2,8 @@ magenticX mobile: pending work only. Delete a task when it is done and confirmed
 
 Platform (work in the magenticx repo)
 - Once the app is further on: check that merging feat/mobile-app-sign-in broke no flow of the platform, and fix the bridge if it did
-- Turn on the app's sign-in in production. Done: the link in the app, the page and the server rules in the platform. Remains: the signing certificate's SHA-256 in assetlinks.json, with it `APP_SIGN_IN_RETURNS=app-preview=https://agents.magenticx.com/app/preview/sign-in` on the bridge in docker-compose-denis.yaml, the release to Dennis, a sign-in on a real phone
+- Turn on the app's sign-in in production. Done: the link in the app, the page and the server rules in the platform. Remains, after the first upload to Google Play: the SHA-256 of Google's certificate for com.magenticx.app in assetlinks.json, with it `APP_SIGN_IN_RETURNS=app=https://agents.magenticx.com/app/sign-in` on the bridge in docker-compose-denis.yaml
+- Bring the privacy policy up to date: voice, sign-in with Oracle, the providers a person connects, the phone app
 - Add phone push as a channel of the notification plan (plans/04-notifications-and-pwa.md)
 
 App
@@ -10,7 +11,6 @@ App
 - Sign in with a real Oracle account on Android
 - Android, in a development build: close the browser's tab after a sign-in, and come back to the app when the person closes it (in Expo Go both can land elsewhere)
 - Draw the sign-in screen for one provider, and for more than two
-- Link the terms and the privacy policy from the sign-in screen
 - Speak in real time over WebRTC, and let the person cut in by talking (needs a native package that cancels echo)
 - Move the character's mouth with the real sound of the answer
 - Bring the characters through core:sync once the platform's feat/voice-avatar is merged
@@ -20,12 +20,11 @@ App
 - Try files, research and background work on a real phone: the reading page with a long report, and handing a file to another app
 - Try the camera from the plus on a real phone
 - Open a long conversation at its end without drawing every message before it
-- Settings, still to see on the emulator or a phone: the shared links with links in them, choosing and cutting a photo, handing over an export, hearing a voice
+- Settings, still to see on the emulator or a phone: the shared links with links in them, choosing and cutting a photo, handing over an export, hearing a voice, and Help with the two links of the sign-in screen
 - Build push notifications
 - Bring the notification choices back to the settings, together with push
 - Translate the interface into German, Spanish, French, Italian and Portuguese
 
 Release
-- Build the Android app by itself on every push
-- Create the Expo account and link the project
-- Open the Google Play account. Apple waits: Android first
+- Upload each Android build to Google Play's internal testing by itself. Done: GitHub builds it on every push. Remains: the owner's account, the upload key, the first upload by hand, access for GitHub (docs/development/releasing.md)
+- Open the Google Play account (personal). Apple waits: Android first

@@ -2,7 +2,7 @@
  * The app's identity and native configuration.
  *
  * One codebase builds three apps that can sit side by side on a phone, chosen by
- * `APP_VARIANT` (set per profile in eas.json): development, preview, production.
+ * `APP_VARIANT` (set in the build: ci.yml, eas.json): development, preview, production.
  * The `ios/` and `android/` folders are generated from this file and never edited.
  *
  * The production id is permanent once the app is in a store.
@@ -90,6 +90,8 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     },
     android: {
       package: variant.id,
+      // Google Play takes each number once, and only upwards. The build on GitHub counts it.
+      versionCode: Number(process.env.ANDROID_VERSION_CODE ?? 1),
       intentFilters: verifiedLinks(variant.signIn.address),
       // React Native's own menus while developing are the only ones that draw over other apps.
       blockedPermissions: name === "development" ? [] : ["android.permission.SYSTEM_ALERT_WINDOW"],

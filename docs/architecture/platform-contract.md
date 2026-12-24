@@ -67,7 +67,7 @@ The bridge opens the app only on an address from its own list, `APP_SIGN_IN_RETU
 | `app-preview` | `https://agents.magenticx.com/app/preview/sign-in` | MX Preview, on real phones |
 | `app` | `https://agents.magenticx.com/app/sign-in` | MX, from the store. Not in the bridge's list yet |
 
-Each build's own entry is in `app.config.ts`, which also asks Android to verify the two `https` ones. The platform answers with `/.well-known/assetlinks.json`: our package names, each with the SHA-256 of the certificate that signs that build (`eas credentials -p android`).
+Each build's own entry is in `app.config.ts`, which also asks Android to verify the two `https` ones. The platform answers with `/.well-known/assetlinks.json`: our package names, each with the SHA-256 of the certificate that signs that build. For the store it is Google's, shown in the Play Console.
 
 ### What it guarantees
 

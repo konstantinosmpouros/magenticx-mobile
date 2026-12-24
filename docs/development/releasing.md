@@ -1,39 +1,53 @@
 # Releasing
 
-Builds run in Expo's cloud (EAS), iPhone builds included, so no Mac is needed. Nothing here has been set up yet.
+Android goes to Google Play, and to nowhere else. iPhone waits.
 
-## Accounts
+## Android
 
-| Account | Needed for | Cost |
-| --- | --- | --- |
-| Expo | Any cloud build | Free to start |
-| Google Play | The Play Store | $25 once |
-| Apple Developer | Installing on an iPhone, TestFlight, the App Store | $99 a year |
-
-The owner creates them and signs in. Signing keys stay with EAS and never enter git.
-
-## Build profiles (`eas.json`)
-
-| Profile | For | Talks to |
-| --- | --- | --- |
-| `development` | Working on the app, with live reload | The local stack |
-| `preview` | Trying it on real phones before a release | agents.magenticx.com |
-| `production` | The stores | agents.magenticx.com |
-
-```bash
-npx eas-cli@latest build --profile preview --platform android
+```mermaid
+flowchart LR
+    A["push to main"] --> B["GitHub: checks"] --> C["GitHub: builds the app"] -. "not set up yet" .-> D["Google Play<br/>internal testing"] -.-> E["phones, by themselves"]
 ```
 
-## Before a store release
+The `android` job of `.github/workflows/ci.yml` writes the native project from `app.config.ts` and builds the bundle Google Play takes (`.aab`), as `production`. The run's number is the build's number. The file stays two weeks with the run.
+
+Until the Google Play account exists it is signed with the public debug key: it proves that the app builds, and cannot be uploaded.
+
+### What remains, in order
+
+1. The owner opens a **personal** Google Play account ($25 once), and verifies their identity and a real phone (Android 10 or later). Google shows the owner's legal name, country and developer email in public.
+2. An **upload key** is made. It goes to the repository's secrets, never into git. Google keeps the key that signs the app itself, and replaces a lost upload key.
+3. The first build is uploaded by hand to **internal testing**: up to 100 people by email, no waiting.
+4. Google Play then shows the SHA-256 of its certificate. It goes in the platform's `/.well-known/assetlinks.json`, together with `APP_SIGN_IN_RETURNS=app=https://agents.magenticx.com/app/sign-in` on the bridge. Until then nobody can sign in ([platform-contract.md](../architecture/platform-contract.md)).
+5. GitHub gets access to upload the next ones by itself, without a stored key (workload identity).
+
+### Before it is public
+
+- A closed test with at least 12 people for 14 days in a row. Google asks it of new personal accounts.
+- The Data safety form, the content rating, and an account that Google's reviewers can sign in with.
+
+### What Google Play asks of the app
+
+| Rule | Where |
+| --- | --- |
+| Reporting a bad AI answer without leaving the app | Reporting a conversation |
+| Terms and privacy policy in the app | The sign-in screen, and Settings → Help |
+| Deleting the account | Settings → Account, which opens the platform |
+| Android 16 (API 36) as the target | Expo's default |
+
+## iPhone
+
+Needs an Apple Developer account ($99 a year), and Expo's cloud (EAS) in place of a Mac. The profiles are in `eas.json`; nothing is set up.
+
+Apple may ask for another way to sign in: an app that signs people in with a third party must also offer one that keeps their email private, such as Sign in with Apple. Business apps that need an existing company account are excused (App Store guideline 4.8).
+
+## Before a release
 
 1. `npm run core:sync`, then `npm run check`.
-2. Raise `version` in `app.config.ts`. EAS counts the build number.
-3. Try the preview build on an iPhone and an Android phone.
-4. Build `production` and submit.
+2. Raise `version` in `app.config.ts`.
+3. Try it on a real phone.
 
 ## Good to know
 
-- **The id `com.magenticx.app` is permanent** once the app is published.
-- **Apple may ask for another way to sign in.** An app that signs people in with a third party must also offer one that keeps their email private, such as Sign in with Apple. Business apps that need an existing company account are excused (App Store guideline 4.8). To settle before the first submission.
-- Both stores ask for a privacy policy and for account deletion from inside the app. The platform already supports deletion.
-- The stores review the app, and people update late. The platform must keep supporting the versions already on phones.
+- **The id `com.magenticx.app` is permanent** once the app is uploaded.
+- People update late. The platform must keep supporting the versions already on phones.
