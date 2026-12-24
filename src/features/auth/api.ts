@@ -21,9 +21,9 @@ import {
   SessionAnswerSchema,
   useSession,
 } from "@/shared/session";
+import type { Provider } from "@/shared/ui/ProviderMark";
 
 import { attempts, openSignIn, returnedAddress } from "./browser";
-import type { Provider } from "./components/ProviderMark";
 
 export type SignInResult =
   | "signedIn"

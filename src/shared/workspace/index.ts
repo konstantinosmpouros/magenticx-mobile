@@ -13,6 +13,7 @@ export { useEffort } from "./effort";
 export {
   archive,
   archivedAfter,
+  attempt,
   fork,
   keepPrivate,
   pin,
@@ -23,6 +24,7 @@ export {
   share,
   unarchive,
   type Archived,
+  type Outcome,
 } from "./manage";
 export { MOST_WAITING, takeBack, useQueue, type WaitingWords } from "./queue";
 export { stopTask, useTasks, viewTask } from "./tasks";

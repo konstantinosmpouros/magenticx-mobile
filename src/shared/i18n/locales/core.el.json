@@ -225,6 +225,52 @@
       "replyToComment": "Απάντηση σε σχόλιο",
       "addComment": "Προσθήκη σχολίου",
       "reviewSuggestions": "Έλεγχος των προτάσεών σου"
+    },
+    "personalities": {
+      "default": {
+        "label": "Προεπιλογή",
+        "description": "Η φωνή του κάθε agent"
+      },
+      "professional": {
+        "label": "Επαγγελματική",
+        "description": "Προσεγμένη και ακριβής"
+      },
+      "friendly": {
+        "label": "Φιλική",
+        "description": "Ζεστή και ομιλητική"
+      },
+      "candid": {
+        "label": "Ειλικρινής",
+        "description": "Άμεση και τίμια"
+      },
+      "quirky": {
+        "label": "Ιδιόρρυθμη",
+        "description": "Παιχνιδιάρικη και ευφάνταστη"
+      },
+      "efficient": {
+        "label": "Αποτελεσματική",
+        "description": "Σύντομη και απλή"
+      },
+      "cynical": {
+        "label": "Κυνική",
+        "description": "Επικριτική και σαρκαστική"
+      },
+      "nerdy": {
+        "label": "Σπασίκλας",
+        "description": "Διερευνητική και ενθουσιώδης"
+      }
+    },
+    "voices": {
+      "alloy": "Ισορροπημένη",
+      "ash": "Καθαρή",
+      "ballad": "Ζεστή",
+      "cedar": "Πλούσια",
+      "coral": "Φωτεινή",
+      "echo": "Βαθιά",
+      "marin": "Φυσική",
+      "sage": "Ήρεμη",
+      "shimmer": "Ανάλαφρη",
+      "verse": "Εκφραστική"
     }
   },
   "jsonResult": {

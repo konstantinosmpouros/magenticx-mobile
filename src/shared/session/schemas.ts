@@ -1,7 +1,7 @@
 /** What the bridge answers about a session. Everything from the network passes through here first. */
 import { z } from "zod";
 
-const UserSchema = z.object({
+export const UserSchema = z.object({
   id: z.string(),
   username: z.string(),
   displayName: z.string().nullish(),

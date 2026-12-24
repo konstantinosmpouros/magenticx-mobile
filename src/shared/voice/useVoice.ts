@@ -18,7 +18,6 @@ import {
   VOICE_IDLE_MS,
   VOICE_PHRASES,
 } from "@/core";
-import { usePreferences } from "@/shared/preferences";
 import { useWorkspace, type Conversation, type WaitingItem } from "@/shared/workspace";
 
 import { hear, speak } from "./api";
@@ -102,7 +101,7 @@ export const useVoice = create<Voice>()((set, get) => {
   let leaving: ReturnType<typeof setTimeout> | undefined;
   let ending: ReturnType<typeof setTimeout> | undefined;
   let idle: ReturnType<typeof setTimeout> | undefined;
-  const speaker = createSpeaker((text) => speak(text, usePreferences.getState().voice));
+  const speaker = createSpeaker((text) => speak(text));
 
   const work = () => useWorkspace.getState();
   const conversation = (): Conversation | undefined => {

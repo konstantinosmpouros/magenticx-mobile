@@ -13,7 +13,10 @@ import {
   GestureHandlerRootView,
   usePanGesture,
 } from "react-native-gesture-handler";
-import { useReanimatedKeyboardAnimation } from "react-native-keyboard-controller";
+import {
+  KeyboardAwareScrollView,
+  useReanimatedKeyboardAnimation,
+} from "react-native-keyboard-controller";
 import Animated, {
   Easing,
   useAnimatedStyle,
@@ -103,10 +106,13 @@ export function Sheet({
       else away.set(withTiming(0, MOVE));
     },
   });
-  /** A field in it brings the keyboard up: the panel stands on it. */
+  /**
+   * A field in it brings the keyboard up. A low panel stands on it. A tall one has no room to
+   * go up: it stays, and brings the field into sight by itself.
+   */
   const keyboard = useReanimatedKeyboardAnimation();
   const slide = useAnimatedStyle(() => ({
-    transform: [{ translateY: away.get() * height + keyboard.height.get() }],
+    transform: [{ translateY: away.get() * height + (tall ? 0 : keyboard.height.get()) }],
   }));
   const dim = useAnimatedStyle(() => ({ opacity: 1 - away.get() }));
 
@@ -126,6 +132,7 @@ export function Sheet({
   };
 
   const most = height - insets.top - TOP_GAP;
+  const Pages = (tall ? KeyboardAwareScrollView : ScrollView) as typeof ScrollView;
   return (
     <Modal
       visible={shown}
@@ -199,9 +206,10 @@ export function Sheet({
               </Pressable>
             </View>
           </GestureDetector>
-          <ScrollView
+          <Pages
             key={page}
             ref={pages}
+            keyboardShouldPersistTaps="handled"
             onScroll={({ nativeEvent }) => places.current.set(page, nativeEvent.contentOffset.y)}
             scrollEventThrottle={64}
             onContentSizeChange={() => {
@@ -214,7 +222,7 @@ export function Sheet({
             showsVerticalScrollIndicator={false}
           >
             {children}
-          </ScrollView>
+          </Pages>
         </Animated.View>
       </GestureHandlerRootView>
     </Modal>

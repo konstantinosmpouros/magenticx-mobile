@@ -6,7 +6,7 @@ import { useEffect } from "react";
 import { KeyboardProvider } from "react-native-keyboard-controller";
 
 import { AttachSheet } from "@/features/attachments/components/AttachSheet";
-import { providerName } from "@/features/auth/components/ProviderMark";
+import { providerName } from "@/shared/ui/ProviderMark";
 import { ContextSheet } from "@/features/chat/components/ContextSheet";
 import { ConversationsPanel } from "@/features/conversations/components/ConversationsPanel";
 import { DeleteSheet } from "@/features/conversations/components/DeleteSheet";

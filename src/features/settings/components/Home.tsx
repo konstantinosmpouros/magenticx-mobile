@@ -1,0 +1,136 @@
+/** The first page: what is chosen in place, and the way to all the others. */
+import { useTranslation } from "react-i18next";
+import { StyleSheet, View } from "react-native";
+
+import { REALTIME_VOICES } from "@/core";
+import { usePreferences, type ThemeChoice } from "@/shared/preferences";
+import { spacing } from "@/shared/theme/tokens";
+import { Choice } from "@/shared/ui/Choice";
+import { Face } from "@/shared/ui/Face";
+import { Txt } from "@/shared/ui/Txt";
+
+import { useHeld } from "../held";
+import { links } from "../links";
+import { preferences } from "../preferences";
+import { providers } from "../providers";
+import type { Go } from "./pages";
+import { Group, Line, Note } from "./parts";
+
+/** Each language in its own words, so that everyone finds theirs. */
+const LANGUAGES = [
+  { id: "el", label: "Ελληνικά" },
+  { id: "en", label: "English" },
+];
+
+type HomeProps = {
+  /** Who is signed in, and the way they did it, by its own name. */
+  account: { name: string; provider: string };
+  go: Go;
+  onSignOut: () => void;
+};
+
+export function Home({ account, go, onSignOut }: HomeProps) {
+  const { t, i18n } = useTranslation();
+  const { theme, change } = usePreferences();
+  const voice = useHeld(preferences).value?.voiceModeVoice;
+  const working = useHeld(providers).value?.filter(({ state }) => state === "active").length;
+  const open = useHeld(links).value?.filter(({ status }) => status === "active").length;
+  const themes: { id: ThemeChoice; label: string }[] = [
+    { id: "system", label: t("settings.themeSystem") },
+    { id: "light", label: t("settings.themeLight") },
+    { id: "dark", label: t("settings.themeDark") },
+  ];
+  return (
+    <>
+      <View style={styles.account}>
+        <Face name={account.name} size={76} />
+        <Txt variant="heading" numberOfLines={1} style={styles.name}>
+          {account.name}
+        </Txt>
+        <Txt variant="small" color="muted">
+          {t("settings.signedInWith", { name: account.provider })}
+        </Txt>
+      </View>
+      <Group title={t("settings.general")}>
+        <Choice
+          icon="sun"
+          label={t("settings.theme")}
+          value={theme}
+          options={themes}
+          onChange={(next) => change({ theme: next })}
+        />
+        <Choice
+          icon="globe"
+          label={t("settings.language")}
+          value={i18n.language}
+          options={LANGUAGES}
+          onChange={(language) => change({ language })}
+        />
+      </Group>
+      <Group title={t("settings.agents")}>
+        <Line
+          icon="palette"
+          label={t("settings.personal.title")}
+          onPress={() => go({ name: "personal" })}
+        />
+        <Line
+          icon="waves"
+          label={t("settings.voice.title")}
+          now={REALTIME_VOICES.find(({ id }) => id === voice)?.label}
+          onPress={() => go({ name: "voice" })}
+        />
+        <Line
+          icon="cable"
+          label={t("settings.providers.title")}
+          now={
+            working === undefined
+              ? undefined
+              : working === 0
+                ? t("settings.providers.none")
+                : t("settings.providers.active", { count: working })
+          }
+          onPress={() => go({ name: "providers" })}
+        />
+      </Group>
+      <Group title={t("settings.data")}>
+        <Line
+          icon="archive"
+          label={t("settings.archive")}
+          onPress={() => go({ name: "archive" })}
+        />
+        <Line
+          icon="link"
+          label={t("settings.links.title")}
+          now={open ? String(open) : undefined}
+          onPress={() => go({ name: "links" })}
+        />
+        <Line
+          icon="database"
+          label={t("settings.privacy.title")}
+          onPress={() => go({ name: "privacy" })}
+        />
+      </Group>
+      <Group title={t("settings.you")}>
+        <Line
+          icon="person"
+          label={t("settings.account.title")}
+          onPress={() => go({ name: "account" })}
+        />
+        <Line
+          icon="key"
+          label={t("settings.security.title")}
+          onPress={() => go({ name: "security" })}
+        />
+      </Group>
+      <Group>
+        <Line here icon="exit" label={t("settings.signOut")} onPress={onSignOut} />
+      </Group>
+      <Note>{t("settings.elsewhere")}</Note>
+    </>
+  );
+}
+
+const styles = StyleSheet.create({
+  account: { alignItems: "center", paddingTop: spacing.sm, paddingHorizontal: 10 },
+  name: { marginTop: spacing.md },
+});

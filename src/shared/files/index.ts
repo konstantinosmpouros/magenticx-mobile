@@ -8,6 +8,7 @@ type Handed = { name: string; uri: string; mime?: string };
 
 export {
   bringFile,
+  bringLarge,
   bringText,
   keep,
   smallPictureOf,

@@ -3,7 +3,7 @@ import { File, Paths } from "expo-file-system";
 import { useEffect, useState } from "react";
 
 import { ATTACHMENTS_BASE_PATH } from "@/core";
-import { asAddress, authorized, useSession } from "@/shared/session";
+import { asAddress, authorized, download, useSession } from "@/shared/session";
 
 import { safeName } from "./name";
 
@@ -66,6 +66,13 @@ export const bringText = async (file: StoredFile): Promise<string> =>
 export async function bringFile(file: StoredFile): Promise<string> {
   const response = await authorized(pathOf(file));
   return keep(file.name, new Uint8Array(await response.arrayBuffer()));
+}
+
+/** The same for one that may be very large, by its path on the platform. */
+export async function bringLarge(name: string, path: string): Promise<string> {
+  const file = new File(Paths.cache, safeName(name));
+  await download(path, file);
+  return file.uri;
 }
 
 /** Put something in the phone's own passing storage, to hand it over. */

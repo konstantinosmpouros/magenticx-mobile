@@ -63,7 +63,7 @@ A screen says what the dock shows with `useDock(...)`. The dock is drawn once, a
 - **Notifications hold only what waits for the person**: approvals and questions, as cards. Running work shows in the list and inside its own conversation.
 - **The icons are the platform's own drawings** (`shared/ui/drawings.ts`), never ones that only look like them. A thing the platform has an icon for gets that one here too.
 - **Settings start with the person**, large in the middle. Every line under them has an icon and says how it stands now; a line with more options opens in place, and closes once one is chosen.
-- **Settings hold what makes sense on a phone.** Providers, usage and data export stay on the platform, and the panel says so.
+- **Settings hold what makes sense on a phone.** Token usage and the person's own servers stay on the platform, and the panel says so. What needs a fresh sign-in opens the platform in the browser, after a panel that says why and where to go.
 
 **The plus** stands first in the field, at home and in a conversation. It opens a sheet with photos, the camera and files, each through the phone's own picker. What was chosen waits in a row above the field, a picture as itself and anything else by name, and then sits above the words of the message. The limits are the platform's: 5 files, 25 MB in total. Under them stands what the agent may do without asking, with the platform's four choices and icons: for the conversation in front, or for the next one. A new conversation begins with the last choice, as on the platform.
 

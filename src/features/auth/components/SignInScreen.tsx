@@ -17,7 +17,7 @@ import { useDock, type DockAction } from "@/shared/ui/dock";
 import { Txt } from "@/shared/ui/Txt";
 
 import { useSignIn, type SignInPhase } from "../hooks/useSignIn";
-import { PROVIDER_NAMES, ProviderMark, type Provider } from "./ProviderMark";
+import { PROVIDER_NAMES, ProviderMark, type Provider } from "@/shared/ui/ProviderMark";
 
 const MOOD: Record<SignInPhase, CompanionState> = {
   ready: "idle",

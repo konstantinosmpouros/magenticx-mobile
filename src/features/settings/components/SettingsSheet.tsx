@@ -1,34 +1,27 @@
 /**
  * The platform's settings that make sense on a phone. What needs a large screen
- * stays in the platform, and the last line says so.
+ * stays in the platform, and the last line of the first page says so.
  */
 import { useRouter } from "expo-router";
-import { useState, type ReactNode } from "react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Pressable, StyleSheet, View } from "react-native";
 
-import { usePreferences, type ThemeChoice } from "@/shared/preferences";
-import { radius, spacing } from "@/shared/theme/tokens";
-import { useTheme } from "@/shared/theme/useTheme";
-import { Choice } from "@/shared/ui/Choice";
-import { Face } from "@/shared/ui/Face";
-import { Icon } from "@/shared/ui/Icon";
 import { Sheet, usePanels } from "@/shared/ui/panels";
-import { Row } from "@/shared/ui/Row";
-import { Toggle } from "@/shared/ui/Toggle";
-import { Txt } from "@/shared/ui/Txt";
+import { useReading } from "@/shared/voice";
 
+import { Account, Name } from "./Account";
 import { Archive } from "./Archive";
+import { Home } from "./Home";
+import { Instructions } from "./Instructions";
+import { LinkPage, Links } from "./Links";
+import type { Page } from "./pages";
+import { Personal } from "./Personal";
+import { Privacy } from "./Privacy";
+import { ProviderPage, Providers } from "./Providers";
+import { Security } from "./Security";
+import { Voices } from "./Voices";
 
-/** Each language in its own words, so that everyone finds theirs. */
-const LANGUAGES = [
-  { id: "el", label: "Ελληνικά" },
-  { id: "en", label: "English" },
-];
-const VOICES = [
-  { id: "marin", label: "Marin" },
-  { id: "cedar", label: "Cedar" },
-];
+const FIRST: Page[] = [{ name: "home" }];
 
 type SettingsSheetProps = {
   /** Who is signed in, and the way they did it, by its own name. */
@@ -37,152 +30,76 @@ type SettingsSheetProps = {
 };
 
 export function SettingsSheet({ account, onSignOut }: SettingsSheetProps) {
-  const { t, i18n } = useTranslation();
-  const { colors } = useTheme();
+  const { t } = useTranslation();
   const open = usePanels((panels) => panels.sheet === "settings");
   const close = usePanels((panels) => panels.closeSheet);
   const closeAll = usePanels((panels) => panels.closeAll);
   const router = useRouter();
-  const { change, ...chosen } = usePreferences();
-  const [archive, setArchive] = useState(false);
+  /** The way here, from the first page to this one. */
+  const [way, setWay] = useState(FIRST);
   // It opens at its beginning, whatever it was left at.
   const [was, setWas] = useState(open);
   if (open !== was) {
     setWas(open);
-    if (open) setArchive(false);
+    if (open) setWay(FIRST);
   }
+  const page = way[way.length - 1];
+  const go = (next: Page) => setWay((now) => [...now, next]);
+  const back = () => setWay((now) => (now.length > 1 ? now.slice(0, -1) : now));
   const read = (id: string) => {
     closeAll();
     router.dismissTo("/");
     router.push(`/chat/${encodeURIComponent(id)}`);
   };
-  const themes: { id: ThemeChoice; label: string }[] = [
-    { id: "system", label: t("settings.themeSystem") },
-    { id: "light", label: t("settings.themeLight") },
-    { id: "dark", label: t("settings.themeDark") },
-  ];
-  if (archive)
-    return (
-      <Sheet
-        open={open}
-        tall
-        page="archive"
-        title={t("settings.archive")}
-        onClose={close}
-        onBack={() => setArchive(false)}
-      >
-        <Archive onOpen={read} />
-      </Sheet>
-    );
+  const titles: Record<Page["name"], string> = {
+    home: t("settings.title"),
+    personal: t("settings.personal.title"),
+    instructions: t("settings.personal.instructions"),
+    voice: t("settings.voice.title"),
+    providers: t("settings.providers.title"),
+    provider: page.title ?? "",
+    archive: t("settings.archive"),
+    links: t("settings.links.title"),
+    link: page.title ?? "",
+    privacy: t("settings.privacy.title"),
+    account: t("settings.account.title"),
+    name: t("settings.account.name"),
+    security: t("settings.security.title"),
+  };
+  const id = page.id ?? "";
   return (
-    <Sheet open={open} tall title={t("settings.title")} onClose={close}>
-      <View style={styles.account}>
-        <Face name={account.name} size={76} />
-        <Txt variant="heading" numberOfLines={1} style={styles.name}>
-          {account.name}
-        </Txt>
-        <Txt variant="small" color="muted">
-          {t("settings.signedInWith", { name: account.provider })}
-        </Txt>
-      </View>
-      <Group title={t("settings.general")}>
-        <Choice
-          icon="sun"
-          label={t("settings.theme")}
-          value={chosen.theme}
-          options={themes}
-          onChange={(theme) => change({ theme })}
-        />
-        <Choice
-          icon="globe"
-          label={t("settings.language")}
-          value={i18n.language}
-          options={LANGUAGES}
-          onChange={(language) => change({ language })}
-        />
-        <Choice
-          icon="waves"
-          label={t("settings.omniVoice")}
-          value={chosen.voice}
-          options={VOICES}
-          onChange={(voice) => change({ voice })}
-        />
-      </Group>
-      <Group title={t("settings.notifications")}>
-        <Toggle
-          icon="shield"
-          label={t("settings.notifyRequests")}
-          on={chosen.notifyRequests}
-          onChange={(notifyRequests) => change({ notifyRequests })}
-        />
-        <Toggle
-          icon="chat"
-          label={t("settings.notifyAnswers")}
-          on={chosen.notifyAnswers}
-          onChange={(notifyAnswers) => change({ notifyAnswers })}
-        />
-      </Group>
-      <Group title={t("settings.personalization")}>
-        <Toggle
-          icon="memory"
-          label={t("settings.agentMemory")}
-          line={t("settings.agentMemoryLine")}
-          on={chosen.agentMemory}
-          onChange={(agentMemory) => change({ agentMemory })}
-        />
-        <Toggle
-          icon="clock"
-          label={t("settings.chatHistory")}
-          line={t("settings.chatHistoryLine")}
-          on={chosen.chatHistory}
-          onChange={(chatHistory) => change({ chatHistory })}
-        />
-      </Group>
-      <Group title={t("chats.title")}>
-        <Pressable
-          accessibilityRole="button"
-          onPress={() => setArchive(true)}
-          style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}
-        >
-          <Row icon="archive" label={t("settings.archive")}>
-            <Icon name="next" size={18} color={colors.muted} />
-          </Row>
-        </Pressable>
-      </Group>
-      <View style={[styles.group, styles.last, { backgroundColor: colors.soft }]}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={t("settings.signOut")}
-          onPress={onSignOut}
-          style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}
-        >
-          <Row icon="exit" label={t("settings.signOut")} />
-        </Pressable>
-      </View>
-      <Txt variant="small" color="muted" style={styles.note}>
-        {t("settings.elsewhere")}
-      </Txt>
+    <Sheet
+      open={open}
+      tall
+      page={`${page.name} ${id}`}
+      title={titles[page.name]}
+      onClose={() => {
+        // A voice that was being tried stops with the page it was on.
+        useReading.getState().stop();
+        close();
+      }}
+      onBack={
+        way.length > 1
+          ? () => {
+              useReading.getState().stop();
+              back();
+            }
+          : undefined
+      }
+    >
+      {page.name === "home" ? <Home {...{ account, go, onSignOut }} /> : null}
+      {page.name === "personal" ? <Personal go={go} /> : null}
+      {page.name === "instructions" ? <Instructions onDone={back} /> : null}
+      {page.name === "voice" ? <Voices /> : null}
+      {page.name === "providers" ? <Providers go={go} /> : null}
+      {page.name === "provider" ? <ProviderPage id={id} /> : null}
+      {page.name === "archive" ? <Archive onOpen={read} /> : null}
+      {page.name === "links" ? <Links go={go} /> : null}
+      {page.name === "link" ? <LinkPage id={id} onOpen={read} onDone={back} /> : null}
+      {page.name === "privacy" ? <Privacy /> : null}
+      {page.name === "account" ? <Account name={account.name} go={go} /> : null}
+      {page.name === "name" ? <Name onDone={back} /> : null}
+      {page.name === "security" ? <Security onLeft={closeAll} /> : null}
     </Sheet>
   );
 }
-
-function Group({ title, children }: { title: string; children: ReactNode }) {
-  const { colors } = useTheme();
-  return (
-    <>
-      <Txt variant="small" color="muted" accessibilityRole="header" style={styles.title}>
-        {title}
-      </Txt>
-      <View style={[styles.group, { backgroundColor: colors.soft }]}>{children}</View>
-    </>
-  );
-}
-
-const styles = StyleSheet.create({
-  account: { alignItems: "center", paddingTop: spacing.sm, paddingHorizontal: 10 },
-  name: { marginTop: spacing.md },
-  title: { paddingHorizontal: 10, paddingTop: 18, paddingBottom: 8 },
-  group: { borderRadius: radius.card, paddingHorizontal: 16, paddingVertical: 6 },
-  last: { marginTop: 18 },
-  note: { paddingHorizontal: 10, paddingTop: spacing.md },
-});

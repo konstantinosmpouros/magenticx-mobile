@@ -45,6 +45,7 @@ This scope is a proposal, not yet confirmed.
 | What the server owns (conversations, messages) | Fetched, cached in memory without the pictures |
 | A running answer | Rebuilt by the core's reducer from the live stream, resumed from the last event after a drop |
 | Interface choices (theme, language, how long each agent thinks) | On the device, `shared/preferences` over AsyncStorage. Nothing private goes there |
+| What the person chose for all their devices (voice, personality, memory), their providers, links and account | On the platform. `features/settings/held.ts` keeps the last answer in memory only |
 
 Packages for these are added with the feature that first needs them.
 

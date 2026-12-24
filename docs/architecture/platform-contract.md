@@ -14,6 +14,9 @@ What the app uses of the platform, first checked against `magenticx` at `3bb7938
 | How long the agent thinks | `GET /agents/{user}/{agent}/model` and `GET /providers/{user}/models` for the levels, `message.effort` on the start | In use. A spoken message always goes with `none` |
 | Connectors | `GET /plugins/{user}/mcp-servers`, `PATCH …/{server}` with `enabled` | On and off. Connecting a new one stays on the web |
 | How full the context is | Comes with every answer. `POST /conversations/{user}/{conversation}/compact`, and `/compact/undo` until the next message | In use |
+| Settings | `/preferences/{user}`, one document, written whole. `/providers/{user}`: list, on and off, check, and the search model | In use. Keys only change on the web |
+| Shared links | `GET /conversations/{user}/shares`, `DELETE …/{conversation}/share/{share}` | In use |
+| Account | `/auth/session`, `PATCH /account/{user}/profile`, `PUT` and `DELETE …/avatar`, `/auth/identities`, `POST /auth/sessions/revoke-all`, `/export/{user}` | In use. Linking another way to sign in and deleting the account stay on the web |
 | Live answers | Server-sent events, resumable from the last event | In use, on the Android emulator. To be tried on real phones |
 | Stopping an answer | `POST /inference/runs/{user}/{run}/cancel` | In use |
 | Running answers | `GET /inference/runs/{user}?status=active` | In use |

@@ -6,9 +6,11 @@
  * like theft to the bridge, which then ends the session. So there is never more
  * than one renewal at a time, and a new pair is kept before it is used.
  */
+import { File } from "expo-file-system";
 import { create } from "zustand";
 
 import { AUTH_BASE_PATH, carryRequestsWith } from "@/core";
+import { readEnv } from "@/shared/config/env";
 
 import { ApiError, ask, OfflineError, send, type RequestOptions } from "./http";
 import {
@@ -31,6 +33,8 @@ type SessionState = {
   admit: (answer: SessionAnswer, provider: string) => Promise<void>;
   /** Let in whoever was admitted, once they have seen the welcome. */
   open: () => void;
+  /** The person changed their name or their photo. */
+  amend: (user: User) => Promise<void>;
   /** Sign out: here at once, on the platform as soon as it hears of it. */
   leave: () => Promise<void>;
 };
@@ -61,6 +65,7 @@ export const useSession = create<SessionState>()((set, get) => ({
   open: () => {
     if (kept) set({ status: "signedIn", user: kept.user, provider: kept.provider });
   },
+  amend: recognise,
   leave: async () => {
     const token = kept?.refresh;
     await forget();
@@ -82,7 +87,10 @@ async function keep(answer: SessionAnswer, provider: string): Promise<void> {
 /** Whether the session still counts, and who the person is by now: a name or a photo may have changed. */
 async function check(): Promise<void> {
   const response = await authorized(`${AUTH_BASE_PATH}/session`);
-  const { user } = SessionCheckSchema.parse(await response.json());
+  await recognise(SessionCheckSchema.parse(await response.json()).user);
+}
+
+async function recognise(user: User): Promise<void> {
   // Signed out, or someone else signed in, while the answer was on its way.
   if (kept?.user.id !== user.id) return;
   kept = { ...kept, user };
@@ -101,15 +109,24 @@ export async function authorized(
   path: string,
   options: Omit<RequestOptions, "token"> = {},
 ): Promise<Response> {
-  if (!kept) throw new ApiError(401);
-  const fresh = kept.accessUntil - MARGIN_MS > Date.now();
-  const token = fresh ? kept.access : await renew();
+  const token = await freshToken();
   try {
     return await send(path, { ...options, token });
   } catch (error) {
     if (!(error instanceof ApiError) || error.status !== 401) throw error;
     return send(path, { ...options, token: await renew() });
   }
+}
+
+async function freshToken(): Promise<string> {
+  if (!kept) throw new ApiError(401);
+  return kept.accessUntil - MARGIN_MS > Date.now() ? kept.access : renew();
+}
+
+/** A file written to the phone as it comes, however long that takes: it may be too large to hold. */
+export async function download(path: string, to: File): Promise<void> {
+  const headers = { Authorization: `Bearer ${await freshToken()}` };
+  await File.downloadFileAsync(readEnv().apiUrl + path, to, { headers, idempotent: true });
 }
 
 // The platform's own calls, copied into the core, go out as this person too.

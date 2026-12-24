@@ -2,8 +2,8 @@
  * What the person chose in the settings, kept on this phone.
  *
  * Nothing here is private: tokens never go through it (they belong in the
- * Keychain and the Keystore). The switches of the agents' memory and history are
- * the platform's own settings and move there once the app is connected.
+ * Keychain and the Keystore). What belongs to the person and not to the phone,
+ * such as the voice and the agents' memory, is the platform's (`features/settings`).
  */
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { create } from "zustand";
@@ -23,11 +23,6 @@ export type Preferences = {
   theme: ThemeChoice;
   /** `null` follows the phone. */
   language: string | null;
-  voice: string;
-  notifyRequests: boolean;
-  notifyAnswers: boolean;
-  agentMemory: boolean;
-  chatHistory: boolean;
   /** How long each agent thinks, by its id, where the person chose it. */
   efforts: Record<string, EffortLevel>;
   avatar: string;
@@ -58,11 +53,6 @@ export const usePreferences = create<Store>()(
     (set) => ({
       theme: "system",
       language: null,
-      voice: "marin",
-      notifyRequests: true,
-      notifyAnswers: true,
-      agentMemory: true,
-      chatHistory: false,
       efforts: {},
       avatar: "auri",
       avatarLooks: {},

@@ -47,8 +47,11 @@ export async function writeDown(sound: Uint8Array): Promise<string> {
   return HeardSchema.parse(await response.json()).text.trim();
 }
 
-/** A piece of an answer as a sound file, or none when there is nothing in it to say: a table, an address. */
-export async function speak(text: string, voice: string): Promise<string | null> {
+/**
+ * A piece of an answer as a sound file, or none when there is nothing in it to say: a table, an address.
+ * In the voice the person chose, which the platform knows, unless another one is asked for.
+ */
+export async function speak(text: string, voice?: string): Promise<string | null> {
   try {
     const body = { text, voice };
     // React Native's own `fetch` has no plain bytes to give.

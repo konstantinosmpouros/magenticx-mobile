@@ -1,20 +1,99 @@
 /** The settings: what is chosen takes effect, and survives a restart. */
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { act, fireEvent, render, screen } from "@testing-library/react-native";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 import { Keyboard, Text } from "react-native";
 
 import { SettingsSheet } from "@/features/settings/components/SettingsSheet";
 import { languageFor, startI18n } from "@/shared/i18n";
 import { usePreferences } from "@/shared/preferences";
+import { SessionAnswerSchema, useSession } from "@/shared/session";
 import { useTheme } from "@/shared/theme/useTheme";
 import { usePanels } from "@/shared/ui/panels";
+
+import { answer, platform } from "../platform";
+
+jest.mock("expo-secure-store", () => jest.requireActual("../platform").secureStore);
+const mockOpened = jest.fn(async (_url: string) => ({ type: "opened" }));
+jest.mock("expo-web-browser", () => ({ openBrowserAsync: (url: string) => mockOpened(url) }));
+
+const DAY = 86_400_000;
+const from = (days: number) => new Date(Date.now() + days * DAY).toISOString();
+const link = (id: string, more = {}) => ({
+  ...{ id, token: id, shareUrl: `/share/${id}`, conversationId: `c-${id}`, messageId: null },
+  ...{ shareMode: "full", title: `Title ${id}`, isActive: true, status: "active" },
+  ...{ createdAt: from(-1), expiresAt: from(29) },
+  ...more,
+});
+const provider = (id: string, name: string, state: string) => ({
+  ...{ id, name, kind: "builtin", needsKey: true, state, modelCount: 12 },
+});
+const CHOSEN = {
+  ...{ suggestionsEnabled: false, showMessageTokenUsage: true, searchPastConvs: false },
+  ...{ useMemory: true, improveModel: false, personality: "default", voiceModeVoice: "marin" },
+  customInstructions: { enabled: false, nickname: "", occupation: "Baker", traits: "", about: "" },
+};
+let kept: Record<string, unknown> = CHOSEN;
+const asked = (path: string, method = "GET") =>
+  platform.calls.filter((call) => call.path === path && call.method === method);
+
+beforeEach(async () => {
+  startI18n();
+  mockOpened.mockClear();
+  kept = CHOSEN;
+  platform.reset({
+    "/preferences/u1": ({ method, body }) =>
+      method === "PUT" ? (kept = body as object as never) : kept,
+    "/providers/u1": () => ({
+      providers: [
+        provider("openai", "OpenAI", "active"),
+        provider("google", "Google", "inactive"),
+        provider("xai", "xAI", "not_configured"),
+      ],
+    }),
+    "/providers/u1/embedding-model": () => ({
+      ...{ spec: null, provider: null, state: "unset", pendingMessages: 0, providers: [] },
+    }),
+    "/conversations/u1/shares": () => [link("a"), link("b", { status: "revoked" })],
+    "/export/u1/status": () => ({ enabled: true, availableAt: null, cooldownMinutes: 10_080 }),
+    "/auth/session": () => ({
+      user: {
+        ...{ id: "u1", username: "maria", displayName: "Maria Lekka", email: "maria@example.com" },
+        ...{ createdAt: from(-100), lastLoginAt: from(0) },
+      },
+    }),
+    "/auth/identities": () => ({
+      methods: [
+        { id: null, provider: "ms", label: "Microsoft", brand: "microsoft", primary: true },
+      ],
+      linkable: [{ id: "oci", label: "Oracle", brand: "oracle" }],
+      maxLinked: 3,
+    }),
+  });
+  await useSession.getState().admit(SessionAnswerSchema.parse(answer("1")), "microsoft");
+  useSession.getState().open();
+});
+afterEach(async () => {
+  await act(async () => usePanels.getState().closeAll());
+});
+
+/** The settings, open at the page these lines lead to. */
+async function openAt(...lines: string[]) {
+  usePanels.getState().openSheet("settings");
+  await render(
+    <SettingsSheet account={{ name: "Maria Lekka", provider: "x" }} onSignOut={jest.fn()} />,
+  );
+  for (const name of lines) await press(name);
+}
+const press = async (name: string | RegExp, role: "button" | "radio" | "switch" = "button") => {
+  await fireEvent.press(await screen.findByRole(role, { name }));
+  await act(async () => {});
+};
 
 function Mode() {
   return <Text testID="mode">{useTheme().mode}</Text>;
 }
 
 it("changes the theme at once, keeps it on the phone, and signs out", async () => {
-  startI18n();
   usePanels.getState().openSheet("settings");
   const onSignOut = jest.fn();
   await render(
@@ -32,13 +111,130 @@ it("changes the theme at once, keeps it on the phone, and signs out", async () =
   expect(screen.queryByRole("radio")).toBeNull();
   expect(screen.getByText("Dark")).toBeTruthy();
   expect(screen.getByTestId("mode", { includeHiddenElements: true })).toHaveTextContent("dark");
-  await fireEvent.press(screen.getByRole("switch", { name: "Agent memory" }));
   await act(async () => {});
   const kept = JSON.parse((await AsyncStorage.getItem("preferences")) ?? "{}");
-  expect(kept.state).toMatchObject({ theme: "dark", agentMemory: false });
+  expect(kept.state).toMatchObject({ theme: "dark" });
   await fireEvent.press(screen.getByRole("button", { name: "Sign out" }));
   expect(onSignOut).toHaveBeenCalled();
   await act(async () => usePreferences.getState().change({ theme: "system" }));
+});
+
+it("says how things stand on its first page", async () => {
+  await openAt();
+  await waitFor(() => expect(screen.getByText("Marin")).toBeTruthy());
+  expect(screen.getByText("1 on")).toBeTruthy();
+  expect(screen.getByText("1")).toBeTruthy();
+});
+
+it("changes one preference and leaves the others as the platform has them", async () => {
+  await openAt("Personalization");
+  // Changed on the computer after this page was brought.
+  await screen.findByRole("switch", { name: "Agent memory" });
+  kept = { ...CHOSEN, personality: "nerdy" };
+  await press("Agent memory", "switch");
+  await waitFor(() => expect(asked("/preferences/u1", "PUT")).toHaveLength(1));
+  expect(asked("/preferences/u1", "PUT")[0].body).toMatchObject({
+    ...{ useMemory: false, personality: "nerdy", suggestionsEnabled: false },
+    customInstructions: { occupation: "Baker" },
+  });
+});
+
+it("takes a preference back when the platform refuses", async () => {
+  await openAt("Personalization");
+  await screen.findByRole("switch", { name: "Agent memory" });
+  platform.answers["/preferences/u1"] = ({ method }) => (method === "PUT" ? 500 : kept);
+  await press("Agent memory", "switch");
+  await waitFor(() => expect(screen.getByRole("switch", { name: "Agent memory" })).toBeChecked());
+  expect(asked("/preferences/u1", "PUT")).toHaveLength(1);
+});
+
+it("does not promise a search that has no model to run on", async () => {
+  await openAt("Personalization");
+  await waitFor(() => expect(screen.getByText("Needs OpenAI or Google turned on")).toBeTruthy());
+  await press("Reference chat history", "switch");
+  expect(asked("/preferences/u1", "PUT")).toHaveLength(0);
+});
+
+it("saves the person's instructions together", async () => {
+  await openAt("Personalization", "Your instructions");
+  await press("Apply to new messages", "switch");
+  await fireEvent.changeText(screen.getByLabelText("What should the agents call you?"), "Mary");
+  await press("Save");
+  await waitFor(() => expect(asked("/preferences/u1", "PUT")).toHaveLength(1));
+  expect((kept as typeof CHOSEN).customInstructions).toMatchObject({
+    ...{ enabled: true, nickname: "Mary", occupation: "Baker" },
+  });
+  expect(await screen.findByText("Style")).toBeTruthy();
+});
+
+it("chooses a voice for every device", async () => {
+  await openAt("Voice");
+  await press("Cedar", "radio");
+  await waitFor(() => expect(kept.voiceModeVoice).toBe("cedar"));
+  expect(screen.getByRole("radio", { name: "Cedar" })).toBeChecked();
+});
+
+it("switches a provider, and leaves its key to the browser", async () => {
+  platform.answers["/providers/u1/google"] = () => provider("google", "Google", "active");
+  await openAt("Providers");
+  await press("Use its models: Google", "switch");
+  expect(asked("/providers/u1/google", "PATCH")[0].body).toEqual({ enabled: true });
+  expect(screen.getByRole("switch", { name: "Use its models: Google" })).toBeChecked();
+  await press("Connect");
+  await press("Open magenticX");
+  expect(mockOpened).toHaveBeenCalledWith("http://localhost:8050");
+});
+
+it("ends a shared link only after asking", async () => {
+  const path = "/conversations/u1/c-a/share/a";
+  platform.answers[path] = () => {
+    platform.answers["/conversations/u1/shares"] = () =>
+      ["a", "b"].map((id) => link(id, { status: "revoked" }));
+    return {};
+  };
+  await openAt("Shared links");
+  expect(await screen.findByText("No longer open")).toBeTruthy();
+  expect(screen.getByText("The whole conversation · you ended it")).toBeTruthy();
+  await press("Title a");
+  expect(screen.getByText("localhost:8050/share/a")).toBeTruthy();
+  await press("End the link");
+  expect(asked(path, "DELETE")).toHaveLength(0);
+  await press("End it");
+  expect(asked(path, "DELETE")).toHaveLength(1);
+  await waitFor(() => expect(screen.queryByText("Working")).toBeNull());
+  expect(screen.getAllByText("The whole conversation · you ended it")).toHaveLength(2);
+});
+
+it("waits with an export while the platform asks for it", async () => {
+  platform.answers["/export/u1/status"] = () => ({
+    ...{ enabled: true, availableAt: from(3), cooldownMinutes: 10_080 },
+  });
+  await openAt("Privacy and export");
+  expect(await screen.findByText(/One export a week\. Again from/)).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Everything" })).toBeDisabled();
+});
+
+it("changes the name everywhere in the app", async () => {
+  platform.answers["/account/u1/profile"] = ({ body }) => ({
+    ...{ id: "u1", username: "maria", ...(body as object) },
+  });
+  await openAt("Account", "Name");
+  await fireEvent.changeText(await screen.findByLabelText("Name"), "Mary");
+  await press("Save");
+  expect(useSession.getState().user?.displayName).toBe("Mary");
+});
+
+it("signs out everywhere, this phone too, and stays in when it did not work", async () => {
+  const path = "/auth/sessions/revoke-all";
+  platform.answers[path] = () => 500;
+  await openAt("Security", "Sign out everywhere");
+  expect(asked(path, "POST")).toHaveLength(0);
+  await press("Sign me out everywhere");
+  expect(useSession.getState().status).toBe("signedIn");
+  platform.answers[path] = () => ({});
+  await press("Sign out everywhere");
+  await press("Sign me out everywhere");
+  await waitFor(() => expect(useSession.getState().status).toBe("signedOut"));
 });
 
 it("shows the chosen language, and ignores one the app does not speak", () => {

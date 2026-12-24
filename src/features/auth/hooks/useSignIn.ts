@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { useSession } from "@/shared/session";
 
 import { resumeSignIn, signInWith, type SignInResult } from "../api";
-import type { Provider } from "../components/ProviderMark";
+import type { Provider } from "@/shared/ui/ProviderMark";
 
 export type SignInPhase = "ready" | "waiting" | Exclude<SignInResult, "cancelled">;
 

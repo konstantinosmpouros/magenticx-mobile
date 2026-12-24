@@ -2,7 +2,6 @@
 import { create } from "zustand";
 
 import { nextSpokenPieces } from "@/core";
-import { usePreferences } from "@/shared/preferences";
 
 import { speak } from "./api";
 import { keepAwake } from "./awake";
@@ -12,7 +11,13 @@ import { createSpeaker } from "./speaker";
 type Reading = {
   /** The message being read. */
   id: string | null;
-  start: (id: string, text: string, onProblem: (problem: VoiceProblem) => void) => void;
+  /** In the person's own voice, or in another one, to hear how it sounds. */
+  start: (
+    id: string,
+    text: string,
+    onProblem: (problem: VoiceProblem) => void,
+    voice?: string,
+  ) => void;
   stop: () => void;
 };
 
@@ -27,11 +32,12 @@ export const useReading = create<Reading>()((set, get) => {
   let pieces: string[] = [];
   /** How many of them the speaker was given. */
   let given = 0;
+  let voice: string | undefined;
   let trouble: (problem: VoiceProblem) => void = () => undefined;
 
   const speaker = createSpeaker(async (text) => {
     try {
-      return await speak(text, usePreferences.getState().voice);
+      return await speak(text, voice);
     } catch (error) {
       if (get().id !== null) {
         get().stop();
@@ -57,9 +63,10 @@ export const useReading = create<Reading>()((set, get) => {
 
   return {
     id: null,
-    start: (id, text, onProblem) => {
+    start: (id, text, onProblem, asked) => {
       get().stop();
       trouble = onProblem;
+      voice = asked;
       pieces = piecesOf(text);
       given = 0;
       set({ id });

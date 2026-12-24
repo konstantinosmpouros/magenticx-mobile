@@ -225,6 +225,52 @@
       "replyToComment": "Replied to a comment",
       "addComment": "Added a comment",
       "reviewSuggestions": "Reviewed your suggestions"
+    },
+    "personalities": {
+      "default": {
+        "label": "Default",
+        "description": "The agent's own voice"
+      },
+      "professional": {
+        "label": "Professional",
+        "description": "Polished and precise"
+      },
+      "friendly": {
+        "label": "Friendly",
+        "description": "Warm and chatty"
+      },
+      "candid": {
+        "label": "Candid",
+        "description": "Direct and honest"
+      },
+      "quirky": {
+        "label": "Quirky",
+        "description": "Playful and imaginative"
+      },
+      "efficient": {
+        "label": "Efficient",
+        "description": "Concise and plain"
+      },
+      "cynical": {
+        "label": "Cynical",
+        "description": "Critical and sarcastic"
+      },
+      "nerdy": {
+        "label": "Nerdy",
+        "description": "Exploratory and enthusiastic"
+      }
+    },
+    "voices": {
+      "alloy": "Balanced",
+      "ash": "Clear",
+      "ballad": "Warm",
+      "cedar": "Rich",
+      "coral": "Bright",
+      "echo": "Deep",
+      "marin": "Natural",
+      "sage": "Calm",
+      "shimmer": "Light",
+      "verse": "Expressive"
     }
   },
   "jsonResult": {

@@ -19,6 +19,8 @@ import { Row, WORDS_AT } from "./Row";
 type ChoiceProps<T extends string> = {
   icon: IconName;
   label: string;
+  /** Said under the label, in place of the option's own name at the end. */
+  line?: string;
   value: T;
   options: readonly { id: T; label: string; line?: string }[];
   onChange: (id: T) => void;
@@ -27,6 +29,7 @@ type ChoiceProps<T extends string> = {
 export function Choice<T extends string>({
   icon,
   label,
+  line,
   value,
   options,
   onChange,
@@ -46,14 +49,14 @@ export function Choice<T extends string>({
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={label}
-        accessibilityValue={{ text: now }}
+        accessibilityValue={{ text: line ?? now }}
         accessibilityState={{ expanded: open }}
         onPress={() => setOpen(!open)}
         style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}
       >
-        <Row icon={icon} label={label}>
+        <Row icon={icon} label={label} line={line}>
           <View style={styles.now}>
-            <Txt color="muted">{now}</Txt>
+            {line === undefined ? <Txt color="muted">{now}</Txt> : null}
             <Animated.View style={arrow}>
               <Icon name="chevron" size={18} color={colors.muted} />
             </Animated.View>

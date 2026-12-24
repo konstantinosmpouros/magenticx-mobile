@@ -17,13 +17,6 @@ type ToggleProps = {
 };
 
 export function Toggle({ icon, label, line, on, onChange }: ToggleProps) {
-  const { colors } = useTheme();
-  const at = useSharedValue(on ? 1 : 0);
-  useEffect(() => {
-    at.set(withTiming(on ? 1 : 0, { duration: 200 }));
-  }, [on, at]);
-  const knob = useAnimatedStyle(() => ({ transform: [{ translateX: at.get() * 20 }] }));
-  const filled = useAnimatedStyle(() => ({ opacity: at.get() }));
   return (
     <Pressable
       accessibilityRole="switch"
@@ -33,12 +26,40 @@ export function Toggle({ icon, label, line, on, onChange }: ToggleProps) {
       onPress={() => onChange(!on)}
     >
       <Row icon={icon} label={label} line={line}>
-        <View style={[styles.track, { backgroundColor: colors.line }]}>
-          <Animated.View style={[styles.full, { backgroundColor: colors.ink }, filled]} />
-          <Animated.View style={[styles.knob, { backgroundColor: colors.background }, knob]} />
-        </View>
+        <Track on={on} />
       </Row>
     </Pressable>
+  );
+}
+
+/** The switch by itself, for a line that also leads somewhere. */
+export function Switch({ label, on, onChange }: Pick<ToggleProps, "label" | "on" | "onChange">) {
+  return (
+    <Pressable
+      accessibilityRole="switch"
+      accessibilityState={{ checked: on }}
+      accessibilityLabel={label}
+      hitSlop={{ top: 7, bottom: 7, left: 10 }}
+      onPress={() => onChange(!on)}
+    >
+      <Track on={on} />
+    </Pressable>
+  );
+}
+
+function Track({ on }: { on: boolean }) {
+  const { colors } = useTheme();
+  const at = useSharedValue(on ? 1 : 0);
+  useEffect(() => {
+    at.set(withTiming(on ? 1 : 0, { duration: 200 }));
+  }, [on, at]);
+  const knob = useAnimatedStyle(() => ({ transform: [{ translateX: at.get() * 20 }] }));
+  const filled = useAnimatedStyle(() => ({ opacity: at.get() }));
+  return (
+    <View style={[styles.track, { backgroundColor: colors.line }]}>
+      <Animated.View style={[styles.full, { backgroundColor: colors.ink }, filled]} />
+      <Animated.View style={[styles.knob, { backgroundColor: colors.background }, knob]} />
+    </View>
   );
 }
 

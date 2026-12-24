@@ -16,13 +16,13 @@ App
 - Bring the characters through core:sync once the platform's feat/voice-avatar is merged
 - Bring a found word itself before the eyes in a long answer, not only its message
 - Show one time for an answer that several runs wrote, as the platform does
-- See and end the links that were shared
 - Follow live answers on a real phone: through a locked screen, a change of network and a long wait
 - Try files, research and background work on a real phone: the reading page with a long report, and handing a file to another app
 - Try the camera from the plus on a real phone
 - Open a long conversation at its end without drawing every message before it
+- Look at the settings pages on the emulator and a real phone, none seen there yet: the keyboard over the fields of the instructions, choosing and cutting a photo, handing over an export, the panel that asks again over another panel
 - Build push notifications
-- Connect the settings for notifications, memory, history and voice to the platform
+- Bring the notification choices back to the settings, together with push
 - Translate the interface into German, Spanish, French, Italian and Portuguese
 
 Release
