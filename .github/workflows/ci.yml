@@ -4,6 +4,8 @@ on:
   push:
     branches: [main]
   pull_request:
+  # By hand: the app for every phone, as a release needs it.
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -57,7 +59,7 @@ jobs:
   # The app itself, as Google Play takes it. Not signed for the store yet, so nobody can install or upload this one.
   android:
     name: Android app
-    if: github.event_name == 'push'
+    if: github.event_name != 'pull_request'
     needs: [check, bundle]
     runs-on: ubuntu-24.04
     timeout-minutes: 60
@@ -65,6 +67,15 @@ jobs:
       APP_VARIANT: production
       EXPO_PUBLIC_API_URL: https://agents.magenticx.com
       ANDROID_VERSION_CODE: ${{ github.run_number }}
+      # Each kind of processor compiles the native libraries once more. A push is for today's phones alone.
+      ABIS: ${{ github.event_name == 'workflow_dispatch' && 'armeabi-v7a,arm64-v8a,x86_64' || 'arm64-v8a' }}
+      # What was compiled once is taken from ccache, wherever a library was unpacked or whenever.
+      CMAKE_C_COMPILER_LAUNCHER: ccache
+      CMAKE_CXX_COMPILER_LAUNCHER: ccache
+      CCACHE_COMPILERCHECK: content
+      CCACHE_SLOPPINESS: pch_defines,time_macros
+      CCACHE_PCH_EXTSUM: "true"
+      CCACHE_MAXSIZE: 1G
     steps:
       - name: Check out
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
@@ -80,13 +91,23 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
-      - name: Keep Gradle's downloads
+      - name: Set up ccache
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ccache
+      - name: Keep the compiled libraries
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ccache
+          key: ccache-${{ github.event_name }}-${{ hashFiles('package-lock.json') }}
+          restore-keys: |
+            ccache-${{ github.event_name }}-
+            ccache-
+      - name: Keep Gradle's downloads and results
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             ~/.gradle/caches
             ~/.gradle/wrapper
-          key: gradle-${{ hashFiles('package-lock.json') }}
+          key: gradle-results-${{ hashFiles('package-lock.json') }}
           restore-keys: gradle-
       - name: Install
         run: npm ci
@@ -94,7 +115,9 @@ jobs:
         run: npx expo prebuild --platform android --no-install
       - name: Build
         working-directory: android
-        run: ./gradlew :app:bundleRelease --no-daemon -PreactNativeArchitectures=armeabi-v7a,arm64-v8a,x86_64
+        run: ./gradlew :app:bundleRelease --no-daemon --build-cache -PreactNativeArchitectures="$ABIS"
+      - name: What was compiled again
+        run: ccache --show-stats
       - name: Keep the file
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

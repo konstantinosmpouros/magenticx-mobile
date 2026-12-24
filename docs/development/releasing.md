@@ -11,6 +11,13 @@ flowchart LR
 
 The `android` job of `.github/workflows/ci.yml` writes the native project from `app.config.ts` and builds the bundle Google Play takes (`.aab`), as `production`. The run's number is the build's number. The file stays two weeks with the run.
 
+| Started by | Built for |
+| --- | --- |
+| A push to `main` | Today's phones (`arm64-v8a`), to be quick |
+| Hand: GitHub → Actions → CI → Run workflow | Every phone. **A release is always this one** |
+
+The native libraries take most of the time and change only with `package-lock.json`. ccache and Gradle's cache keep them, so the first build after an upgrade is the slow one.
+
 Until the Google Play account exists it is signed with the public debug key: it proves that the app builds, and cannot be uploaded.
 
 ### What remains, in order
