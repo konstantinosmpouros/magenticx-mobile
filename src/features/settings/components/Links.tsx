@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Platform, Pressable, Share, StyleSheet, View } from "react-native";
 
+import { openPage } from "@/shared/pages";
 import { radius, TOUCH } from "@/shared/theme/tokens";
 import { useTheme } from "@/shared/theme/useTheme";
 import { Button } from "@/shared/ui/Button";
@@ -14,7 +15,7 @@ import { Txt } from "@/shared/ui/Txt";
 import { useHeld } from "../held";
 import { endLink, links, type MadeLink } from "../links";
 import type { Go } from "./pages";
-import { Ask, Fact, Group, Line, NotHere, Note, openPage, useDay, useSaid } from "./parts";
+import { Ask, Fact, Group, Line, NotHere, Note, useDay, useSaid } from "./parts";
 
 export function Links({ go }: { go: Go }) {
   const { t } = useTranslation();

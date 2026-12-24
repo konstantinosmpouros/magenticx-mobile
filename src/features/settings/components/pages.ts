@@ -12,7 +12,8 @@ export type PageName =
   | "privacy"
   | "account"
   | "name"
-  | "security";
+  | "security"
+  | "help";
 
 /** `id` and `title`: the one thing the page is about, where there are many. */
 export type Page = { name: PageName; id?: string; title?: string };

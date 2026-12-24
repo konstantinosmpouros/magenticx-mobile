@@ -1,10 +1,10 @@
 /** What the pages of the settings are made of. */
-import * as WebBrowser from "expo-web-browser";
 import type { ReactElement, ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Pressable, StyleSheet, View } from "react-native";
 
 import { readEnv } from "@/shared/config/env";
+import { openPage } from "@/shared/pages";
 import { radius, spacing } from "@/shared/theme/tokens";
 import { useTheme } from "@/shared/theme/useTheme";
 import { Button } from "@/shared/ui/Button";
@@ -40,17 +40,20 @@ type LineProps = {
   now?: string;
   /** It does something here, instead of leading to another page. */
   here?: boolean;
+  /** It opens a page in the browser. */
+  outside?: boolean;
   faint?: boolean;
   disabled?: boolean;
   onPress: () => void;
 };
 
 /** A line to press. */
-export function Line({ icon, label, line, now, here, faint, disabled, onPress }: LineProps) {
+export function Line(props: LineProps) {
+  const { icon, label, line, now, here, outside, faint, disabled, onPress } = props;
   const { colors } = useTheme();
   return (
     <Pressable
-      accessibilityRole="button"
+      accessibilityRole={outside ? "link" : "button"}
       accessibilityLabel={label}
       accessibilityValue={now ? { text: now } : undefined}
       accessibilityHint={line}
@@ -65,7 +68,9 @@ export function Line({ icon, label, line, now, here, faint, disabled, onPress }:
             {now}
           </Txt>
         ) : null}
-        {here ? null : <Icon name="next" size={18} color={colors.muted} />}
+        {here ? null : (
+          <Icon name={outside ? "outside" : "next"} size={outside ? 16 : 18} color={colors.muted} />
+        )}
       </Row>
     </Pressable>
   );
@@ -145,9 +150,6 @@ export function InBrowser({ open, title, body, onClose }: InBrowserProps) {
     />
   );
 }
-
-export const openPage = (url: string) =>
-  void WebBrowser.openBrowserAsync(url).catch(() => undefined);
 
 /** Says why something did not happen, if it did not. True when it did. */
 export function useSaid() {

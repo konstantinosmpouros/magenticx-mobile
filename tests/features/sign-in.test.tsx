@@ -1,5 +1,5 @@
 /** Signing in: what each answer of the browser does. */
-import { act, render, screen } from "@testing-library/react-native";
+import { act, fireEvent, render, screen } from "@testing-library/react-native";
 
 import { signInWith } from "@/features/auth/api";
 import { SignInScreen } from "@/features/auth/components/SignInScreen";
@@ -9,6 +9,8 @@ import { useDockStore } from "@/shared/ui/dock/dockStore";
 
 jest.mock("expo-router", () => ({ useIsFocused: () => true }));
 jest.mock("@/features/auth/api", () => ({ signInWith: jest.fn(), resumeSignIn: () => null }));
+const mockOpened = jest.fn(async (_url: string) => ({ type: "opened" }));
+jest.mock("expo-web-browser", () => ({ openBrowserAsync: (url: string) => mockOpened(url) }));
 const open = jest.fn();
 const answer = jest.mocked(signInWith);
 
@@ -36,6 +38,14 @@ it("plays until someone signs in, then lets them in", async () => {
   expect(dock()?.pet.state).toBe("happy");
   await act(async () => jest.advanceTimersByTime(1500));
   expect(open).toHaveBeenCalledTimes(1);
+});
+
+it("shows the terms and the privacy policy before anyone signs in", async () => {
+  await render(<SignInScreen />);
+  await fireEvent.press(screen.getByRole("link", { name: "Terms & Conditions" }));
+  expect(mockOpened).toHaveBeenLastCalledWith(expect.stringMatching(/\/terms$/));
+  await fireEvent.press(screen.getByRole("link", { name: "Privacy Policy" }));
+  expect(mockOpened).toHaveBeenLastCalledWith(expect.stringMatching(/\/privacy$/));
 });
 
 it("asks nobody twice while the browser is open", async () => {

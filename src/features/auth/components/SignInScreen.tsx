@@ -5,11 +5,12 @@
  * around the pet, which is the home screen's dock.
  */
 import { useTranslation } from "react-i18next";
-import { StyleSheet, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
 import Animated, { FadeIn } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import type { CompanionState } from "@/core";
+import { LEGAL, openLegal } from "@/shared/pages";
 import { spacing } from "@/shared/theme/tokens";
 import { useTheme } from "@/shared/theme/useTheme";
 import { BrandMark } from "@/shared/ui/BrandMark";
@@ -70,6 +71,21 @@ export function SignInScreen() {
           {t(`signIn.${phase}.body`)}
         </Txt>
       </Animated.View>
+      <View style={styles.legal}>
+        {LEGAL.map((page) => (
+          <Pressable
+            key={page}
+            accessibilityRole="link"
+            hitSlop={{ top: 6, bottom: 18, left: 8, right: 8 }}
+            onPress={() => openLegal(page)}
+            style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}
+          >
+            <Txt variant="small" style={styles.link}>
+              {t(`legal.${page}`)}
+            </Txt>
+          </Pressable>
+        ))}
+      </View>
     </View>
   );
 }
@@ -79,4 +95,6 @@ const styles = StyleSheet.create({
   // The mark's drawing has air on its left: pulled back so it lines up with the words.
   brand: { flexDirection: "row", alignItems: "center", gap: spacing.xs, marginLeft: -6 },
   words: { marginTop: 18, gap: spacing.sm },
+  legal: { flexDirection: "row", flexWrap: "wrap", columnGap: 18, marginTop: 10 },
+  link: { textDecorationLine: "underline" },
 });

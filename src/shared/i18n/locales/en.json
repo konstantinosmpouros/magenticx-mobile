@@ -188,7 +188,19 @@
     "count": "Notifications: {{number}}",
     "none": "Nothing new. Approvals and questions from your agents show up here."
   },
+  "legal": {
+    "terms": "Terms & Conditions",
+    "privacy": "Privacy Policy"
+  },
   "settings": {
+    "help": {
+      "title": "Help",
+      "legal": "Legal",
+      "termsLine": "The terms for using magenticX",
+      "privacyLine": "What we collect, and how we protect it",
+      "app": "The app",
+      "version": "Version"
+    },
     "title": "Settings",
     "signedInWith": "Signed in with {{name}}",
     "general": "General",

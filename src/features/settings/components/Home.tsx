@@ -123,6 +123,11 @@ export function Home({ account, go, onSignOut }: HomeProps) {
         />
       </Group>
       <Group>
+        <Line
+          icon="question"
+          label={t("settings.help.title")}
+          onPress={() => go({ name: "help" })}
+        />
         <Line here icon="exit" label={t("settings.signOut")} onPress={onSignOut} />
       </Group>
       <Note>{t("settings.elsewhere")}</Note>

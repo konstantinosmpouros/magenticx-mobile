@@ -11,6 +11,7 @@ import { useReading } from "@/shared/voice";
 
 import { Account, Name } from "./Account";
 import { Archive } from "./Archive";
+import { Help } from "./Help";
 import { Home } from "./Home";
 import { Instructions } from "./Instructions";
 import { LinkPage, Links } from "./Links";
@@ -65,6 +66,7 @@ export function SettingsSheet({ account, onSignOut }: SettingsSheetProps) {
     account: t("settings.account.title"),
     name: t("settings.account.name"),
     security: t("settings.security.title"),
+    help: t("settings.help.title"),
   };
   const id = page.id ?? "";
   return (
@@ -99,6 +101,7 @@ export function SettingsSheet({ account, onSignOut }: SettingsSheetProps) {
       {page.name === "privacy" ? <Privacy /> : null}
       {page.name === "account" ? <Account name={account.name} go={go} /> : null}
       {page.name === "name" ? <Name onDone={back} /> : null}
+      {page.name === "help" ? <Help /> : null}
       {page.name === "security" ? <Security onLeft={closeAll} /> : null}
     </Sheet>
   );

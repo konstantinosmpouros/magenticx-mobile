@@ -237,6 +237,20 @@ it("signs out everywhere, this phone too, and stays in when it did not work", as
   await waitFor(() => expect(useSession.getState().status).toBe("signedOut"));
 });
 
+it("leads to the terms and the privacy policy, and says which version this is", async () => {
+  await openAt("Help");
+  for (const [name, page] of [
+    ["Terms & Conditions", "terms"],
+    ["Privacy Policy", "privacy"],
+  ]) {
+    await fireEvent.press(screen.getByRole("link", { name }));
+    expect(mockOpened).toHaveBeenLastCalledWith(
+      expect.stringMatching(new RegExp(`^http.*/${page}$`)),
+    );
+  }
+  expect(screen.getByText("Version")).toBeTruthy();
+});
+
 it("shows the chosen language, and ignores one the app does not speak", () => {
   expect(languageFor("el")).toBe("el");
   expect(languageFor("xx")).toBe(languageFor(null));
