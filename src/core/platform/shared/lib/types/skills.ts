@@ -12,7 +12,6 @@ export type {
   CatalogueSkillDetail,
   PlatformSkill,
   PlatformSkillDetail,
-  RemoteProvenance,
   SkillFile,
   UserSkill,
   UserSkillDetail,

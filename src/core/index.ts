@@ -17,16 +17,22 @@ export type {
   CitationSource,
   CitationSourceMap,
   CompanionState,
+  ContextPart,
+  ContextPartName,
   ConversationDetail,
+  ConversationReportPayload,
   ConversationSummary,
+  EffortLevel,
   InferenceRun,
   InferenceRunEvent,
   InferenceStartOutcome,
   InferenceStartRequest,
   InferenceStartResponse,
+  McpServer,
   MessageOut,
   QueuedMessage,
   ResearchBlock,
+  RunContextUsage,
   RunTimeline,
   SlashCommand,
   SubagentBlock,
@@ -56,13 +62,20 @@ export {
   VOICE_BASE_PATH,
 } from "./platform/shared/lib/api/paths";
 export {
+  archiveConversation,
+  compactConversation,
   deleteConversation,
   forkConversation,
+  getArchivedConversations,
   getConversationDetail,
   getConversations,
   getSidebarConversations,
   renameConversation,
+  reportConversation,
+  saveConversation,
   setConversationPinned,
+  unarchiveConversation,
+  undoCompaction,
 } from "./platform/shared/lib/api/conversations";
 export {
   cancelInferenceRun,
@@ -88,6 +101,15 @@ export {
   setLastApprovalMode,
 } from "./platform/shared/lib/api/approvalModes";
 export { APPROVAL_MODES, DEFAULT_APPROVAL_MODE } from "./platform/shared/lib/consts/approvalModes";
+export { isConnector, isConnectorSignedIn } from "./platform/shared/lib/connectors";
+export { getAgentModelChoice, getProviderModels } from "./platform/shared/lib/api/providers";
+export { resolveEffort } from "./platform/features/chat/lib/effort";
+export {
+  contextLevel,
+  MANUAL_COMPACTION_MIN_PERCENT,
+  selectConversationContext,
+} from "./platform/features/chat/lib/contextUsage";
+export { formatCompactTokens } from "./adapters/utils";
 export { getAgentCommands } from "./platform/shared/lib/api/commands";
 export { dislikeMessage, likeMessage } from "./platform/shared/lib/api/messages";
 export { getConversationSources } from "./platform/shared/lib/api/citations";
@@ -154,17 +176,9 @@ export {
   agentCommandFollowUpTarget,
   type AgentCommandSpec,
 } from "./platform/features/chat/lib/agentCommandTurns";
-export {
-  messageResearchIn,
-  RESEARCH_COMMANDS,
-  researchCommandSpec,
-} from "./platform/features/chat/lib/researchRuns";
+export { messageResearchIn, researchCommandSpec } from "./platform/features/chat/lib/researchRuns";
 export { filterCommands, findCommand } from "./platform/features/chat/lib/slashCommands";
-export {
-  messageBuild,
-  WORKFLOW_COMMAND,
-  WORKFLOW_COMMAND_SPEC,
-} from "./platform/features/chat/lib/workflowBuilds";
+export { messageBuild, WORKFLOW_COMMAND_SPEC } from "./platform/features/chat/lib/workflowBuilds";
 export { canStopTask, taskSubagentStatus } from "./platform/features/chat/lib/taskTreeAdapter";
 export {
   finalCoTTitle,
@@ -223,7 +237,7 @@ export {
   type JsonRecord,
   type RecordList,
 } from "./platform/features/chat/lib/jsonResult";
-export { getMcpServers } from "./platform/shared/lib/api/plugins";
+export { getMcpServers, updateMcpServer } from "./platform/shared/lib/api/plugins";
 export { formatDate, formatNumber } from "./adapters/format";
 export { parseEvictedToolResult } from "./platform/shared/lib/evictedToolResult";
 export { toolIconFor } from "./platform/shared/lib/consts/tools";

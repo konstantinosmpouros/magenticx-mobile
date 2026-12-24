@@ -102,7 +102,7 @@ export const stepFailed = (tool: TimelineToolExecution): boolean =>
   Boolean(failureText(tool)) && !isPartialSuccess(tool);
 
 /** A message's first sentence, without its closing period. */
-export const firstSentence = (text: string): string => {
+const firstSentence = (text: string): string => {
   const match = /^(.+?[.!?])(\s|$)/.exec(text.trim());
   return (match ? match[1] : text.trim()).replace(/\.$/, "");
 };
@@ -306,7 +306,7 @@ export function executeTitle(args: ToolArgs | null): string {
 
 export type ExecuteStatusTone = "ok" | "fail" | "warn" | "busy" | "muted";
 
-export type ExecuteOutcome = {
+type ExecuteOutcome = {
   stdout: string;
   stderr: string;
   /** Notes the sandbox appended (files written back, the output cut), without brackets. */

@@ -58,9 +58,9 @@ export type ComposerModeToggle = {
 /**
  * How a row of the composer's "+" menu behaves: `action` runs and closes the
  * menu, `toggle` flips a state shown with a check, `submenu` opens `items`
- * to its side (the row type is ready; no submenu is in use yet).
+ * to its side (Connectors).
  */
-export type ComposerMenuItemKind = "action" | "toggle" | "submenu";
+type ComposerMenuItemKind = "action" | "toggle" | "submenu";
 
 /**
  * One row of the composer's "+" menu, as data: the menu renders whatever
@@ -70,6 +70,8 @@ export type ComposerMenuItemKind = "action" | "toggle" | "submenu";
 export type ComposerMenuItem = {
   id: string;
   icon: LucideIcon;
+  /** A service's logo in the icon's place (a connector's row). */
+  logo?: { host: string | null; name: string };
   label: string;
   /** The row's accessible name (the visible label alone can be too terse). */
   ariaLabel: string;
@@ -89,9 +91,14 @@ export type ComposerMenuItem = {
    */
   onFix?: (() => void) | null;
   fixAriaLabel?: string;
+  /** A switch the user may flip several of: choosing it leaves the menu open. */
+  keepOpen?: boolean;
   /** After the menu closes, focus goes to the composer's text (not back to "+"). */
   focusComposer?: boolean;
   onSelect: () => void;
   /** A submenu's rows. */
   items?: ComposerMenuItem[];
 };
+
+/** A connector in the chat's "+" menu (plan 53): the service, and whether it is on. */
+export type ConnectorSwitch = { id: string; name: string; logoHost: string | null; on: boolean };

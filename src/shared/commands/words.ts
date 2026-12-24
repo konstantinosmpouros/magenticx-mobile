@@ -1,15 +1,18 @@
 /** How a command is named and drawn. The platform's own ones have words here, in the app's languages. */
 import type { TFunction } from "i18next";
 
-import { RESEARCH_COMMANDS, WORKFLOW_COMMAND, type SlashCommand } from "@/core";
+import type { SlashCommand } from "@/core";
 import type { IconName } from "@/shared/ui/Icon";
 
+import { DEEP_RESEARCH, RESEARCH, WORKFLOW } from "./names";
+
 /** The ones with a name and a mark of their own. Any other is called as it is written. */
-const NAMED = {
-  [RESEARCH_COMMANDS.research]: { key: "research", icon: "find" },
-  [RESEARCH_COMMANDS.deep]: { key: "deep", icon: "telescope" },
-  [WORKFLOW_COMMAND]: { key: "workflow", icon: "workflow" },
-} as const satisfies Record<string, { key: string; icon: IconName }>;
+const NAMED: Record<string, { key: "research" | "deep" | "workflow"; icon: IconName } | undefined> =
+  {
+    [RESEARCH]: { key: "research", icon: "find" },
+    [DEEP_RESEARCH]: { key: "deep", icon: "telescope" },
+    [WORKFLOW]: { key: "workflow", icon: "workflow" },
+  };
 
 export type CommandLook = { icon?: IconName; label: string };
 

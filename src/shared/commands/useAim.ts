@@ -4,11 +4,12 @@
  */
 import { useTranslation } from "react-i18next";
 
-import { findCommand, RESEARCH_COMMANDS, WORKFLOW_COMMAND, type SlashCommand } from "@/core";
+import { findCommand, type SlashCommand } from "@/core";
 import { useWorkspace, type Manner } from "@/shared/workspace";
 
 import { useCommands } from "./catalogue";
 import { followUpOf } from "./followUp";
+import { RESEARCHES, WORKFLOW } from "./names";
 import { useDraftCommand } from "./useDraftCommand";
 import { aboutOf, lookOf, type CommandLook } from "./words";
 
@@ -43,8 +44,8 @@ export function useAim(conversationId?: string) {
   const placeholder = (name: string) => {
     // Still at work, or it only answered: there is nothing to change yet.
     if (!chosen) return t(going?.made ? "commands.change" : "chat.message");
-    if (name === WORKFLOW_COMMAND) return t("commands.ask.workflow");
-    if (Object.values(RESEARCH_COMMANDS).includes(name)) return t("commands.ask.research");
+    if (name === WORKFLOW) return t("commands.ask.workflow");
+    if (RESEARCHES.includes(name)) return t("commands.ask.research");
     const listed = commands.find((item) => item.name === name);
     return listed ? aboutOf(listed, t) : t("chat.message");
   };

@@ -233,7 +233,7 @@ export const parsePathList = (result: string | undefined): { paths: string[]; no
   return note ? { paths, note } : { paths };
 };
 
-export type GrepResult =
+type GrepResult =
   | { mode: "files"; files: string[] }
   | { mode: "count"; counts: { path: string; count: number }[] }
   | { mode: "content"; files: { path: string; lines: { line: string; text: string }[] }[] };
@@ -320,7 +320,7 @@ export const splitCommandStreams = (output: string): { stdout: string; stderr: s
   };
 };
 
-export type PastChatHit = { header: string; snippet: string };
+type PastChatHit = { header: string; snippet: string };
 
 /** `search_past_conversations` lines: `- [Title · User · created 2026-09-01] text`. */
 export const parsePastChats = (result: string | undefined): PastChatHit[] | null => {
@@ -368,7 +368,7 @@ export const replyToCommentTitle = (path?: string | null): string =>
     ? i18n.t("chat:toolTitle.repliedOn", { document: canvasDocumentTitle(path) })
     : i18n.t("chat:toolTitle.replied");
 
-export type CommentToolOutcome = { ok: true } | { ok: false; reason: string };
+type CommentToolOutcome = { ok: true } | { ok: false; reason: string };
 
 /**
  * A comment tool's result: its routine success sentence, or the `Could not …`
@@ -444,13 +444,13 @@ export const reviewSuggestionsTitle = (
 
 export const LIST_COMMENTS_TOOL = "list_comments";
 
-export type CommentListStatus = "open" | "resolved" | "all";
+type CommentListStatus = "open" | "resolved" | "all";
 
 const listStatus = (value: string): CommentListStatus =>
   value === "resolved" || value === "all" ? value : "open";
 
 /** "Read the comments on brief", plus " · resolved" / " · all" when it was not the open ones. */
-export const listCommentsTitle = (path?: string | null, status?: string | null): string => {
+const listCommentsTitle = (path?: string | null, status?: string | null): string => {
   const which = listStatus(status ?? "");
   const base = path
     ? i18n.t("chat:toolTitle.readCommentsOn", { document: canvasDocumentTitle(path) })
@@ -471,7 +471,7 @@ export type ListedCommentThread = {
   body: string;
 };
 
-export type CommentListing = {
+type CommentListing = {
   status: CommentListStatus;
   shown: number;
   total: number;
@@ -534,7 +534,7 @@ export const oneLinePassage = (text: string): string => text.replace(/\s+/g, " "
 // ---------------------------------------------------------------------------
 
 /** A task status as deepagents reports it, in the sub-agent cards' vocabulary. */
-export const asyncTaskRunStatus = (status: string): SubagentRunStatus | null => {
+const asyncTaskRunStatus = (status: string): SubagentRunStatus | null => {
   switch (status) {
     case "pending":
       return "pending";
@@ -555,7 +555,7 @@ export const asyncTaskRunStatus = (status: string): SubagentRunStatus | null => 
   }
 };
 
-export type TaskCheck = {
+type TaskCheck = {
   status: SubagentRunStatus;
   answer?: string;
   error?: string;
@@ -582,7 +582,7 @@ export const parseTaskCheck = (result: string | undefined): TaskCheck | null => 
   return { status, answer: textOf("result"), error: textOf("error"), note: textOf("note") };
 };
 
-export type TaskListEntry = { taskId: string; agent: string; status: SubagentRunStatus };
+type TaskListEntry = { taskId: string; agent: string; status: SubagentRunStatus };
 
 const TASK_LIST_LINE = /^- task_id:\s*(\S+)\s+agent:\s*(\S+)\s+status:\s*(\S+)\s*$/;
 

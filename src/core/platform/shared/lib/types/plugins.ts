@@ -10,17 +10,17 @@
 import type { MCP_CATALOGUE_CATEGORIES, MCP_TEST_ERROR_CODES } from "../schemas";
 
 /** Where a server came from: a catalogue vendor, or the user's own URL. Every server is one the user added. */
-export type McpServerKind = "catalogue" | "remote";
+type McpServerKind = "catalogue" | "remote";
 
 /** How a server signs in, as the bridge derived it from what the user gave. */
-export type McpAuthType = "none" | "token" | "header" | "oauth";
+type McpAuthType = "none" | "token" | "header" | "oauth";
 
-export type McpTransport = "streamable_http" | "sse";
+type McpTransport = "streamable_http" | "sse";
 
 /** The bridge's last word on a server: tested fine, needs a sign-in, out of reach, refused, or its tools changed. */
-export type McpHealth = "unknown" | "ok" | "auth_required" | "unreachable" | "blocked" | "changed";
+type McpHealth = "unknown" | "ok" | "auth_required" | "unreachable" | "blocked" | "changed";
 
-export type McpOAuthState = "connected" | "connect_needed" | "reconnect_needed";
+type McpOAuthState = "connected" | "connect_needed" | "reconnect_needed";
 
 /** One tool a server serves, with its access as the server declares it. */
 export type McpServerTool = {
@@ -28,7 +28,17 @@ export type McpServerTool = {
   description: string;
   readOnly: boolean;
   destructive: boolean;
+  /**
+   * Our own rule for a reviewed connector's tool: it runs without asking, asks
+   * by the approval mode, or always asks. Null where nobody reviewed it.
+   */
+  rule?: McpToolRule | null;
 };
+
+export type McpToolRule = "read" | "write" | "guarded";
+
+/** What an account may be used for, where a connector offers the choice (plan 53). */
+export type ConnectorAccess = "read" | "write";
 
 /**
  * A server's saved key (token or custom header value). Never the value: a
@@ -76,7 +86,8 @@ export type McpServer = {
   lastErrorCode: string | null;
   tools: McpServerTool[];
   secret: McpSecretInfo | null;
-  oauth: { state: McpOAuthState } | null;
+  /** The sign-in; `account` is who signed in and `access` what they allowed, when known. */
+  oauth: { state: McpOAuthState; account?: string | null; access?: ConnectorAccess | null } | null;
   pendingToolChange: McpToolChange | null;
   /** A catalogue server that takes the user's key (even while it runs keyless); null otherwise. */
   key: McpKeyInfo | null;
@@ -119,6 +130,12 @@ export type McpCatalogueEntry = {
   addedByUrl: boolean;
   /** The tools the server lists before it is added (plan 51); empty when they are not known. */
   toolsPreview: McpServerTool[];
+  /** The access levels a connector offers; empty for every other server. */
+  accessLevels: ConnectorAccess[];
+  /** Changing the access is a new sign-in (the provider grants it); else only we keep to it. */
+  accessBySignIn: boolean;
+  /** False while it can't be connected on this installation (its app at the provider is not set up). */
+  available: boolean;
 };
 
 /**
@@ -135,7 +152,7 @@ export type McpDuplicate = {
 };
 
 /** What a replace did with the server added by URL it removed. */
-export type McpReplaced = {
+type McpReplaced = {
   serverId: string;
   /** Its key now belongs to the catalogue server. */
   keyCarried: boolean;
@@ -185,6 +202,8 @@ export type McpUpdateServerBody = {
   acceptToolChange?: true;
   /** The tools to switch off for every agent (the whole list; empty = all on). */
   disabledTools?: string[];
+  /** A connector only, and only where changing it takes no sign-in. */
+  access?: ConnectorAccess;
 };
 
 /** Why a connection test failed (the bridge's typed reasons; the page words each one). */
@@ -206,7 +225,7 @@ export type McpTestResult = {
 export type McpAuthHint = "none" | "oauth" | "key";
 
 /** One `${VARIABLE}` of the `mcp.json` view and whether its value is saved. */
-export type McpConfigVariable = {
+type McpConfigVariable = {
   name: string;
   serverId: string;
   state: "saved" | "missing";
@@ -242,7 +261,7 @@ export type McpFormTest =
   | { status: "failed"; message: string };
 
 /** An OAuth connection to start: a saved server, or a new one to add first (same click). */
-export type McpConnectRequest = { server?: McpServer; add?: () => Promise<McpServer> };
+export type McpConnectRequest = { server?: McpServer; add?: () => Promise<McpServer>; access?: ConnectorAccess };
 
 /** The JSON editor's verdict on its text: JSON, or where and why it is not. */
 export type McpJsonCheck =
@@ -252,10 +271,13 @@ export type McpJsonCheck =
 /** The `mcp.json` view's step: reading, editing, or reviewing an edit. */
 export type McpJsonMode = "view" | "edit" | "review";
 
-/** The Plugins page's tabs, in order; `?tab=` in the URL (plan 51). */
-export type PluginsTab = "browse" | "installed";
+/**
+ * What the Plugins filter shows of a kind (`?show=`): everything, with what is
+ * installed marked; only what is installed; or only the rest.
+ */
+export type PluginsShow = "all" | "installed" | "new";
 
-/** The kind tabs on Browse and Installed: MCP servers, skills, connectors (`?kind=`). */
+/** The Plugins page's kind tabs: MCP servers, skills, connectors (`?kind=`). */
 export type PluginsKind = "mcp" | "skill" | "connector";
 
 /** What adding a catalogue item asks of the user: nothing, an API key, or a sign-in. */
@@ -270,23 +292,20 @@ export type PluginsGroup = "knowledge" | "dev" | "data" | "work" | "creative" | 
  */
 export type SkillSection = "new" | "developer" | "ai" | "business" | "productivity" | "documents" | "security";
 
-/** A Browse section (`?section=`): the MCP tab's "New & noteworthy" or a group, or a Skills-tab section. */
-export type PluginsSection = "featured" | PluginsGroup | SkillSection;
+/** A Connectors-tab section after its two shelves ("Most popular", "New & noteworthy"). */
+export type ConnectorGroup = "mail" | "work" | "dev" | "data" | "creative" | "business";
 
-/** Browse's Filter menu: what adding asks for, and hiding what is added (both in the URL). */
+/** A section (`?section=`): a shelf or a group of the MCP or Connectors tab, or a Skills-tab section. */
+export type PluginsSection = "popular" | "featured" | PluginsGroup | ConnectorGroup | SkillSection;
+
+/** The Filter menu: what adding asks for, and what to show of the kind (both in the URL). */
 export type PluginsFilter = {
   need: PluginsNeed | "any";
-  hideAdded: boolean;
+  show: PluginsShow;
 };
 
 /**
- * Why an added server needs the user ("N need you" on Installed): a tool
+ * Why an added server needs the user ("N need you"): a tool
  * change to review, a sign-in or key, an address refused, or never tested.
  */
 export type McpAttention = "review" | "sign_in" | "blocked" | "untested";
-
-/** One tab of the Plugins page's tab row. */
-export type PluginsTabItem = {
-  id: PluginsTab;
-  label: string;
-};

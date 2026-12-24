@@ -22,6 +22,4 @@ export type UiLanguageInfo = {
   dir: "ltr" | "rtl";
   /** The BCP 47 tag handed to `Intl.*` (dates, numbers, plurals). */
   intlLocale: string;
-  /** Not every string is translated yet: the dialog shows a "Beta" chip. */
-  beta?: boolean;
 };

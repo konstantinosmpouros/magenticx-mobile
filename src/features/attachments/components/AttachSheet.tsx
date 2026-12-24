@@ -9,12 +9,11 @@ import { Pressable, StyleSheet, View } from "react-native";
 import {
   APPROVAL_MODES,
   filterCommands,
-  RESEARCH_COMMANDS,
   type ApprovalMode,
   type SlashCommand,
 } from "@/core";
 import { useDraftFiles } from "@/shared/attachments";
-import { aboutOf, lookOf, refusalOf, useAim } from "@/shared/commands";
+import { aboutOf, lookOf, refusalOf, RESEARCHES, useAim } from "@/shared/commands";
 import { radius } from "@/shared/theme/tokens";
 import { useTheme } from "@/shared/theme/useTheme";
 import { Choice } from "@/shared/ui/Choice";
@@ -38,7 +37,6 @@ const MODE_ICONS: Record<ApprovalMode, IconName> = {
   ask_selected: "checks",
   autopilot: "zap",
 };
-const RESEARCHES = Object.values(RESEARCH_COMMANDS);
 /** An iPhone cannot open a picker over a sheet that is still leaving, so it leaves first. */
 const SHEET_GONE_MS = 480;
 

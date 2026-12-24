@@ -15,7 +15,7 @@
 
 import { escapeRegExp } from "@/core/adapters/utils";
 
-export type ToolArgs = Record<string, unknown>;
+type ToolArgs = Record<string, unknown>;
 
 const str = (args: ToolArgs | null, key: string): string =>
   typeof args?.[key] === "string" ? (args[key] as string) : "";
@@ -84,7 +84,7 @@ export const safeHttpUrl = (value: unknown): string | null => {
 };
 
 /** `https://docs.python.org/3/` → `docs.python.org/3`. */
-export const shortUrl = (value: string): string => {
+const shortUrl = (value: string): string => {
   try {
     const url = new URL(value);
     return `${url.host}${url.pathname}`.replace(/\/+$/, "");

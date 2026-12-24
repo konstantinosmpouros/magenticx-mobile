@@ -6,6 +6,7 @@ export {
 } from "../platform/features/inference/taskTree";
 export {
   collectRunSources,
+  countRunActivity,
   subagentBlockToItem,
   toTitleCase,
 } from "../platform/features/inference/timeline";
