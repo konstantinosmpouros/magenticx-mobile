@@ -35,3 +35,14 @@ npm-debug.*
 
 # caches of the design tools
 .impeccable/
+
+# tools and notes of the person who works here, as in the platform's repo
+CLAUDE.md
+.claude/
+.codex
+.vscode/
+.idea/
+
+# plans and drafts: local only, the repo is public
+plans/
+docs/draft/

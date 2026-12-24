@@ -27,6 +27,6 @@ App
 - Translate the interface into German, Spanish, French, Italian and Portuguese
 
 Release
-- Create the GitHub repository
+- Build the Android app by itself on every push
 - Create the Expo account and link the project
 - Open the Google Play account. Apple waits: Android first

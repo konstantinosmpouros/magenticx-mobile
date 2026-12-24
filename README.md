@@ -46,7 +46,6 @@ Expo and React Native, in TypeScript. The look is ours and native. The logic beh
 
 | Read | For |
 | --- | --- |
-| [CLAUDE.md](CLAUDE.md) | The rules of this codebase |
 | [Overview](docs/architecture/overview.md) | Layers, folders, where things go |
 | [Shared core](docs/architecture/shared-core.md) | How the platform's logic gets here |
 | [Platform contract](docs/architecture/platform-contract.md) | What the app needs from the platform, and what is missing there |
