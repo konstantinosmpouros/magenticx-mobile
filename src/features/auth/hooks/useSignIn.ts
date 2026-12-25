@@ -10,9 +10,9 @@ import type { Provider } from "@/shared/ui/ProviderMark";
 export type SignInPhase = "ready" | "waiting" | Exclude<SignInResult, "cancelled">;
 
 /** Long enough to see the pet glad, and then the magnet close around it. */
-const GLAD_MS = 600;
-const CLICK_MS = 1050;
-const WELCOME_MS = 1450;
+const GLAD_MS = 900;
+const CLICK_MS = 1350;
+const WELCOME_MS = 2100;
 
 export function useSignIn() {
   // The web build comes back from the browser as a new page, in the middle of a sign-in.

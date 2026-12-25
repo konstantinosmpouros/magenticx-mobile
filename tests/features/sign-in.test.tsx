@@ -36,10 +36,10 @@ it("plays until someone signs in, then lets them in", async () => {
   await act(async () => dock()?.actions?.right.onPress());
   expect(answer).toHaveBeenLastCalledWith("oracle");
   expect(dock()?.pet.state).toBe("happy");
-  await act(async () => jest.advanceTimersByTime(700));
+  await act(async () => jest.advanceTimersByTime(1000));
   expect(dock()?.shape).toBe("caught");
   expect(open).not.toHaveBeenCalled();
-  await act(async () => jest.advanceTimersByTime(1000));
+  await act(async () => jest.advanceTimersByTime(1200));
   expect(open).toHaveBeenCalledTimes(1);
 });
 
