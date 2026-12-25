@@ -6,15 +6,18 @@ Android goes to Google Play, and to nowhere else. iPhone waits.
 
 ```mermaid
 flowchart LR
-    A["push to main"] --> B["GitHub: checks"] --> C["GitHub: builds the app"] -. "not set up yet" .-> D["Google Play<br/>internal testing"] -.-> E["phones, by themselves"]
+    A["develop goes into main"] --> B["GitHub: checks"] --> C["GitHub: builds the app"] -. "not set up yet" .-> D["Google Play<br/>internal testing"] -.-> E["phones, by themselves"]
 ```
 
 The `android` job of `.github/workflows/ci.yml` writes the native project from `app.config.ts` and builds the bundle Google Play takes (`.aab`), as `production`. The run's number is the build's number. The file stays two weeks with the run.
 
-| Started by | Built for |
-| --- | --- |
-| A push to `main` | Today's phones (`arm64-v8a`), to be quick |
-| Hand: GitHub → Actions → CI → Run workflow | Every phone. **A release is always this one** |
+**A push to `main` is a release**, built for every phone. Nothing is worked on there:
+
+| Branch | Holds | GitHub |
+| --- | --- | --- |
+| `feat/…`, `fix/…`, `chore/…` | One change, cut from `develop` | Checks its pull request |
+| `develop` | The finished changes together. Conflicts are resolved here | Checks every push |
+| `main` | What people get. Receives only `develop` | Checks, builds and signs the app |
 
 The native libraries take most of the time and change only with `package-lock.json`. ccache and Gradle's cache keep them, so the first build after an upgrade is the slow one.
 
@@ -49,8 +52,9 @@ Apple may ask for another way to sign in: an app that signs people in with a thi
 ## Before a release
 
 1. `npm run core:sync`, then `npm run check`.
-2. Raise `version` in `app.config.ts`.
+2. On `develop`, raise `version` in `app.config.ts` and `package.json`.
 3. Try it on a real phone.
+4. Merge `develop` into `main` and push.
 
 ## Good to know
 

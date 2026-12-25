@@ -2,9 +2,9 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, develop]
   pull_request:
-  # By hand: the app for every phone, as a release needs it.
+  # By hand, on main: the same release once more.
   workflow_dispatch:
 
 permissions:
@@ -59,18 +59,19 @@ jobs:
   # The app itself, as Google Play takes it, signed with our upload key. Google signs again what phones install.
   android:
     name: Android app
-    if: github.event_name != 'pull_request'
+    # main receives finished work alone: a push to it is a release.
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     needs: [check, bundle]
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    timeout-minutes: 90
     # Holds the upload key, and gives it to main alone.
     environment: google-play
     env:
       APP_VARIANT: production
       EXPO_PUBLIC_API_URL: https://agents.magenticx.com
       ANDROID_VERSION_CODE: ${{ github.run_number }}
-      # Each kind of processor compiles the native libraries once more. A push is for today's phones alone.
-      ABIS: ${{ github.event_name == 'workflow_dispatch' && 'armeabi-v7a,arm64-v8a,x86_64' || 'arm64-v8a' }}
+      # Every phone: older ones, today's, and Chromebooks.
+      ABIS: armeabi-v7a,arm64-v8a,x86_64
       # What was compiled once is taken from ccache, wherever a library was unpacked or whenever.
       CMAKE_C_COMPILER_LAUNCHER: ccache
       CMAKE_CXX_COMPILER_LAUNCHER: ccache
@@ -99,9 +100,9 @@ jobs:
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/ccache
-          key: ccache-${{ github.event_name }}-${{ hashFiles('package-lock.json') }}
+          key: ccache-all-${{ hashFiles('package-lock.json') }}
           restore-keys: |
-            ccache-${{ github.event_name }}-
+            ccache-all-
             ccache-
       - name: Keep Gradle's downloads and results
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
