@@ -238,8 +238,13 @@ function DockView({ config }: { config: DockConfig }) {
     opacity: frame.value.ball,
     transform: [{ scale: 0.86 + 0.14 * frame.value.ball }],
   }));
-  const leftDip = useAnimatedStyle(() => ({ transform: [{ translateY: pose.value.dipLeft }] }));
-  const rightDip = useAnimatedStyle(() => ({ transform: [{ translateY: pose.value.dipRight }] }));
+  // The game may stop in the middle of a jump: what it pressed comes back up with its end.
+  const leftDip = useAnimatedStyle(() => ({
+    transform: [{ translateY: pose.value.dipLeft * frame.value.play }],
+  }));
+  const rightDip = useAnimatedStyle(() => ({
+    transform: [{ translateY: pose.value.dipRight * frame.value.play }],
+  }));
 
   const onPet = playing
     ? poke
