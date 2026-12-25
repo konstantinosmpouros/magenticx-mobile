@@ -56,13 +56,15 @@ jobs:
       - name: Bundle
         run: npx expo export --platform android --platform ios
 
-  # The app itself, as Google Play takes it. Not signed for the store yet, so nobody can install or upload this one.
+  # The app itself, as Google Play takes it, signed with our upload key. Google signs again what phones install.
   android:
     name: Android app
     if: github.event_name != 'pull_request'
     needs: [check, bundle]
     runs-on: ubuntu-24.04
     timeout-minutes: 60
+    # Holds the upload key, and gives it to main alone.
+    environment: google-play
     env:
       APP_VARIANT: production
       EXPO_PUBLIC_API_URL: https://agents.magenticx.com
@@ -113,9 +115,32 @@ jobs:
         run: npm ci
       - name: Write the Android project
         run: npx expo prebuild --platform android --no-install
+      # Read by Gradle in place of the debug key that the generated project names.
+      - name: Take the upload key
+        env:
+          UPLOAD_KEYSTORE: ${{ secrets.UPLOAD_KEYSTORE }}
+          UPLOAD_KEY_PASSWORD: ${{ secrets.UPLOAD_KEY_PASSWORD }}
+        run: |
+          test -n "$UPLOAD_KEYSTORE" && test -n "$UPLOAD_KEY_PASSWORD" || { echo "::error::The upload key is missing"; exit 1; }
+          mkdir -p ~/.gradle
+          umask 077
+          base64 --decode <<< "$UPLOAD_KEYSTORE" > "$RUNNER_TEMP/upload.p12"
+          cat >> ~/.gradle/gradle.properties <<EOF
+          android.injected.signing.store.file=$RUNNER_TEMP/upload.p12
+          android.injected.signing.store.password=$UPLOAD_KEY_PASSWORD
+          android.injected.signing.key.alias=upload
+          android.injected.signing.key.password=$UPLOAD_KEY_PASSWORD
+          EOF
       - name: Build
         working-directory: android
         run: ./gradlew :app:bundleRelease --no-daemon --build-cache -PreactNativeArchitectures="$ABIS"
+      - name: Put the upload key away
+        if: always()
+        run: rm -f "$RUNNER_TEMP/upload.p12" ~/.gradle/gradle.properties
+      - name: Check who signed it
+        run: |
+          keytool -printcert -jarfile android/app/build/outputs/bundle/release/app-release.aab | tee signer.txt
+          grep -q "CN=magenticX" signer.txt
       - name: What was compiled again
         run: ccache --show-stats
       - name: Keep the file

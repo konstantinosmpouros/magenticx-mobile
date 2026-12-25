@@ -18,15 +18,13 @@ The `android` job of `.github/workflows/ci.yml` writes the native project from `
 
 The native libraries take most of the time and change only with `package-lock.json`. ccache and Gradle's cache keep them, so the first build after an upgrade is the slow one.
 
-Until the Google Play account exists it is signed with the public debug key: it proves that the app builds, and cannot be uploaded.
+It is signed with our **upload key**, which tells Google that the file is ours. The key lives only in the `google-play` environment of the repository (`UPLOAD_KEYSTORE`, a PKCS12 file in base64, and `UPLOAD_KEY_PASSWORD`), which gives it to `main` alone. No copy is kept elsewhere: Google keeps the key that signs what phones install, and replaces a lost upload key.
 
 ### What remains, in order
 
-1. The owner opens a **personal** Google Play account ($25 once), and verifies their identity and a real phone (Android 10 or later). Google shows the owner's legal name, country and developer email in public.
-2. An **upload key** is made. It goes to the repository's secrets, never into git. Google keeps the key that signs the app itself, and replaces a lost upload key.
-3. The first build is uploaded by hand to **internal testing**: up to 100 people by email, no waiting.
-4. Google Play then shows the SHA-256 of its certificate. It goes in the platform's `/.well-known/assetlinks.json`, together with `APP_SIGN_IN_RETURNS=app=https://agents.magenticx.com/app/sign-in` on the bridge. Until then nobody can sign in ([platform-contract.md](../architecture/platform-contract.md)).
-5. GitHub gets access to upload the next ones by itself, without a stored key (workload identity).
+1. The first build is uploaded by hand to **internal testing**: up to 100 people by email, no waiting.
+2. Google Play then shows the SHA-256 of its certificate. It goes in the platform's `/.well-known/assetlinks.json`, together with `APP_SIGN_IN_RETURNS=app=https://agents.magenticx.com/app/sign-in` on the bridge. Until then nobody can sign in ([platform-contract.md](../architecture/platform-contract.md)).
+3. GitHub gets access to upload the next ones by itself, without a stored key (workload identity).
 
 ### Before it is public
 
