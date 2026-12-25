@@ -32,7 +32,9 @@ module.exports = defineConfig([
   { files: ["scripts/**"], rules: { "no-console": "off" } },
   {
     files: ["jest.setup.js"],
-    languageOptions: { globals: { jest: "readonly", beforeAll: "readonly" } },
+    languageOptions: {
+      globals: { jest: "readonly", beforeAll: "readonly", beforeEach: "readonly" },
+    },
   },
   { files: ["src/app/**"], rules: forbid(PLATFORM) },
   { files: ["src/features/**"], rules: forbid(PLATFORM, APP) },
