@@ -4,6 +4,7 @@
  * They are the two sides of the open magnet. Once you are in, the magnet closes
  * around the pet, which is the home screen's dock.
  */
+import { Fragment } from "react";
 import { useTranslation } from "react-i18next";
 import { Pressable, StyleSheet, View } from "react-native";
 import Animated, { FadeIn } from "react-native-reanimated";
@@ -14,7 +15,7 @@ import { LEGAL, openLegal } from "@/shared/pages";
 import { spacing } from "@/shared/theme/tokens";
 import { useTheme } from "@/shared/theme/useTheme";
 import { BrandMark } from "@/shared/ui/BrandMark";
-import { useDock, type DockAction } from "@/shared/ui/dock";
+import { PRINT_HEIGHT, underFloor, useDock, type DockAction } from "@/shared/ui/dock";
 import { Txt } from "@/shared/ui/Txt";
 
 import { useSignIn, type SignInPhase } from "../hooks/useSignIn";
@@ -47,6 +48,7 @@ export function SignInScreen() {
     // After a refusal it is sorry, not playful.
     shape: busy ? "away" : phase === "ready" ? "play" : "open",
     actions: busy ? undefined : { left: action("microsoft"), right: action("oracle") },
+    under: PRINT_HEIGHT,
     pet: { state: MOOD[phase], label: t("signIn.pet") },
   });
 
@@ -71,19 +73,25 @@ export function SignInScreen() {
           {t(`signIn.${phase}.body`)}
         </Txt>
       </Animated.View>
-      <View style={styles.legal}>
-        {LEGAL.map((page) => (
-          <Pressable
-            key={page}
-            accessibilityRole="link"
-            hitSlop={{ top: 6, bottom: 18, left: 8, right: 8 }}
-            onPress={() => openLegal(page)}
-            style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}
-          >
-            <Txt variant="small" style={styles.link}>
-              {t(`legal.${page}`)}
-            </Txt>
-          </Pressable>
+      <View style={[styles.legal, { bottom: underFloor(insets.bottom) }]}>
+        {LEGAL.map((page, index) => (
+          <Fragment key={page}>
+            {index > 0 ? (
+              <Txt variant="small" color="muted" style={styles.print} accessible={false}>
+                ·
+              </Txt>
+            ) : null}
+            <Pressable
+              accessibilityRole="link"
+              hitSlop={{ top: 8, bottom: 14, left: 8, right: 8 }}
+              onPress={() => openLegal(page)}
+              style={({ pressed }) => ({ opacity: pressed ? 0.5 : 1 })}
+            >
+              <Txt variant="small" color="muted" style={styles.print}>
+                {t(`legal.${page}`)}
+              </Txt>
+            </Pressable>
+          </Fragment>
         ))}
       </View>
     </View>
@@ -95,6 +103,16 @@ const styles = StyleSheet.create({
   // The mark's drawing has air on its left: pulled back so it lines up with the words.
   brand: { flexDirection: "row", alignItems: "center", gap: spacing.xs, marginLeft: -6 },
   words: { marginTop: 18, gap: spacing.sm },
-  legal: { flexDirection: "row", flexWrap: "wrap", columnGap: 18, marginTop: 10 },
-  link: { textDecorationLine: "underline" },
+  // Small print: there for whoever looks for it, under the two ways in.
+  legal: {
+    position: "absolute",
+    left: 0,
+    right: 0,
+    height: PRINT_HEIGHT,
+    flexDirection: "row",
+    justifyContent: "center",
+    alignItems: "center",
+    columnGap: 8,
+  },
+  print: { fontSize: 12, lineHeight: 16 },
 });

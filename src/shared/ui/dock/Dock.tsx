@@ -49,6 +49,7 @@ import {
   lowered,
   mixFrames,
   playBody,
+  MODES_HEIGHT,
   standOn,
   TEXT_MOST,
   growthFor,
@@ -145,7 +146,7 @@ function DockView({ config }: { config: DockConfig }) {
   const writing = writes && composer !== undefined && bar.open;
   const shape = writing ? "write" : config.shape;
   const insets = useSafeAreaInsets();
-  const stand = standOn(insets.bottom, config.mode !== undefined);
+  const stand = standOn(insets.bottom, config.mode ? MODES_HEIGHT : config.under);
   const { frame, target, width, height } = useFrame(shape, config.pet.spot, bar.text, stand);
   const playing = config.shape === "play";
   const { pose, mood, poke } = usePlay(playing);

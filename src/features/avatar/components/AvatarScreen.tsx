@@ -10,7 +10,7 @@ import Svg, { Defs, LinearGradient, RadialGradient, Rect, Stop } from "react-nat
 import { usePreferences } from "@/shared/preferences";
 import { useTheme } from "@/shared/theme/useTheme";
 import { CallWords, useCall } from "@/shared/ui/call";
-import { CAPTION, dockTop, HINT_HEIGHT, standOn } from "@/shared/ui/dock";
+import { CAPTION, dockTop, HINT_HEIGHT, MODES_HEIGHT, standOn } from "@/shared/ui/dock";
 import { TitleButton, TopBar } from "@/shared/ui/modes";
 import { usePanels } from "@/shared/ui/panels";
 import { useScreenSize } from "@/shared/ui/useScreenSize";
@@ -40,7 +40,7 @@ export function AvatarScreen() {
 
   const top = insets.top + ABOVE;
   // Its feet stand above the controls and the hint, also when it leans closer to talk.
-  const insetBottom = standOn(insets.bottom, true);
+  const insetBottom = standOn(insets.bottom, MODES_HEIGHT);
   const controls = height - dockTop({ height, insetBottom }) + CAPTION;
   const bottom = controls + HINT_HEIGHT + 12;
   const tall = Math.min(width * 0.85, height - top - bottom);

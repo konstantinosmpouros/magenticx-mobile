@@ -56,6 +56,8 @@ export type DockConfig = {
   shape: DockShape;
   /** The screen is one of the three, so the choice between them stands under the dock. */
   mode?: Mode;
+  /** How tall the line is that the screen itself stands under the dock. */
+  under?: number;
   actions?: { left: DockAction; right: DockAction };
   composer?: DockComposer;
   pet: {

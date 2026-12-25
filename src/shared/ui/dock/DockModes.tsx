@@ -18,7 +18,7 @@ import { useTheme } from "@/shared/theme/useTheme";
 import { Icon, type IconName } from "@/shared/ui/Icon";
 
 import { MODES, type Mode } from "./dockStore";
-import { MODES_HEIGHT, modesFloor } from "./geometry";
+import { MODES_HEIGHT, underFloor } from "./geometry";
 
 const ICONS: Record<Mode, IconName> = { text: "chat", voice: "voice", avatar: "paw" };
 const MOVE = { duration: 400, easing: Easing.bezier(0.22, 1, 0.36, 1) };
@@ -69,7 +69,7 @@ export function DockModes({ mode, taken }: DockModesProps) {
       entering={FadeIn.duration(200)}
       exiting={FadeOut.duration(120)}
       pointerEvents="box-none"
-      style={[styles.place, { bottom: modesFloor(insets.bottom) }]}
+      style={[styles.place, { bottom: underFloor(insets.bottom) }]}
     >
       <Animated.View accessibilityRole="tablist" style={[styles.row, seen]}>
         <Animated.View style={[styles.mode, styles.mark, { backgroundColor: colors.soft }, mark]} />
