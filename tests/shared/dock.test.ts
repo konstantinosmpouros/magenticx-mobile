@@ -24,7 +24,17 @@ const PHONES = [
 ];
 const SPOT = { x: 200, y: 400, size: 80 };
 const SHAPES: DockShape[] = [
-  ...(["bar", "composer", "open", "away", "play", "field", "write", "call", "inside"] as const),
+  "bar",
+  "composer",
+  "open",
+  "away",
+  "play",
+  "field",
+  "write",
+  "call",
+  "inside",
+  "mark",
+  "caught",
 ];
 
 it("draws a complete outline at every moment of every change of shape", () => {
@@ -110,6 +120,19 @@ it("sends the pet to the spot the screen gives, and hides it there", () => {
     petSize: 80,
     hidden: 1,
   });
+});
+
+it("has the logo where the splash screen has it", () => {
+  for (const phone of PHONES) {
+    const { outer, inner, bottom, drop, petX, petY, petSize, ball } = frameFor("mark", phone);
+    // The picture is 120 wide: the magnet takes 334 of its 512, and stands in its middle.
+    expect(2 * outer).toBeCloseTo((334 / 512) * 120, 0);
+    expect(inner / outer).toBeCloseTo(11 / 26);
+    expect(bottom + drop - phone.height / 2).toBeCloseTo((20 / 52) * 2 * outer, 1);
+    expect([petX, ball]).toEqual([phone.width / 2, 1]);
+    // The ball hangs a little out of the legs, as in the logo.
+    expect(petY + petSize * 0.35).toBeGreaterThan(bottom + drop);
+  }
 });
 
 it("leaves the same gap above an open keyboard on every phone", () => {

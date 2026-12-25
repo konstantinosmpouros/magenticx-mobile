@@ -10,9 +10,21 @@
 /** `bar` two actions, `composer` a text field with the pet in a round of its own at the end, `open` two separate pills with the pet free, `away` only the pet, `play` the pet small on the two pills,
  * `field` one text field from edge to edge with the pet free above it, `call` two round controls with the pet free,
  * `inside` the same two with the pet gone into something the screen draws. While something is written, `field` and `composer`
- * both become `write`: the text above, the controls below it, the pet as the last of them. */
+ * both become `write`: the text above, the controls below it, the pet as the last of them.
+ * `mark` the logo itself in the middle of the screen, exactly where the splash screen has it, its ball not yet the pet, and
+ * `caught` the same logo a little larger, with the pet as its ball. */
 export type DockShape =
-  "bar" | "composer" | "open" | "away" | "play" | "field" | "write" | "call" | "inside";
+  | "bar"
+  | "composer"
+  | "open"
+  | "away"
+  | "play"
+  | "field"
+  | "write"
+  | "call"
+  | "inside"
+  | "mark"
+  | "caught";
 
 /** Where the pet goes in, and how large it is there. */
 export type PetSpot = { x: number; y: number; size: number };
@@ -52,6 +64,10 @@ export type DockFrame = {
   yields: number;
   /** 1 the pet has gone into what the screen draws. */
   hidden: number;
+  /** The roundest a leg's end gets. The logo's own are almost square. */
+  foot: number;
+  /** 1 the pet is still the logo's flat ball. */
+  ball: number;
 };
 
 export type Screen = { width: number; height: number; insetTop: number; insetBottom: number };
@@ -133,6 +149,32 @@ export const isCall = (shape: DockShape): boolean => shape === "call" || shape =
 /** How much taller the bar is than at rest, for a text of this height. */
 export const growthFor = (text: number): number => TEXT_TOP + text + UNDER_TEXT - DOCK_HEIGHT;
 
+/** One unit of the logo's drawing (BrandMark, 80 wide) on the splash screen: its picture is 120 wide there (app.config.ts). */
+const SPLASH_UNIT = (120 / 512) * 6.423;
+/** Larger with the pet in it, and still inside the strip the magnet is drawn in. */
+const CAUGHT_UNIT = 2.1;
+
+/** The logo in the middle of the screen. The magnet is drawn in its own strip and lifted from there. */
+function logoFrame(bar: DockFrame, height: number, flat: boolean): DockFrame {
+  const unit = flat ? SPLASH_UNIT : CAUGHT_UNIT;
+  const cy = bar.bottom - 19 * unit;
+  return {
+    ...bar,
+    left: bar.cx - 26 * unit,
+    right: bar.cx + 26 * unit,
+    top: cy,
+    cy,
+    outer: 26 * unit,
+    inner: 11 * unit,
+    foot: 3 * unit,
+    page: 0,
+    drop: height / 2 + 20 * unit - bar.bottom,
+    petY: height / 2 + 16.9 * unit,
+    petSize: (16.2 * unit) / BODY_SHARE,
+    ball: flat ? 1 : 0,
+  };
+}
+
 /** Where everything sits for a shape on this screen. `text`: how tall the text being written is. */
 export function frameFor(
   shape: DockShape,
@@ -167,8 +209,11 @@ export function frameFor(
     climb: 0,
     yields: 0,
     hidden: 0,
+    foot: DOCK_HEIGHT / 2,
+    ball: 0,
   };
   if (shape === "bar") return bar;
+  if (shape === "mark" || shape === "caught") return logoFrame(bar, height, shape === "mark");
   if (shape === "composer") {
     // One side alone, as in `field`. Its end and the round share a centre, so the round grows out of it.
     return {
@@ -275,6 +320,8 @@ export function mixFrames(from: DockFrame, to: DockFrame, progress: number): Doc
     climb: mix(from.climb, to.climb),
     yields: mix(from.yields, to.yields),
     hidden: mix(from.hidden, to.hidden),
+    foot: mix(from.foot, to.foot),
+    ball: mix(from.ball, to.ball),
   };
 }
 
@@ -325,8 +372,8 @@ export function halfPath(frame: DockFrame, side: "left" | "right"): string {
   const cut = Math.max(0, Math.min(most, (end - inner) / 2));
   const corner = round > 0 ? cut : Math.min(CORNER, beside);
   const fillet = Math.min(FILLET, beside / 2) * (1 - retract);
-  const foot = cut;
-  const heel = Math.min(cut, HEEL + (most - HEEL) * round);
+  const foot = Math.min(cut, frame.foot);
+  const heel = Math.min(foot, HEEL + (most - HEEL) * round);
 
   const joint = Math.asin(Math.min(Math.max(cy - top, 0), outer) / outer);
   const start = joint + fillet / outer;

@@ -35,7 +35,7 @@ export function SignInScreen() {
   const { t } = useTranslation();
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
-  const { phase, start } = useSignIn();
+  const { phase, caught, start } = useSignIn();
   const busy = phase === "waiting" || phase === "signedIn";
 
   const action = (provider: Provider): DockAction => ({
@@ -46,7 +46,7 @@ export function SignInScreen() {
   });
   useDock({
     // After a refusal it is sorry, not playful.
-    shape: busy ? "away" : phase === "ready" ? "play" : "open",
+    shape: caught ? "caught" : busy ? "away" : phase === "ready" ? "play" : "open",
     actions: busy ? undefined : { left: action("microsoft"), right: action("oracle") },
     under: PRINT_HEIGHT,
     pet: { state: MOOD[phase], label: t("signIn.pet") },

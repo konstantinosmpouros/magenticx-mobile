@@ -1,4 +1,5 @@
 /** The steps of signing in: ready, waiting for the browser, in, or what went wrong. */
+import * as Haptics from "expo-haptics";
 import { useEffect, useState } from "react";
 
 import { useSession } from "@/shared/session";
@@ -8,13 +9,16 @@ import type { Provider } from "@/shared/ui/ProviderMark";
 
 export type SignInPhase = "ready" | "waiting" | Exclude<SignInResult, "cancelled">;
 
-/** Long enough to see the pet glad. */
-const WELCOME_MS = 1100;
+/** Long enough to see the pet glad, and then the magnet close around it. */
+const GLAD_MS = 600;
+const CLICK_MS = 1050;
+const WELCOME_MS = 1450;
 
 export function useSignIn() {
   // The web build comes back from the browser as a new page, in the middle of a sign-in.
   const [resumed] = useState(resumeSignIn);
   const [phase, setPhase] = useState<SignInPhase>(resumed ? "waiting" : "ready");
+  const [caught, setCaught] = useState(false);
   const open = useSession((session) => session.open);
 
   // Closing the browser is a choice, not an error: back to where it was.
@@ -25,13 +29,22 @@ export function useSignIn() {
   }, [resumed]);
   useEffect(() => {
     if (phase !== "signedIn") return;
-    const timer = setTimeout(open, WELCOME_MS);
-    return () => clearTimeout(timer);
+    const close = setTimeout(() => setCaught(true), GLAD_MS);
+    const click = setTimeout(
+      () => void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => undefined),
+      CLICK_MS,
+    );
+    const enter = setTimeout(open, WELCOME_MS);
+    return () => {
+      clearTimeout(close);
+      clearTimeout(click);
+      clearTimeout(enter);
+    };
   }, [phase, open]);
 
   const start = async (provider: Provider) => {
     setPhase("waiting");
     settle(await signInWith(provider));
   };
-  return { phase, start };
+  return { phase, caught, start };
 }

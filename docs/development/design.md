@@ -31,6 +31,15 @@ The app has its own look. It shares the platform's name, logo and pet, not its s
 | `call` | Voice | The magnet opens into two round controls, the microphone and end, and the pet is free and large: touching it interrupts the answer. **Nothing sits over the pet** |
 | `inside` | Avatar | The same two controls on the same spot, and the pet flies into the character |
 | `away` | Waiting for the browser, after an approval | Only the pet |
+| `mark` | The start of the app | The logo in the middle, as large and in the same place as on the splash screen. Its ball is not yet the pet |
+| `caught` | Right after signing in | The magnet has closed around the pet: the logo again, a little larger |
+
+**The way in is the logo coming alive** (`useIntro.ts`), once per start:
+
+1. The splash screen's logo stays. Its ball becomes the pet, the magnet falls to the bottom of the screen. At sign-in it lies there closed for a moment and opens into the two ways in, and the pet springs out. For someone who is already signed in it opens at once into home's text field.
+2. After signing in the pet is glad, the two pills come back up and close around it with a small click, and the logo opens into home.
+
+The first takes about a second and nobody waits for it: the app loads behind it. With reduced motion there is no intro. **A new size of the splash picture (`app.config.ts`) goes into `SPLASH_UNIT` too**, or the logo jumps.
 
 A screen says what the dock shows with `useDock(...)`. The dock is drawn once, above the navigation (`src/shared/ui/dock`). Its shape is one set of numbers, so a change of screen is a change of numbers and the shape flows. **The pet is the bar's last control and turns into the button that sends** as soon as there is something to send, and back when there is not. In a dictation the same place ends it.
 

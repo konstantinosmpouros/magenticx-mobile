@@ -38,6 +38,7 @@ import { DockFiles, useFilesHeight } from "./DockFiles";
 import { useDockStore, type DockConfig } from "./dockStore";
 import {
   actionRects,
+  BODY_SHARE,
   CAPTION,
   DOCK_CLEARANCE,
   frameFor,
@@ -59,6 +60,7 @@ import {
 } from "./geometry";
 import { sizeAt } from "./play";
 import { ABOVE_GAP, useDockGrowth } from "./useDockGrowth";
+import { useIntro } from "./useIntro";
 import { usePlay } from "./usePlay";
 import { useBar } from "./writing";
 
@@ -80,6 +82,7 @@ const holdsText = (shape: DockShape) => shape === "field" || shape === "composer
 function timeFor(before: DockShape, shape: DockShape, from: DockFrame, to: DockFrame): number {
   if (before === shape) return 200;
   if (before === "write" || shape === "write") return 420;
+  if (before === "mark" || shape === "caught") return 800;
   return from.open !== to.open || from.halo !== to.halo ? 750 : 500;
 }
 
@@ -132,12 +135,23 @@ function useKeyboardRoom(insetBottom: number) {
   );
 }
 
+const NOBODY_YET: DockConfig["pet"] = { state: "idle", label: "" };
+
 export function Dock() {
   const config = useDockStore((store) => store.config);
-  return config ? <DockView config={config} /> : null;
+  const intro = useIntro(config?.shape);
+  // On the way in only the logo is there, also before the first screen has said what it shows.
+  const shown = intro
+    ? {
+        shape: intro,
+        pet: config?.pet ?? NOBODY_YET,
+        under: config?.mode ? MODES_HEIGHT : config?.under,
+      }
+    : config;
+  return shown ? <DockView config={shown} intro={intro !== null} /> : null;
 }
 
-function DockView({ config }: { config: DockConfig }) {
+function DockView({ config, intro }: { config: DockConfig; intro: boolean }) {
   const { t } = useTranslation();
   const { colors } = useTheme();
   const { composer } = config;
@@ -202,6 +216,7 @@ function DockView({ config }: { config: DockConfig }) {
       ],
     };
   });
+  const ball = useAnimatedStyle(() => ({ opacity: frame.value.ball }));
   const leftDip = useAnimatedStyle(() => ({ transform: [{ translateY: pose.value.dipLeft }] }));
   const rightDip = useAnimatedStyle(() => ({ transform: [{ translateY: pose.value.dipRight }] }));
 
@@ -227,6 +242,13 @@ function DockView({ config }: { config: DockConfig }) {
 
   return (
     <Animated.View pointerEvents="box-none" style={[StyleSheet.absoluteFill, lifted]}>
+      {/* The screen waits behind the logo, and comes up as the magnet opens. */}
+      {intro ? (
+        <Animated.View
+          exiting={FadeOut.duration(420)}
+          style={[StyleSheet.absoluteFill, { backgroundColor: colors.background }]}
+        />
+      ) : null}
       <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, faded]}>
         {/* The page fades out before it reaches the dock. */}
         <Svg width={width} height={FADE_HEIGHT} style={[styles.band, { top: floor }]}>
@@ -291,10 +313,14 @@ function DockView({ config }: { config: DockConfig }) {
             size={PET_SIZE}
             state={playing ? mood : config.pet.state}
             glow={free}
-            carried={playing}
+            carried={playing || intro || config.shape === "caught"}
             // Somebody else is seen instead of it, or the button it turned into.
             hidden={target.hidden === 1 || button}
             small={target.petSize < SMALL_PET}
+          />
+          <Animated.View
+            pointerEvents="none"
+            style={[styles.ball, { backgroundColor: colors.ink }, ball]}
           />
         </Pressable>
       </Animated.View>
@@ -362,6 +388,14 @@ function DockView({ config }: { config: DockConfig }) {
 
 const styles = StyleSheet.create({
   pet: { position: "absolute", left: 0, top: 0, width: PET_SIZE, height: PET_SIZE },
+  ball: {
+    position: "absolute",
+    left: (PET_SIZE * (1 - BODY_SHARE)) / 2,
+    top: (PET_SIZE * (1 - BODY_SHARE)) / 2,
+    width: PET_SIZE * BODY_SHARE,
+    height: PET_SIZE * BODY_SHARE,
+    borderRadius: PET_SIZE,
+  },
   above: { zIndex: 1 },
   band: { position: "absolute", left: 0 },
   over: { position: "absolute" },
