@@ -74,7 +74,8 @@ export function AvatarScreen() {
           hint={t("avatar.change")}
           onPress={() => setChoosing(true)}
         />
-        <CallWords call={call} />
+        {/* While it is being chosen it stands where its words are. */}
+        {choosing ? null : <CallWords call={call} />}
       </View>
       <CharacterSheet open={choosing} onClose={() => setChoosing(false)} onHeight={setSheet} />
     </View>
