@@ -237,6 +237,47 @@ it("signs out everywhere, this phone too, and stays in when it did not work", as
   await waitFor(() => expect(useSession.getState().status).toBe("signedOut"));
 });
 
+it("lists where the account is signed in, and signs one place out", async () => {
+  const device = (id: string, more: object) => ({
+    ...{ id, kind: "web", device: null, system: null, browser: null, current: false },
+    ...{ createdAt: from(-3), lastSeenAt: from(-1) },
+    ...more,
+  });
+  platform.answers["/auth/sessions"] = () => ({
+    sessions: [
+      device("s1", { kind: "app", device: "Pixel 8", system: "Android 16", current: true }),
+      device("s2", { browser: "Chrome", system: "Windows" }),
+      device("s3", {}),
+    ],
+  });
+  platform.answers["/auth/sessions/s2"] = () => 500;
+  await openAt("Security");
+  expect(await screen.findByText("Pixel 8")).toBeTruthy();
+  expect(screen.getByText("This device")).toBeTruthy();
+  expect(screen.getByText("A browser")).toBeTruthy();
+  // This phone has no such button: it leaves by signing out.
+  expect(screen.getAllByText("Sign out")).toHaveLength(2);
+
+  const signOutChrome = async () => {
+    await fireEvent.press(screen.getAllByText("Sign out")[0]!);
+    await press("Sign it out");
+  };
+  await signOutChrome();
+  await waitFor(() => expect(asked("/auth/sessions/s2", "DELETE")).toHaveLength(1));
+  expect(screen.getByText("Chrome on Windows")).toBeTruthy();
+  // Gone already counts as done.
+  platform.answers["/auth/sessions/s2"] = () => 404;
+  await signOutChrome();
+  await waitFor(() => expect(screen.queryByText("Chrome on Windows")).toBeNull());
+});
+
+it("still signs out everywhere on a platform that does not list the devices", async () => {
+  platform.answers["/auth/sessions"] = () => 404;
+  await openAt("Security");
+  await waitFor(() => expect(asked("/auth/sessions")).not.toHaveLength(0));
+  expect(screen.getByText("Sign out everywhere")).toBeTruthy();
+});
+
 it("leads to the terms and the privacy policy, and says which version this is", async () => {
   await openAt("Help");
   for (const [name, page] of [

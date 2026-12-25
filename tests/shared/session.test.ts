@@ -114,3 +114,9 @@ it("asks again when the vault holds something it cannot read", async () => {
   await session().restore();
   expect(session().status).toBe("signedOut");
 });
+
+it("says which app and phone it is, in the shape the platform reads", async () => {
+  await signIn();
+  await authorized("/api/v1/thing");
+  expect(platform.calls.at(-1)?.agent).toMatch(/^magenticX\/[\w.+-]+ \([^;()]+; [^;()]+\)$/);
+});

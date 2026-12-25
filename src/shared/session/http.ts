@@ -5,6 +5,8 @@ import { z } from "zod";
 import type { PlatformRequest } from "@/core";
 import { readEnv } from "@/shared/config/env";
 
+import { AGENT } from "./agent";
+
 /** No answer came: no network, or the platform is down. */
 export class OfflineError extends Error {}
 
@@ -48,6 +50,7 @@ export async function send(path: string, options: RequestOptions = {}): Promise<
     credentials: "omit" as const,
     signal: abort.signal,
     headers: {
+      "User-Agent": AGENT,
       Accept: live ? "text/event-stream" : "application/json",
       ...(text === undefined ? {} : { "Content-Type": "application/json" }),
       ...(token ? { Authorization: `Bearer ${token}` } : {}),

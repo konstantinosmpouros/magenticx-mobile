@@ -16,7 +16,7 @@ What the app uses of the platform, first checked against `magenticx` at `3bb7938
 | How full the context is | Comes with every answer. `POST /conversations/{user}/{conversation}/compact`, and `/compact/undo` until the next message | In use |
 | Settings | `/preferences/{user}`, one document, written whole. `/providers/{user}`: list, on and off, check, and the search model | In use. Keys only change on the web |
 | Shared links | `GET /conversations/{user}/shares`, `DELETE …/{conversation}/share/{share}` | In use |
-| Account | `/auth/session`, `PATCH /account/{user}/profile`, `PUT` and `DELETE …/avatar`, `/auth/identities`, `POST /auth/sessions/revoke-all`, `/export/{user}` | In use. Linking another way to sign in and deleting the account stay on the web |
+| Account | `/auth/session`, `PATCH /account/{user}/profile`, `PUT` and `DELETE …/avatar`, `/auth/identities`, `GET /auth/sessions` and `DELETE …/{id}` (the devices; a platform without them shows only "Sign out everywhere"), `POST /auth/sessions/revoke-all`, `/export/{user}` | In use. Linking another way to sign in and deleting the account stay on the web |
 | Live answers | Server-sent events, resumable from the last event | In use, on the Android emulator. To be tried on real phones |
 | Stopping an answer | `POST /inference/runs/{user}/{run}/cancel` | In use |
 | Running answers | `GET /inference/runs/{user}?status=active` | In use |
@@ -74,6 +74,7 @@ Each build's own entry is in `app.config.ts`, which also asks Android to verify 
 - The code is single use, lives 60 seconds, and is worthless without the verifier. Redis keeps its hash, never a token.
 - The address that opens the app is fixed on the server, never read from the request. In production it is a verified `https` link: PKCE protects a caught code, but only a verified link stops another app from starting the sign-in itself. A custom scheme is for development only.
 - Tokens never appear in a URL.
+- Every request says which app and phone it comes from, in its `User-Agent`: `magenticX/1.0.0 (Android 16; Pixel 8)` (`src/shared/session/agent.ts`). The platform shows it in the person's list of devices, so the two shapes change together.
 - Rotation and reuse detection stay as they are. The app refreshes one at a time and retries at once: a retry later than 30 seconds counts as theft and ends the session.
 - "Log out everywhere" and account deletion work on app sessions exactly as on web ones. App sessions last as long as web ones (12 idle days, 20 at most). Records of ended sessions are pruned after 20 days, so a longer app session needs them kept as long as itself.
 

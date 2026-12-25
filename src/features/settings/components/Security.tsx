@@ -6,12 +6,12 @@ import { StyleSheet, View } from "react-native";
 import { Icon } from "@/shared/ui/Icon";
 import { PROVIDER_NAMES, ProviderMark, type Provider } from "@/shared/ui/ProviderMark";
 import { Row } from "@/shared/ui/Row";
-import { toast } from "@/shared/ui/toast";
 import { colors as palette } from "@/shared/theme/tokens";
 
-import { removeMethod, signInMethods, signOutEverywhere } from "../account";
+import { removeMethod, signInMethods } from "../account";
 import { useHeld } from "../held";
-import { Ask, Group, InBrowser, Line, NotHere, Note, useDay, useSaid } from "./parts";
+import { Devices } from "./Devices";
+import { Ask, Group, InBrowser, NotHere, Note, useDay, useSaid } from "./parts";
 import { Connect } from "./Providers";
 import { Plate } from "./ProviderPlate";
 
@@ -34,16 +34,9 @@ export function Security({ onLeft }: { onLeft: () => void }) {
   const day = useDay();
   const said = useSaid();
   const { value, state } = useHeld(signInMethods);
-  /** Which one is being connected, or taken away, and whether to leave everywhere. */
+  /** Which one is being connected, or taken away. */
   const [linking, setLinking] = useState<string | null>(null);
   const [removing, setRemoving] = useState<{ id: string; name: string } | null>(null);
-  const [leaving, setLeaving] = useState(false);
-
-  const leave = async () => {
-    setLeaving(false);
-    if (await signOutEverywhere()) toast(t("settings.security.everywhereFailed"));
-    else onLeft();
-  };
   return (
     <>
       {value ? (
@@ -90,16 +83,7 @@ export function Security({ onLeft }: { onLeft: () => void }) {
       ) : (
         <NotHere state={state} onRetry={() => void signInMethods.bring()} />
       )}
-      <Group title={t("settings.security.devices")}>
-        <Line
-          here
-          icon="devices"
-          label={t("settings.security.everywhere")}
-          line={t("settings.security.everywhereLine")}
-          onPress={() => setLeaving(true)}
-        />
-      </Group>
-      <Note>{t("settings.security.everywhereNote")}</Note>
+      <Devices onLeft={onLeft} />
       <InBrowser
         open={linking !== null}
         title={t("settings.security.connectTitle", { name: linking })}
@@ -117,15 +101,6 @@ export function Security({ onLeft }: { onLeft: () => void }) {
           setRemoving(null);
         }}
         onClose={() => setRemoving(null)}
-      />
-      <Ask
-        open={leaving}
-        title={t("settings.security.everywhereTitle")}
-        body={t("settings.security.everywhereBody")}
-        yes={t("settings.security.everywhereYes")}
-        no={t("settings.security.everywhereNo")}
-        onYes={() => void leave()}
-        onClose={() => setLeaving(false)}
       />
     </>
   );

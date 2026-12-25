@@ -14,6 +14,7 @@ type Call = {
   token?: string;
   body?: unknown;
   credentials?: string;
+  agent?: string;
 };
 /** A live answer the test writes itself, frame by frame. */
 export class LiveAnswer {
@@ -75,6 +76,7 @@ export const platform = {
         path: new URL(address).pathname.replace("/api/v1", ""),
         query: new URL(address).search,
         method: init.method ?? "GET",
+        agent: headers["User-Agent"],
         token: headers.Authorization?.replace("Bearer ", ""),
         body:
           init.body instanceof FormData
