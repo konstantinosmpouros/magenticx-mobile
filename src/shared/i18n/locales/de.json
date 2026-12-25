@@ -323,12 +323,8 @@
       "endNo": "Behalten",
       "endDone": "Der Link wurde beendet"
     },
-    "privacy": {
-      "title": "Datenschutz und Export",
-      "privacy": "Datenschutz",
-      "improve": "Das Modell verbessern",
-      "improveLine": "Deine Unterhaltungen helfen, künftige Modelle zu trainieren",
-      "export": "Daten exportieren",
+    "export": {
+      "title": "Daten exportieren",
       "all": "Alles",
       "allLine": "Unterhaltungen, Dateien, Agents, Skills und Einstellungen",
       "light": "Ohne Anhänge",

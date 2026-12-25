@@ -323,12 +323,8 @@
       "endNo": "Conserver",
       "endDone": "Le lien est désactivé"
     },
-    "privacy": {
-      "title": "Confidentialité et export",
-      "privacy": "Confidentialité",
-      "improve": "Améliorer le modèle",
-      "improveLine": "Vos conversations aident à entraîner de futurs modèles",
-      "export": "Exporter les données",
+    "export": {
+      "title": "Exporter les données",
       "all": "Tout",
       "allLine": "Conversations, fichiers, agents, compétences et paramètres",
       "light": "Sans pièces jointes",

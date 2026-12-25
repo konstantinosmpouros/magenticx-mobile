@@ -323,12 +323,8 @@
       "endNo": "Keep it",
       "endDone": "The link has ended"
     },
-    "privacy": {
-      "title": "Privacy and export",
-      "privacy": "Privacy",
-      "improve": "Improve the model",
-      "improveLine": "Your conversations help train future models",
-      "export": "Export data",
+    "export": {
+      "title": "Export data",
       "all": "Everything",
       "allLine": "Conversations, files, agents, skills and settings",
       "light": "Without attachments",

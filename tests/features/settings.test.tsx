@@ -29,7 +29,7 @@ const provider = (id: string, name: string, state: string) => ({
 });
 const CHOSEN = {
   ...{ suggestionsEnabled: false, showMessageTokenUsage: true, searchPastConvs: false },
-  ...{ useMemory: true, improveModel: false, personality: "default", voiceModeVoice: "marin" },
+  ...{ useMemory: true, personality: "default", voiceModeVoice: "marin" },
   customInstructions: { enabled: false, nickname: "", occupation: "Baker", traits: "", about: "" },
 };
 let kept: Record<string, unknown> = CHOSEN;
@@ -209,7 +209,7 @@ it("waits with an export while the platform asks for it", async () => {
   platform.answers["/export/u1/status"] = () => ({
     ...{ enabled: true, availableAt: from(3), cooldownMinutes: 10_080 },
   });
-  await openAt("Privacy and export");
+  await openAt("Export data");
   expect(await screen.findByText(/One export a week\. Again from/)).toBeTruthy();
   expect(screen.getByRole("button", { name: "Everything" })).toBeDisabled();
 });

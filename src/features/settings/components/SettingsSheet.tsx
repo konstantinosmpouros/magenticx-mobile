@@ -17,7 +17,7 @@ import { Instructions } from "./Instructions";
 import { LinkPage, Links } from "./Links";
 import type { Page } from "./pages";
 import { Personal } from "./Personal";
-import { Privacy } from "./Privacy";
+import { ExportData } from "./Export";
 import { ProviderPage, Providers } from "./Providers";
 import { Security } from "./Security";
 import { Voices } from "./Voices";
@@ -62,7 +62,7 @@ export function SettingsSheet({ account, onSignOut }: SettingsSheetProps) {
     archive: t("settings.archive"),
     links: t("settings.links.title"),
     link: page.title ?? "",
-    privacy: t("settings.privacy.title"),
+    export: t("settings.export.title"),
     account: t("settings.account.title"),
     name: t("settings.account.name"),
     security: t("settings.security.title"),
@@ -98,7 +98,7 @@ export function SettingsSheet({ account, onSignOut }: SettingsSheetProps) {
       {page.name === "archive" ? <Archive onOpen={read} /> : null}
       {page.name === "links" ? <Links go={go} /> : null}
       {page.name === "link" ? <LinkPage id={id} onOpen={read} onDone={back} /> : null}
-      {page.name === "privacy" ? <Privacy /> : null}
+      {page.name === "export" ? <ExportData /> : null}
       {page.name === "account" ? <Account name={account.name} go={go} /> : null}
       {page.name === "name" ? <Name onDone={back} /> : null}
       {page.name === "help" ? <Help /> : null}

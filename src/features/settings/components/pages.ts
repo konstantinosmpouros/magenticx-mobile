@@ -9,7 +9,7 @@ export type PageName =
   | "archive"
   | "links"
   | "link"
-  | "privacy"
+  | "export"
   | "account"
   | "name"
   | "security"

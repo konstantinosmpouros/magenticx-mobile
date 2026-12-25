@@ -1802,6 +1802,19 @@ export const AuthConfigSchema = z.record(z.string(), z.unknown()).transform((raw
 }));
 export type AuthConfig = z.infer<typeof AuthConfigSchema>;
 
+// GET /auth/oidc/choice (public): the account that is open at the provider, for
+// "this one, or another?". Without a name the provider would not say who it is.
+export const AccountChoiceSchema = z.record(z.string(), z.unknown()).transform((raw) => ({
+  label: typeof raw.label === "string" ? raw.label : "",
+  brand: signInBrand(raw.brand),
+  name: typeof raw.name === "string" && raw.name.trim() ? raw.name.trim() : null,
+  email: typeof raw.email === "string" && raw.email ? raw.email : null,
+  // False when the sign-in began in the mobile app or in Settings: closing the
+  // question must then lead back there, so anything unclear reads as false.
+  startedHere: raw.startedHere === true,
+}));
+export type AccountChoice = z.infer<typeof AccountChoiceSchema>;
+
 const SignInMethodSchema = z.record(z.string(), z.unknown()).transform((raw) => {
   const provider = typeof raw.provider === "string" ? raw.provider : "";
   return {
@@ -1837,6 +1850,38 @@ export type SignInMethods = z.infer<typeof SignInMethodsSchema>;
 
 // POST /auth/identities/link: where the browser goes to prove the new method.
 export const SignInLinkStartSchema = z.object({ url: z.string().min(1) });
+
+// One place the account is signed in: a browser, or the phone app. The names
+// come from what the device said about itself, so any of them may be missing.
+const DeviceSessionSchema = z
+  .object({ id: z.string().min(1) })
+  .passthrough()
+  .transform((raw) => {
+    const name = (value: unknown) => (typeof value === "string" && value.trim() ? value.trim() : null);
+    return {
+      id: raw.id,
+      kind: raw.kind === "app" ? ("app" as const) : ("web" as const),
+      device: name(raw.device),
+      system: name(raw.system),
+      browser: name(raw.browser),
+      current: raw.current === true,
+      createdAt: isoOrNull(raw.createdAt),
+      lastSeenAt: isoOrNull(raw.lastSeenAt),
+    };
+  });
+export type DeviceSession = z.infer<typeof DeviceSessionSchema>;
+
+// GET /auth/sessions, in the bridge's order (this one first, then the most
+// recently active). A row without an id is skipped: it could not be signed out.
+export const DeviceSessionsSchema = z.record(z.string(), z.unknown()).transform((raw) => ({
+  sessions: Array.isArray(raw.sessions)
+    ? raw.sessions.flatMap((row) => {
+        const parsed = DeviceSessionSchema.safeParse(row);
+        return parsed.success ? [parsed.data] : [];
+      })
+    : [],
+}));
+export type DeviceSessions = z.infer<typeof DeviceSessionsSchema>;
 
 // ---------------------------------------------------------------------------
 // Tool-result image blocks

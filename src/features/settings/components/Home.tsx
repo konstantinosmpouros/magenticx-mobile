@@ -106,8 +106,8 @@ export function Home({ account, go, onSignOut }: HomeProps) {
             />
             <Line
               icon="database"
-              label={t("settings.privacy.title")}
-              onPress={() => go({ name: "privacy" })}
+              label={t("settings.export.title")}
+              onPress={() => go({ name: "export" })}
             />
           </Group>
           <Group title={t("settings.you")}>
