@@ -33,8 +33,6 @@ const mockRouter = {
   canGoBack: () => true,
 };
 const mockResume = jest.fn();
-// The way in has its own test: here the screens are already up.
-jest.mock("@/shared/ui/dock/useIntro", () => ({ useIntro: () => null }));
 jest.mock("@/core", () => ({
   ...jest.requireActual("@/core"),
   resumeInferenceRun: (...said: unknown[]) => mockResume(...said),

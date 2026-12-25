@@ -12,6 +12,7 @@ import {
   underFloor,
   PRINT_HEIGHT,
   standOn,
+  fallFrames,
   mixFrames,
   TEXT_LINE,
   type DockShape,
@@ -34,7 +35,6 @@ const SHAPES: DockShape[] = [
   "call",
   "inside",
   "mark",
-  "caught",
 ];
 
 it("draws a complete outline at every moment of every change of shape", () => {
@@ -120,6 +120,25 @@ it("sends the pet to the spot the screen gives, and hides it there", () => {
     petSize: 80,
     hidden: 1,
   });
+});
+
+it("goes from the logo to the first screen without the pet leaving the middle", () => {
+  for (const phone of PHONES)
+    for (const to of [frameFor("play", phone), frameFor("field", phone)]) {
+      const from = frameFor("mark", phone);
+      expect(fallFrames(from, to, 0).petY).toBeCloseTo(from.petY);
+      expect(fallFrames(from, to, 1)).toEqual(mixFrames(from, to, 1));
+      const [low, high] = [from.petY, to.petY].sort((a, b) => a - b);
+      let size = 0;
+      for (let step = 0; step <= 40; step++) {
+        const { petX, petY, petSize } = fallFrames(from, to, step / 40);
+        expect(petX).toBeCloseTo(phone.width / 2);
+        expect(petY).toBeGreaterThanOrEqual(low - 0.01);
+        expect(petY).toBeLessThanOrEqual(high + 0.01);
+        expect(petSize).toBeGreaterThanOrEqual(size);
+        size = petSize;
+      }
+    }
 });
 
 it("has the logo where the splash screen has it", () => {

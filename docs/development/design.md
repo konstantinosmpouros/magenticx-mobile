@@ -32,14 +32,14 @@ The app has its own look. It shares the platform's name, logo and pet, not its s
 | `inside` | Avatar | The same two controls on the same spot, and the pet flies into the character |
 | `away` | Waiting for the browser, after an approval | Only the pet |
 | `mark` | The start of the app | The logo in the middle, as large and in the same place as on the splash screen. Its ball is not yet the pet |
-| `caught` | Right after signing in | The magnet has closed around the pet: the logo again, a little larger |
 
-**The way in is the logo coming alive** (`useIntro.ts`), once per start:
+**The way in is one movement, from the icon to home** (`src/shared/ui/arrival`), once per start. One rule holds for all of it: **nothing appears and nothing fades. A part comes from an edge of the screen or out of a part that is already there**, and leaves the same way.
 
-1. The splash screen's logo stays. Its ball becomes the pet, the magnet falls to the bottom of the screen. At sign-in it lies there closed for a moment and opens into the two ways in, and the pet springs out. For someone who is already signed in it opens at once into home's text field.
-2. After signing in the pet is glad, the two pills come back up and close around it with a small click, and the logo opens into home.
+1. The splash screen's logo stays for a moment. Its ball grows into the pet, in the middle, where the pet stays all the way. The magnet falls from around it and parts into the two ways in (`fallFrames`: the way is bent through the closed bar, so it never stops there). The words come from the right, the buttons' names from the ends of the buttons, the small print from below.
+2. The words change like a belt: the new line pushes the old one out to the left, at the same pace (`glide.ts` has one pace for everything).
+3. After signing in the pet is glad, the words leave, and the two pills come back up as home's one text field. Home's controls glide in from the edge beside them.
 
-The first takes about a second and nobody waits for it: the app loads behind it. With reduced motion there is no intro. **A new size of the splash picture (`app.config.ts`) goes into `SPLASH_UNIT` too**, or the logo jumps.
+For someone who is already signed in the logo falls straight into home's text field. The app loads behind it, so nobody waits. After it the parts of a screen are simply there: `useArrival` says which stage it is, and `Arrives` and `glideIn` move a part. With reduced motion there is no way in. **A new size of the splash picture (`app.config.ts`) goes into `SPLASH_UNIT` too**, or the logo jumps.
 
 A screen says what the dock shows with `useDock(...)`. The dock is drawn once, above the navigation (`src/shared/ui/dock`). Its shape is one set of numbers, so a change of screen is a change of numbers and the shape flows. **The pet is the bar's last control and turns into the button that sends** as soon as there is something to send, and back when there is not. In a dictation the same place ends it.
 

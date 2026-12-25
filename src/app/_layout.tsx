@@ -22,6 +22,7 @@ import { usePreferences, usePreferencesReady } from "@/shared/preferences";
 import { nameOf, useSession } from "@/shared/session";
 import { useAppFonts } from "@/shared/theme/useAppFonts";
 import { useTheme } from "@/shared/theme/useTheme";
+import { useArrival } from "@/shared/ui/arrival";
 import { Dock } from "@/shared/ui/dock";
 import { MenuHost } from "@/shared/ui/menu";
 import { SidePanel, usePanels } from "@/shared/ui/panels";
@@ -39,6 +40,7 @@ export default function RootLayout() {
   const fonts = useAppFonts();
   const remembered = usePreferencesReady();
   const { status, user, provider, leave } = useSession();
+  const arriving = useArrival((arrival) => arrival.stage !== "here");
   const signedIn = status === "signedIn";
   const ready = fonts && remembered && status !== "restoring";
   const language = usePreferences((preferences) => preferences.language);
@@ -74,10 +76,11 @@ export default function RootLayout() {
         <SidePanel panel={signedIn ? <ConversationsPanel /> : null}>
           <Stack screenOptions={{ headerShown: false }}>
             <Stack.Protected guard={!signedIn}>
-              <Stack.Screen name="sign-in" options={{ animation: "fade" }} />
+              <Stack.Screen name="sign-in" options={{ animation: "none" }} />
             </Stack.Protected>
             <Stack.Protected guard={signedIn}>
-              <Stack.Screen name="index" options={{ animation: "fade" }} />
+              {/* From sign-in its parts glide in by themselves, so the screen under them only changes hands. */}
+              <Stack.Screen name="index" options={{ animation: arriving ? "none" : "fade" }} />
               {/* A conversation is a place next to home, not a page under it. */}
               <Stack.Screen
                 name="chat/[id]"

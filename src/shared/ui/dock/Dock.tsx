@@ -41,6 +41,7 @@ import {
   BODY_SHARE,
   CAPTION,
   DOCK_CLEARANCE,
+  fallFrames,
   frameFor,
   halfPath,
   haloPath,
@@ -71,6 +72,8 @@ const PET_SIZE = 360;
 /** In the dock itself it is smaller than this, everywhere else far larger. */
 const SMALL_PET = 100;
 const EASE = Easing.bezier(0.22, 1, 0.36, 1);
+/** On the way in: it lets go softly, like something that falls, and lands without a stop. */
+const SWEEP = Easing.bezier(0.45, 0.05, 0.15, 1);
 const FADE_HEIGHT = 56;
 /** Room for the one line above the dock, so the page has faded out before it. */
 export const HINT_HEIGHT = 72;
@@ -82,7 +85,9 @@ const holdsText = (shape: DockShape) => shape === "field" || shape === "composer
 function timeFor(before: DockShape, shape: DockShape, from: DockFrame, to: DockFrame): number {
   if (before === shape) return 200;
   if (before === "write" || shape === "write") return 420;
-  if (before === "mark" || shape === "caught") return 800;
+  if (before === "mark") return 1150;
+  // Out of sight, the two ways in come back as the one text field.
+  if (before === "away" && shape === "field") return 900;
   return from.open !== to.open || from.halo !== to.halo ? 750 : 500;
 }
 
@@ -97,17 +102,28 @@ function useFrame(shape: DockShape, spot: PetSpot | undefined, text: number, flo
   const to = useSharedValue(target);
   const progress = useSharedValue(1);
   const before = useRef(shape);
-  const frame = useDerivedValue(() => mixFrames(from.get(), to.get(), progress.get()));
+  /** The logo is on its way down. */
+  const falls = useSharedValue(false);
+  const frame = useDerivedValue(() =>
+    (falls.get() ? fallFrames : mixFrames)(from.get(), to.get(), progress.get()),
+  );
+  /** Until when it is on its way in. */
+  const arriving = useRef(0);
   useEffect(() => {
+    // The field measures itself as it comes in: that may not start the way in again, and shorter.
+    if (before.current === shape && Date.now() < arriving.current) return to.set(target);
     const duration = timeFor(before.current, shape, to.get(), target);
+    const arrives = duration > 750;
+    arriving.current = arrives ? Date.now() + duration : 0;
+    from.set((falls.get() ? fallFrames : mixFrames)(from.get(), to.get(), progress.get()));
+    falls.set(before.current === "mark" && shape !== "mark");
     before.current = shape;
-    from.set(mixFrames(from.get(), to.get(), progress.get()));
     to.set(target);
     progress.set(0);
     progress.set(
       withTiming(1, {
         duration,
-        easing: EASE,
+        easing: arrives ? SWEEP : EASE,
         reduceMotion: ReduceMotion.System,
       }),
     );
@@ -139,19 +155,20 @@ const NOBODY_YET: DockConfig["pet"] = { state: "idle", label: "" };
 
 export function Dock() {
   const config = useDockStore((store) => store.config);
-  const intro = useIntro(config?.shape);
-  // On the way in only the logo is there, also before the first screen has said what it shows.
-  const shown = intro
+  const alone = useIntro(config !== null);
+  // At the start only the logo is there, also before the first screen has said what it shows.
+  const shown: DockConfig | null = alone
     ? {
-        shape: intro,
+        shape: "mark",
         pet: config?.pet ?? NOBODY_YET,
-        under: config?.mode ? MODES_HEIGHT : config?.under,
+        // Its place is the splash screen's, whatever will stand under the dock.
+        under: MODES_HEIGHT,
       }
     : config;
-  return shown ? <DockView config={shown} intro={intro !== null} /> : null;
+  return shown ? <DockView config={shown} /> : null;
 }
 
-function DockView({ config, intro }: { config: DockConfig; intro: boolean }) {
+function DockView({ config }: { config: DockConfig }) {
   const { t } = useTranslation();
   const { colors } = useTheme();
   const { composer } = config;
@@ -216,7 +233,11 @@ function DockView({ config, intro }: { config: DockConfig; intro: boolean }) {
       ],
     };
   });
-  const ball = useAnimatedStyle(() => ({ opacity: frame.value.ball }));
+  // The pet's drawing is a little smaller than the logo's ball: the ball shrinks into it, not around it.
+  const ball = useAnimatedStyle(() => ({
+    opacity: frame.value.ball,
+    transform: [{ scale: 0.86 + 0.14 * frame.value.ball }],
+  }));
   const leftDip = useAnimatedStyle(() => ({ transform: [{ translateY: pose.value.dipLeft }] }));
   const rightDip = useAnimatedStyle(() => ({ transform: [{ translateY: pose.value.dipRight }] }));
 
@@ -229,7 +250,7 @@ function DockView({ config, intro }: { config: DockConfig; intro: boolean }) {
         : config.pet.onPress;
   const rects = actionRects(target);
   const call = isCall(config.shape);
-  const Action = call ? DockCallButton : DockActionButton;
+  const away = config.shape === "away";
   const free = target.open === 1 && target.hidden === 0 && !writing && haloShare(target) === 0;
   // Where the page starts to fade, a line higher when a hint sits above the dock.
   const files = useFilesHeight();
@@ -242,13 +263,6 @@ function DockView({ config, intro }: { config: DockConfig; intro: boolean }) {
 
   return (
     <Animated.View pointerEvents="box-none" style={[StyleSheet.absoluteFill, lifted]}>
-      {/* The screen waits behind the logo, and comes up as the magnet opens. */}
-      {intro ? (
-        <Animated.View
-          exiting={FadeOut.duration(420)}
-          style={[StyleSheet.absoluteFill, { backgroundColor: colors.background }]}
-        />
-      ) : null}
       <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, faded]}>
         {/* The page fades out before it reaches the dock. */}
         <Svg width={width} height={FADE_HEIGHT} style={[styles.band, { top: floor }]}>
@@ -313,7 +327,7 @@ function DockView({ config, intro }: { config: DockConfig; intro: boolean }) {
             size={PET_SIZE}
             state={playing ? mood : config.pet.state}
             glow={free}
-            carried={playing || intro || config.shape === "caught"}
+            carried={playing || config.shape === "mark"}
             // Somebody else is seen instead of it, or the button it turned into.
             hidden={target.hidden === 1 || button}
             small={target.petSize < SMALL_PET}
@@ -328,18 +342,28 @@ function DockView({ config, intro }: { config: DockConfig; intro: boolean }) {
       {config.actions ? (
         // Keyed by what they say: new actions are new buttons, fading in where the dock comes to rest.
         // A call's two stay the same ones, whatever their state and whoever's face is above them.
-        <View
-          key={call ? "call" : `${config.shape} ${config.actions.left.label}`}
-          pointerEvents="box-none"
-          style={[StyleSheet.absoluteFill, playing && styles.above]}
+        <Animated.View
+          key={call ? "call" : config.actions.left.label}
+          pointerEvents={away ? "none" : "box-none"}
+          accessibilityElementsHidden={away}
+          importantForAccessibility={away ? "no-hide-descendants" : "auto"}
+          style={[StyleSheet.absoluteFill, playing && styles.above, sunk]}
         >
           <Animated.View pointerEvents="box-none" style={[StyleSheet.absoluteFill, leftDip]}>
-            <Action action={config.actions.left} rect={rects.left} />
+            {call ? (
+              <DockCallButton action={config.actions.left} rect={rects.left} />
+            ) : (
+              <DockActionButton action={config.actions.left} rect={rects.left} side={-1} />
+            )}
           </Animated.View>
           <Animated.View pointerEvents="box-none" style={[StyleSheet.absoluteFill, rightDip]}>
-            <Action action={config.actions.right} rect={rects.right} />
+            {call ? (
+              <DockCallButton action={config.actions.right} rect={rects.right} />
+            ) : (
+              <DockActionButton action={config.actions.right} rect={rects.right} side={1} />
+            )}
           </Animated.View>
-        </View>
+        </Animated.View>
       ) : null}
       {composer ? (
         <>
@@ -359,14 +383,16 @@ function DockView({ config, intro }: { config: DockConfig; intro: boolean }) {
             </View>
           ) : null}
           <DockFiles bottom={rects.left.top} left={rects.left.left} width={rects.left.width} />
-          <DockTextField
-            key={config.shape}
-            composer={composer}
-            frame={frame}
-            target={target}
-            turned={turned}
-            button={button}
-          />
+          <Animated.View pointerEvents="box-none" style={[StyleSheet.absoluteFill, sunk]}>
+            <DockTextField
+              key={config.shape}
+              composer={composer}
+              frame={frame}
+              target={target}
+              turned={turned}
+              button={button}
+            />
+          </Animated.View>
         </>
       ) : null}
 

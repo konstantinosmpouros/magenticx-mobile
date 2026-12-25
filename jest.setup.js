@@ -43,3 +43,6 @@ beforeAll(async () => {
   const { usePreferences } = require("@/shared/preferences");
   if (!usePreferences.persist.hasHydrated()) await usePreferences.persist.rehydrate();
 });
+
+// A test begins once the way into the app is over. The way in has tests of its own.
+beforeEach(() => require("@/shared/ui/arrival").useArrival.setState({ stage: "here" }));

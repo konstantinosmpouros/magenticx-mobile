@@ -1,6 +1,6 @@
 /** Under the dock, in reach of the thumb: text, voice or avatar. Drawn once, like the dock, so its mark slides. */
 import { useRouter } from "expo-router";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Pressable, StyleSheet } from "react-native";
 import Animated, {
@@ -15,6 +15,7 @@ import Animated, {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { useTheme } from "@/shared/theme/useTheme";
+import { glideIn, useArrival } from "@/shared/ui/arrival";
 import { Icon, type IconName } from "@/shared/ui/Icon";
 
 import { MODES, type Mode } from "./dockStore";
@@ -47,6 +48,7 @@ export function DockModes({ mode, taken }: DockModesProps) {
   const router = useRouter();
   const insets = useSafeAreaInsets();
 
+  const [arrives] = useState(() => useArrival.getState().stage === "flow");
   const index = MODES.indexOf(mode);
   const at = useSharedValue(index);
   useEffect(() => at.set(withTiming(index, MOVE)), [index, at]);
@@ -66,7 +68,9 @@ export function DockModes({ mode, taken }: DockModesProps) {
 
   return (
     <Animated.View
-      entering={FadeIn.duration(200)}
+      entering={
+        arrives ? glideIn({ y: 2 * MODES_HEIGHT + insets.bottom }, 120) : FadeIn.duration(200)
+      }
       exiting={FadeOut.duration(120)}
       pointerEvents="box-none"
       style={[styles.place, { bottom: underFloor(insets.bottom) }]}

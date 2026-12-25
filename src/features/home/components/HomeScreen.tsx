@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { useAim } from "@/shared/commands";
 import { useTheme } from "@/shared/theme/useTheme";
+import { useArrival } from "@/shared/ui/arrival";
 import { useDock } from "@/shared/ui/dock";
 import { TopBar } from "@/shared/ui/modes";
 import { useWorkspace } from "@/shared/workspace";
@@ -14,6 +15,7 @@ import { useWorkspace } from "@/shared/workspace";
 import { PrivateSwitch, PrivateWords } from "./PrivateSwitch";
 
 const PLEASED_MS = 1800;
+const SETTLED_MS = 1600;
 
 export function HomeScreen() {
   const { t } = useTranslation();
@@ -23,8 +25,14 @@ export function HomeScreen() {
   const agent = useWorkspace((work) => work.agents.find(({ id }) => id === work.agent)?.name);
   const begin = useWorkspace((work) => work.begin);
   const { aim, direct } = useAim();
+  const reach = useArrival((arrival) => arrival.reach);
   const [pleased, setPleased] = useState(false);
 
+  // The way in ends here: from now on the parts of a screen are simply there.
+  useEffect(() => {
+    const timer = setTimeout(() => reach("here"), SETTLED_MS);
+    return () => clearTimeout(timer);
+  }, [reach]);
   useEffect(() => {
     if (!pleased) return;
     const timer = setTimeout(() => setPleased(false), PLEASED_MS);

@@ -14,7 +14,9 @@ it("starts a real timer on touch, even with reduced motion, and never acts on a 
   startI18n();
   const onPress = jest.fn();
   const action = { label: "Approve", icon: "check", hold: true, onPress } as const;
-  await render(<DockActionButton action={action} rect={{ left: 0, width: 150, top: 0 }} />);
+  await render(
+    <DockActionButton side={-1} action={action} rect={{ left: 0, width: 150, top: 0 }} />,
+  );
   const button = screen.getByRole("button", { name: "Approve" });
   await act(async () => fireEvent(button, "pressIn"));
   expect(jest.mocked(withTiming).mock.calls[0][1]).toMatchObject({
@@ -30,7 +32,9 @@ it("lets a screen reader approve with its own deliberate gesture", async () => {
   startI18n();
   const onPress = jest.fn();
   const action = { label: "Approve", icon: "check", hold: true, onPress } as const;
-  await render(<DockActionButton action={action} rect={{ left: 0, width: 150, top: 0 }} />);
+  await render(
+    <DockActionButton side={-1} action={action} rect={{ left: 0, width: 150, top: 0 }} />,
+  );
   await act(async () => fireEvent(screen.getByRole("button"), "accessibilityTap"));
   expect(onPress).toHaveBeenCalledTimes(1);
 });

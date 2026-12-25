@@ -1,24 +1,23 @@
 /** The steps of signing in: ready, waiting for the browser, in, or what went wrong. */
-import * as Haptics from "expo-haptics";
 import { useEffect, useState } from "react";
 
 import { useSession } from "@/shared/session";
+import { GONE_MS } from "@/shared/ui/arrival";
 
 import { resumeSignIn, signInWith, type SignInResult } from "../api";
 import type { Provider } from "@/shared/ui/ProviderMark";
 
 export type SignInPhase = "ready" | "waiting" | Exclude<SignInResult, "cancelled">;
 
-/** Long enough to see the pet glad, and then the magnet close around it. */
+/** Long enough to see the pet glad. Then the words go, and home comes in where they left. */
 const GLAD_MS = 900;
-const CLICK_MS = 1350;
-const WELCOME_MS = 2100;
+const HOME_MS = GLAD_MS + GONE_MS;
 
 export function useSignIn() {
   // The web build comes back from the browser as a new page, in the middle of a sign-in.
   const [resumed] = useState(resumeSignIn);
   const [phase, setPhase] = useState<SignInPhase>(resumed ? "waiting" : "ready");
-  const [caught, setCaught] = useState(false);
+  const [leaving, setLeaving] = useState(false);
   const open = useSession((session) => session.open);
 
   // Closing the browser is a choice, not an error: back to where it was.
@@ -29,15 +28,10 @@ export function useSignIn() {
   }, [resumed]);
   useEffect(() => {
     if (phase !== "signedIn") return;
-    const close = setTimeout(() => setCaught(true), GLAD_MS);
-    const click = setTimeout(
-      () => void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => undefined),
-      CLICK_MS,
-    );
-    const enter = setTimeout(open, WELCOME_MS);
+    const leave = setTimeout(() => setLeaving(true), GLAD_MS);
+    const enter = setTimeout(open, HOME_MS);
     return () => {
-      clearTimeout(close);
-      clearTimeout(click);
+      clearTimeout(leave);
       clearTimeout(enter);
     };
   }, [phase, open]);
@@ -46,5 +40,5 @@ export function useSignIn() {
     setPhase("waiting");
     settle(await signInWith(provider));
   };
-  return { phase, caught, start };
+  return { phase, leaving, start };
 }

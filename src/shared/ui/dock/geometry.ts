@@ -11,20 +11,9 @@
  * `field` one text field from edge to edge with the pet free above it, `call` two round controls with the pet free,
  * `inside` the same two with the pet gone into something the screen draws. While something is written, `field` and `composer`
  * both become `write`: the text above, the controls below it, the pet as the last of them.
- * `mark` the logo itself in the middle of the screen, exactly where the splash screen has it, its ball not yet the pet, and
- * `caught` the same logo a little larger, with the pet as its ball. */
+ * `mark` the logo itself in the middle of the screen, exactly where the splash screen has it, its ball not yet the pet. */
 export type DockShape =
-  | "bar"
-  | "composer"
-  | "open"
-  | "away"
-  | "play"
-  | "field"
-  | "write"
-  | "call"
-  | "inside"
-  | "mark"
-  | "caught";
+  "bar" | "composer" | "open" | "away" | "play" | "field" | "write" | "call" | "inside" | "mark";
 
 /** Where the pet goes in, and how large it is there. */
 export type PetSpot = { x: number; y: number; size: number };
@@ -151,12 +140,10 @@ export const growthFor = (text: number): number => TEXT_TOP + text + UNDER_TEXT 
 
 /** One unit of the logo's drawing (BrandMark, 80 wide) on the splash screen: its picture is 120 wide there (app.config.ts). */
 const SPLASH_UNIT = (120 / 512) * 6.423;
-/** Larger with the pet in it, and still inside the strip the magnet is drawn in. */
-const CAUGHT_UNIT = 2.1;
 
 /** The logo in the middle of the screen. The magnet is drawn in its own strip and lifted from there. */
-function logoFrame(bar: DockFrame, height: number, flat: boolean): DockFrame {
-  const unit = flat ? SPLASH_UNIT : CAUGHT_UNIT;
+function logoFrame(bar: DockFrame, height: number): DockFrame {
+  const unit = SPLASH_UNIT;
   const cy = bar.bottom - 19 * unit;
   return {
     ...bar,
@@ -171,7 +158,7 @@ function logoFrame(bar: DockFrame, height: number, flat: boolean): DockFrame {
     drop: height / 2 + 20 * unit - bar.bottom,
     petY: height / 2 + 16.9 * unit,
     petSize: (16.2 * unit) / BODY_SHARE,
-    ball: flat ? 1 : 0,
+    ball: 1,
   };
 }
 
@@ -213,7 +200,7 @@ export function frameFor(
     ball: 0,
   };
   if (shape === "bar") return bar;
-  if (shape === "mark" || shape === "caught") return logoFrame(bar, height, shape === "mark");
+  if (shape === "mark") return logoFrame(bar, height);
   if (shape === "composer") {
     // One side alone, as in `field`. Its end and the round share a centre, so the round grows out of it.
     return {
@@ -323,6 +310,32 @@ export function mixFrames(from: DockFrame, to: DockFrame, progress: number): Doc
     foot: mix(from.foot, to.foot),
     ball: mix(from.ball, to.ball),
   };
+}
+
+/** The closed magnet from edge to edge. */
+function lying({ left, right, bottom }: DockFrame) {
+  "worklet";
+  return { left, right, cx: (left + right) / 2, cy: bottom - 36 };
+}
+
+/**
+ * The way from the logo to the first screen, bent through a third frame, so it never
+ * stops there: the magnet falls and lies down, still in one piece, while its ball grows
+ * into the pet in the middle, and parts only as it lands.
+ */
+export function fallFrames(from: DockFrame, to: DockFrame, progress: number): DockFrame {
+  "worklet";
+  const { petX, petY, petSize, play, climb, yields, page } = to;
+  const { left, right, cx, cy } = lying(to);
+  const lies = { left, right, cx, cy, outer: OUTER, inner: INNER, open: 0, foot: DOCK_HEIGHT / 2 };
+  const pet = { petX, petY, petSize, play, climb, yields, page, ball: 0, drop: 0 };
+  const via = { ...to, ...lies, ...pet, top: to.bottom - DOCK_HEIGHT };
+  // `climb` counts only once the pet plays: held from the start, the pet stays in the middle.
+  return mixFrames(
+    mixFrames({ ...from, climb }, via, progress),
+    mixFrames(via, to, progress),
+    progress,
+  );
 }
 
 /** The same frame with its controls pressed down by `by` points. */

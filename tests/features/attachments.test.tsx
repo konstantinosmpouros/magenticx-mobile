@@ -11,8 +11,6 @@ import { Dock } from "@/shared/ui/dock";
 import { useDockStore } from "@/shared/ui/dock/dockStore";
 import { usePanels } from "@/shared/ui/panels";
 
-// The way in has its own test: here the screens are already up.
-jest.mock("@/shared/ui/dock/useIntro", () => ({ useIntro: () => null }));
 jest.mock("expo-document-picker", () => ({ getDocumentAsync: jest.fn() }));
 jest.mock("expo-image-picker", () => ({
   launchImageLibraryAsync: jest.fn(),

@@ -23,6 +23,7 @@ import { useDraftFiles } from "@/shared/attachments";
 import { forgetCommand, spendCommand, useDraftCommand } from "@/shared/commands";
 import { typography } from "@/shared/theme/tokens";
 import { useTheme } from "@/shared/theme/useTheme";
+import { glideIn, useArrival } from "@/shared/ui/arrival";
 import { Icon } from "@/shared/ui/Icon";
 import { usePanels, type PanelSubject } from "@/shared/ui/panels";
 import { Txt } from "@/shared/ui/Txt";
@@ -72,6 +73,9 @@ export function DockTextField({ composer, frame, target, turned, button }: DockT
   const openSheet = usePanels((panels) => panels.openSheet);
   const sheet = usePanels((panels) => panels.sheet);
 
+  const [arrives] = useState(() => useArrival.getState().stage === "flow");
+  // Straight from the logo the bar is still falling: what is in it waits until it has a place.
+  const [wait] = useState(() => (Date.now() - useArrival.getState().since < 200 ? 340 : 0));
   const field = useRef<TextInputInstance>(null);
   /** The field keeps its own text: written back into it at every letter, fast typing loses some. */
   const draft = useRef("");
@@ -212,7 +216,8 @@ export function DockTextField({ composer, frame, target, turned, button }: DockT
 
   return (
     <Animated.View
-      entering={FadeIn.delay(220).duration(200)}
+      // On the way in its contents come through the bar from its end: beside it, in the page's own colour, nobody sees them.
+      entering={arrives ? glideIn({ x: right - left }, wait) : FadeIn.delay(220).duration(200)}
       exiting={FadeOut.duration(80)}
       pointerEvents="box-none"
       style={StyleSheet.absoluteFill}
@@ -339,7 +344,7 @@ export function DockTextField({ composer, frame, target, turned, button }: DockT
       ) : null}
       {dictating ? null : (
         <Animated.View
-          entering={FadeIn.duration(200)}
+          entering={arrives ? undefined : FadeIn.duration(200)}
           style={[styles.control, row, { left: 0 }, beside]}
         >
           <Pressable

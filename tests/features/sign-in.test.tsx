@@ -18,6 +18,7 @@ beforeEach(() => {
   jest.useFakeTimers();
   startI18n();
   open.mockClear();
+  answer.mockReset();
   useSession.setState({ status: "signedOut", open });
 });
 afterEach(() => jest.useRealTimers());
@@ -37,9 +38,10 @@ it("plays until someone signs in, then lets them in", async () => {
   expect(answer).toHaveBeenLastCalledWith("oracle");
   expect(dock()?.pet.state).toBe("happy");
   await act(async () => jest.advanceTimersByTime(1000));
-  expect(dock()?.shape).toBe("caught");
+  // The two ways in come back as home's field before home is there.
+  expect(dock()?.shape).toBe("field");
   expect(open).not.toHaveBeenCalled();
-  await act(async () => jest.advanceTimersByTime(1200));
+  await act(async () => jest.advanceTimersByTime(400));
   expect(open).toHaveBeenCalledTimes(1);
 });
 
@@ -54,7 +56,10 @@ it("shows the terms and the privacy policy before anyone signs in", async () => 
 it("asks nobody twice while the browser is open", async () => {
   answer.mockReturnValue(new Promise(() => undefined));
   await signIn();
-  expect(dock()?.actions).toBeUndefined();
+  // The two buttons have sunk with their names on them, and a late tap does nothing.
+  expect(dock()?.shape).toBe("away");
+  await act(async () => dock()?.actions?.left.onPress());
+  expect(answer).toHaveBeenCalledTimes(1);
 });
 
 it("goes back quietly when the browser is closed", async () => {
