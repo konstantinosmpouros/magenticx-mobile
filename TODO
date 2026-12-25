@@ -2,8 +2,7 @@ magenticX mobile: pending work only. Delete a task when it is done and confirmed
 
 Platform (work in the magenticx repo)
 - Once the app is further on: check that merging feat/mobile-app-sign-in broke no flow of the platform, and fix the bridge if it did
-- Turn on the app's sign-in in production. Done: the link in the app, the page and the server rules in the platform. Done too: the first upload, and the SHA-256 of Google's three certificates in the platform's assetlinks.json, not released yet. Remains: `APP_SIGN_IN_RETURNS=app=https://agents.magenticx.com/app/sign-in` on the bridge in docker-compose-denis.yaml
-- Release the devices list and the new privacy policy (written in the magenticx repo, not yet committed there), and put a contact address in the policy: Google Play asks for one
+- Put a contact address in the platform's privacy policy: Google Play asks for one
 - Add phone push as a channel of the notification plan (plans/04-notifications-and-pwa.md)
 
 App
@@ -26,4 +25,4 @@ App
 - See the five new languages on the emulator (long labels: French and German buttons), and the devices list once the platform has it
 
 Release
-- Upload the build of `main` to Google Play's internal testing once the owner approves it: a second job after the build, in a GitHub environment that asks for their approval. Done: the account, the app in it, the upload key, a signed build on every push to main. Remains: the first upload by hand, access for GitHub without a stored key, the job (docs/development/releasing.md)
+- Upload the build of `main` to Google Play's internal testing once the owner approves it: a second job after the build, in a GitHub environment that asks for their approval. Done: the account, the app in it, the upload key, a signed build on every push to main. Done too: the first upload by hand. Remains: access for GitHub without a stored key, the job (docs/development/releasing.md)
