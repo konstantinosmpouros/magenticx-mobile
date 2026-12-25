@@ -26,4 +26,4 @@ App
 - See the five new languages on the emulator (long labels: French and German buttons), and the devices list once the platform has it
 
 Release
-- Upload each Android build to Google Play's internal testing by itself. Done: the account, the app in it, GitHub builds it on every push. Remains: the upload key in the repository's google-play environment, the first upload by hand, access for GitHub (docs/development/releasing.md)
+- Upload the build of `main` to Google Play's internal testing once the owner approves it: a second job after the build, in a GitHub environment that asks for their approval. Done: the account, the app in it, the upload key, a signed build on every push to main. Remains: the first upload by hand, access for GitHub without a stored key, the job (docs/development/releasing.md)
