@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 
 import { REALTIME_VOICES } from "@/core";
+import { LANGUAGES } from "@/shared/i18n";
 import { usePreferences, type ThemeChoice } from "@/shared/preferences";
 import { spacing } from "@/shared/theme/tokens";
 import { Choice } from "@/shared/ui/Choice";
@@ -15,12 +16,6 @@ import { preferences } from "../preferences";
 import { providers } from "../providers";
 import type { Go } from "./pages";
 import { Group, Line, Note } from "./parts";
-
-/** Each language in its own words, so that everyone finds theirs. */
-const LANGUAGES = [
-  { id: "el", label: "Ελληνικά" },
-  { id: "en", label: "English" },
-];
 
 type HomeProps = {
   /** Who is signed in, and the way they did it, by its own name. */

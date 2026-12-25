@@ -1,0 +1,282 @@
+{
+  "approvalSummary": {
+    "generic": "O agente está pedindo sua aprovação",
+    "yes": "Sim",
+    "no": "Não",
+    "file": "Arquivo",
+    "handOff": "Passar para um subagente",
+    "writeFile": "Escrever um arquivo",
+    "content": "Conteúdo",
+    "editFile": "Editar um arquivo",
+    "scope": "Escopo",
+    "everyOccurrence": "Todas as ocorrências",
+    "change": "Alteração",
+    "runShell": "Executar um comando de shell",
+    "command": "Comando",
+    "readFile": "Ler um arquivo",
+    "viewImage": "Ver uma imagem",
+    "image": "Imagem",
+    "rememberNamed": "Lembrar {{name}}",
+    "saveMemory": "Salvar uma memória",
+    "forgetNamed": "Esquecer {{name}}",
+    "forgetMemory": "Esquecer uma memória",
+    "searchPastFor": "Pesquisar conversas anteriores por {{query}}",
+    "searchPast": "Pesquisar conversas anteriores",
+    "createNamedSkill": "Criar a habilidade {{name}}",
+    "createSkill": "Criar uma habilidade",
+    "purpose": "Finalidade",
+    "files": "Arquivos",
+    "askedQuestion": "O agente fez uma pergunta a você",
+    "asked": "Pergunta: {{question}}",
+    "more": "{{text}} (+{{n}} mais)",
+    "questionN": "Pergunta {{number}}",
+    "question": "Pergunta",
+    "editWorkflow": "Alterar seu fluxo de trabalho",
+    "editWorkflowNamed": "Alterar seu fluxo de trabalho {{name}}"
+  },
+  "toolTitle": {
+    "read": "Ler {{name}}",
+    "list": "Listar {{name}}",
+    "find": "Encontrar {{pattern}}",
+    "search": "Pesquisar \"{{pattern}}\"",
+    "searchIn": "Pesquisar \"{{pattern}}\" em {{path}}",
+    "write": "Escrever {{name}}",
+    "edit": "Editar {{name}}",
+    "run": "Executar {{command}}",
+    "remembered": "Lembrou \"{{name}}\"",
+    "forgot": "Esqueceu \"{{name}}\"",
+    "searchedPast": "Pesquisou conversas anteriores por \"{{query}}\"",
+    "view": "Ver {{name}}",
+    "createdSkill": "Criou a habilidade \"{{name}}\"",
+    "handOff": "Passar para o subagente {{name}}",
+    "startBackground": "Iniciar o subagente {{name}} em segundo plano",
+    "startTask": "Iniciar uma tarefa em segundo plano",
+    "updateTask": "Atualizar uma tarefa em segundo plano",
+    "checkTask": "Verificar uma tarefa em segundo plano",
+    "listTasksFiltered": "Listar tarefas em segundo plano ({{filter}})",
+    "listTasks": "Listar tarefas em segundo plano",
+    "stopTask": "Parar uma tarefa em segundo plano",
+    "commentedOn": "Comentou em {{document}}",
+    "repliedOn": "Respondeu a um comentário em {{document}}",
+    "replied": "Respondeu a um comentário",
+    "reviewing": "Revisando suas sugestões…",
+    "applyFailedOn": "Não foi possível aplicar suas sugestões em {{document}}",
+    "applyFailed": "Não foi possível aplicar suas sugestões",
+    "rejectFailedOn": "Não foi possível rejeitar suas sugestões em {{document}}",
+    "rejectFailed": "Não foi possível rejeitar suas sugestões",
+    "appliedOn": "Aplicou suas sugestões em {{document}}",
+    "applied": "Aplicou suas sugestões",
+    "rejectedOn": "Rejeitou suas sugestões em {{document}}",
+    "rejected": "Rejeitou suas sugestões",
+    "readCommentsOn": "Leu os comentários em {{document}}",
+    "readComments": "Leu os comentários",
+    "withStatus": "{{base}} · {{status}}",
+    "commentStatus": {
+      "open": "abertos",
+      "resolved": "resolvidos",
+      "all": "todos"
+    }
+  },
+  "research": {
+    "stage": {
+      "searching": "Pesquisando na web",
+      "reading": "Lendo fontes",
+      "writing": "Escrevendo o relatório",
+      "done": "Concluído",
+      "failed": "Falhou"
+    },
+    "writingAfterBudget": "{{reason}} · escrevendo o relatório",
+    "exhausted": {
+      "sources": "Limite de fontes atingido",
+      "tool_calls": "Limite de pesquisas atingido",
+      "time": "Limite de tempo atingido",
+      "tokens": "Limite de extensão atingido"
+    },
+    "planProgress": "{{done}} de {{count}} feitas",
+    "mode": {
+      "research": "Pesquisa",
+      "deep": "Pesquisa aprofundada"
+    }
+  },
+  "workflowBuild": {
+    "stage": {
+      "asking": "Perguntando o que precisa",
+      "planning": "Escolhendo as etapas",
+      "building": "Adicionando etapas",
+      "checking": "Verificando",
+      "done": "Concluído",
+      "failed": "Falhou"
+    },
+    "issues_one": "{{count}} problema a corrigir",
+    "issues_other": "{{count}} problemas a corrigir",
+    "steps_one": "{{count}} etapa",
+    "steps_other": "{{count}} etapas"
+  },
+  "cotTitle": {
+    "used": "Usou {{name}}",
+    "using": "Usando {{name}}",
+    "delegatedTo": "Delegou ao subagente {{name}}",
+    "delegatingTo": "Delegando ao subagente {{name}}",
+    "delegatedAny": "Delegou a um subagente",
+    "delegatingAny": "Delegando a um subagente"
+  },
+  "duration": {
+    "lessThanSecond": "<1s",
+    "s": "{{s}}s",
+    "ms": "{{m}}min {{s}}s",
+    "hm": "{{h}}h {{m}}min",
+    "millis": "{{n}}ms"
+  },
+  "toolMeta": {
+    "linesRange": "linhas {{first}}–{{last}}",
+    "linesRangeOf": "linhas {{first}}–{{last}} de {{total}}",
+    "items_one": "{{count}} item",
+    "items_other": "{{count}} itens",
+    "empty": "vazio",
+    "files_one": "{{count}} arquivo",
+    "files_other": "{{count}} arquivos",
+    "none": "nenhum",
+    "matches_one": "{{count}} correspondência",
+    "matches_other": "{{count}} correspondências",
+    "allOccurrences": "todas as ocorrências",
+    "tasks_one": "{{count}} tarefa",
+    "tasks_other": "{{count}} tarefas",
+    "notPosted": "não publicado",
+    "notRead": "não lido",
+    "region": "região {{width}}×{{height}}"
+  },
+  "toolOutcome": {
+    "writingFile": "Escrevendo {{file}}…",
+    "writingAFile": "Escrevendo um arquivo…",
+    "itFailed": "falhou",
+    "reason": {
+      "fileNotFound": "arquivo não encontrado",
+      "textGone": "o texto a substituir não está mais no arquivo",
+      "cantWrite": "o agente não pode escrever nessa pasta",
+      "imageType": "{{type}} não é compatível (use PNG, JPG, GIF ou WebP)",
+      "emptyMemory": "a memória não tinha texto",
+      "sandboxDown": "o sandbox não respondeu",
+      "notEnabled": "criada, mas não ativada para este agente — ative-a em Configurações → Agentes"
+    },
+    "own": {
+      "noSubagent": "Nenhum subagente chamado {{name}}",
+      "available": "disponíveis: {{types}}",
+      "taskGone": "Essa tarefa não existe mais",
+      "alreadyFinished": "Ela já tinha terminado",
+      "nothingToStop": "nada para parar",
+      "noMemory": "Nenhuma memória chamada “{{name}}”",
+      "nothingToForget": "nada para esquecer"
+    },
+    "lead": {
+      "read": "Não foi possível ler {{file}}",
+      "write": "Não foi possível escrever {{file}}",
+      "edit": "Não foi possível editar {{file}}",
+      "list": "Não foi possível listar {{file}}",
+      "listFolder": "Não foi possível listar a pasta",
+      "search": "Não foi possível pesquisar",
+      "run": "Não foi possível executar o comando",
+      "preview": "Não é possível visualizar {{file}}",
+      "saveMemory": "Não foi possível salvar a memória",
+      "nothingToForget": "Nada para esquecer",
+      "skill": "Habilidade “{{name}}”",
+      "createSkill": "Não foi possível criar a habilidade",
+      "startSubagent": "Não foi possível iniciar o subagente {{name}}",
+      "updateTask": "Não foi possível atualizar a tarefa",
+      "checkTask": "Não foi possível verificar a tarefa",
+      "stopTask": "A tarefa não foi parada",
+      "searchPast": "Não foi possível pesquisar as conversas anteriores",
+      "failed": "{{title}} falhou"
+    },
+    "timedOut": "tempo esgotado",
+    "phrase": {
+      "tests": "executar os testes",
+      "install": "instalar pacotes",
+      "pythonSnippet": "executar um trecho de Python",
+      "run": "executar {{name}}",
+      "show": "mostrar {{name}}",
+      "list": "listar {{name}}",
+      "listFiles": "listar os arquivos",
+      "runCommand": "executar um comando",
+      "and": "{{first}} e {{second}}"
+    },
+    "status": {
+      "declined": "Recusado",
+      "needsApproval": "Requer aprovação",
+      "running": "Executando…",
+      "didntRun": "Não executado",
+      "linesHidden": "… {{n}} linhas não exibidas …",
+      "outputCut": "Saída cortada no limite de tamanho",
+      "stopped": "Parado: {{reason}}",
+      "noExit": "Sem código de saída",
+      "success": "Sucesso",
+      "exit": "saída {{code}}"
+    }
+  },
+  "worked": {
+    "cancelled": "Cancelado",
+    "failed": "Falhou",
+    "worked": "Trabalhou",
+    "workedFor": "Trabalhou por"
+  },
+  "lib": {
+    "tools": {
+      "viewImage": "Ver imagem",
+      "listComments": "Ler os comentários",
+      "replyToComment": "Respondeu a um comentário",
+      "addComment": "Adicionou um comentário",
+      "reviewSuggestions": "Revisou suas sugestões"
+    },
+    "personalities": {
+      "default": {
+        "label": "Padrão",
+        "description": "A voz do próprio agente"
+      },
+      "professional": {
+        "label": "Profissional",
+        "description": "Refinado e preciso"
+      },
+      "friendly": {
+        "label": "Amigável",
+        "description": "Caloroso e conversador"
+      },
+      "candid": {
+        "label": "Franco",
+        "description": "Direto e honesto"
+      },
+      "quirky": {
+        "label": "Excêntrico",
+        "description": "Brincalhão e criativo"
+      },
+      "efficient": {
+        "label": "Eficiente",
+        "description": "Conciso e simples"
+      },
+      "cynical": {
+        "label": "Cínico",
+        "description": "Crítico e sarcástico"
+      },
+      "nerdy": {
+        "label": "Nerd",
+        "description": "Curioso e entusiasmado"
+      }
+    },
+    "voices": {
+      "alloy": "Equilibrada",
+      "ash": "Clara",
+      "ballad": "Calorosa",
+      "cedar": "Encorpada",
+      "coral": "Vibrante",
+      "echo": "Grave",
+      "marin": "Natural",
+      "sage": "Calma",
+      "shimmer": "Leve",
+      "verse": "Expressiva"
+    }
+  },
+  "jsonResult": {
+    "item": "Item {{number}}",
+    "priority": "prioridade {{value}}",
+    "updated": "atualizado em {{date}}",
+    "created": "criado em {{date}}"
+  }
+}

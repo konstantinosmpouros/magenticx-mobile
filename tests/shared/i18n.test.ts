@@ -2,19 +2,23 @@ import { presentInterrupt } from "@/core";
 import {
   catalogues,
   coreCatalogues,
+  LANGUAGES,
   FALLBACK_LANGUAGE,
   pickLanguage,
   startI18n,
 } from "@/shared/i18n";
 
-/** Every key of a catalogue, as dotted paths. */
-function keysOf(node: object, prefix = ""): string[] {
-  return Object.entries(node).flatMap(([key, value]) =>
-    typeof value === "object" && value !== null
-      ? keysOf(value, `${prefix}${key}.`)
-      : [`${prefix}${key}`],
-  );
+/** Every text of a catalogue with its dotted path, in the order of the paths. */
+function textsOf(node: object, prefix = ""): [string, string][] {
+  return Object.entries(node)
+    .flatMap(([key, value]): [string, string][] =>
+      typeof value === "object" && value !== null
+        ? textsOf(value, `${prefix}${key}.`)
+        : [[`${prefix}${key}`, String(value)]],
+    )
+    .sort(([a], [b]) => (a < b ? -1 : 1));
 }
+const keysOf = (node: object) => textsOf(node).map(([path]) => path);
 
 describe("the catalogues", () => {
   it.each(Object.entries(catalogues))("%s has exactly the English keys", (_language, words) => {
@@ -22,9 +26,24 @@ describe("the catalogues", () => {
   });
 });
 
+/** What is filled in later, by the path of its text. */
+const blanksOf = (node: object) =>
+  textsOf(node).map(([path, text]) => [path, (text.match(/{{[^}]+}}/g) ?? []).sort().join()]);
+
+describe("every translation", () => {
+  it.each(LANGUAGES.map(({ id }) => id))("%s leaves the same blanks as English", (id) => {
+    expect(blanksOf(catalogues[id])).toEqual(blanksOf(catalogues.en));
+    expect(blanksOf(coreCatalogues[id])).toEqual(blanksOf(coreCatalogues.en));
+  });
+
+  it("can be chosen", () => {
+    expect(LANGUAGES.map(({ id }) => id).sort()).toEqual(Object.keys(catalogues).sort());
+  });
+});
+
 describe("the words of the platform's logic", () => {
-  it("have the same keys in every language", () => {
-    expect(keysOf(coreCatalogues.el).sort()).toEqual(keysOf(coreCatalogues.en).sort());
+  it.each(Object.entries(coreCatalogues))("%s has exactly the English keys", (_language, words) => {
+    expect(keysOf(words).sort()).toEqual(keysOf(coreCatalogues.en).sort());
   });
 
   it("name every request, never by a key", () => {

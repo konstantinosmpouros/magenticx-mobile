@@ -1,0 +1,282 @@
+{
+  "approvalSummary": {
+    "generic": "L’agent demande votre approbation",
+    "yes": "Oui",
+    "no": "Non",
+    "file": "Fichier",
+    "handOff": "Confier à un sous-agent",
+    "writeFile": "Écrire un fichier",
+    "content": "Contenu",
+    "editFile": "Modifier un fichier",
+    "scope": "Portée",
+    "everyOccurrence": "Toutes les occurrences",
+    "change": "Modification",
+    "runShell": "Exécuter une commande shell",
+    "command": "Commande",
+    "readFile": "Lire un fichier",
+    "viewImage": "Afficher une image",
+    "image": "Image",
+    "rememberNamed": "Mémoriser {{name}}",
+    "saveMemory": "Enregistrer un souvenir",
+    "forgetNamed": "Oublier {{name}}",
+    "forgetMemory": "Oublier un souvenir",
+    "searchPastFor": "Rechercher {{query}} dans les anciens chats",
+    "searchPast": "Rechercher dans les anciens chats",
+    "createNamedSkill": "Créer la compétence {{name}}",
+    "createSkill": "Créer une compétence",
+    "purpose": "Objectif",
+    "files": "Fichiers",
+    "askedQuestion": "L’agent vous a posé une question",
+    "asked": "Question : {{question}}",
+    "more": "{{text}} (+{{n}} de plus)",
+    "questionN": "Question {{number}}",
+    "question": "Question",
+    "editWorkflow": "Modifier votre workflow",
+    "editWorkflowNamed": "Modifier votre workflow {{name}}"
+  },
+  "toolTitle": {
+    "read": "Lire {{name}}",
+    "list": "Lister {{name}}",
+    "find": "Trouver {{pattern}}",
+    "search": "Rechercher « {{pattern}} »",
+    "searchIn": "Rechercher « {{pattern}} » dans {{path}}",
+    "write": "Écrire {{name}}",
+    "edit": "Modifier {{name}}",
+    "run": "Exécuter {{command}}",
+    "remembered": "A mémorisé « {{name}} »",
+    "forgot": "A oublié « {{name}} »",
+    "searchedPast": "A recherché « {{query}} » dans les anciens chats",
+    "view": "Afficher {{name}}",
+    "createdSkill": "A créé la compétence « {{name}} »",
+    "handOff": "Confier au sous-agent {{name}}",
+    "startBackground": "Lancer le sous-agent {{name}} en arrière-plan",
+    "startTask": "Lancer une tâche en arrière-plan",
+    "updateTask": "Mettre à jour une tâche en arrière-plan",
+    "checkTask": "Vérifier une tâche en arrière-plan",
+    "listTasksFiltered": "Lister les tâches en arrière-plan ({{filter}})",
+    "listTasks": "Lister les tâches en arrière-plan",
+    "stopTask": "Arrêter une tâche en arrière-plan",
+    "commentedOn": "A commenté {{document}}",
+    "repliedOn": "A répondu à un commentaire sur {{document}}",
+    "replied": "A répondu à un commentaire",
+    "reviewing": "Examen de vos suggestions…",
+    "applyFailedOn": "Impossible d’appliquer vos suggestions sur {{document}}",
+    "applyFailed": "Impossible d’appliquer vos suggestions",
+    "rejectFailedOn": "Impossible de refuser vos suggestions sur {{document}}",
+    "rejectFailed": "Impossible de refuser vos suggestions",
+    "appliedOn": "A appliqué vos suggestions sur {{document}}",
+    "applied": "A appliqué vos suggestions",
+    "rejectedOn": "A refusé vos suggestions sur {{document}}",
+    "rejected": "A refusé vos suggestions",
+    "readCommentsOn": "A lu les commentaires sur {{document}}",
+    "readComments": "A lu les commentaires",
+    "withStatus": "{{base}} · {{status}}",
+    "commentStatus": {
+      "open": "ouverts",
+      "resolved": "résolus",
+      "all": "tous"
+    }
+  },
+  "research": {
+    "stage": {
+      "searching": "Cherche sur le web",
+      "reading": "Lit les sources",
+      "writing": "Rédige le rapport",
+      "done": "Terminé",
+      "failed": "Échec"
+    },
+    "writingAfterBudget": "{{reason}} · rédige le rapport",
+    "exhausted": {
+      "sources": "Budget de sources atteint",
+      "tool_calls": "Budget de recherches atteint",
+      "time": "Budget de temps atteint",
+      "tokens": "Budget de longueur atteint"
+    },
+    "planProgress": "{{done}} sur {{count}} faites",
+    "mode": {
+      "research": "Recherche",
+      "deep": "Recherche approfondie"
+    }
+  },
+  "workflowBuild": {
+    "stage": {
+      "asking": "Recueil des besoins",
+      "planning": "Choix des étapes",
+      "building": "Ajout des étapes",
+      "checking": "Vérification",
+      "done": "Terminé",
+      "failed": "Échec"
+    },
+    "issues_one": "{{count}} problème à corriger",
+    "issues_other": "{{count}} problèmes à corriger",
+    "steps_one": "{{count}} étape",
+    "steps_other": "{{count}} étapes"
+  },
+  "cotTitle": {
+    "used": "A utilisé {{name}}",
+    "using": "Utilise {{name}}",
+    "delegatedTo": "Délégué au sous-agent {{name}}",
+    "delegatingTo": "Délègue au sous-agent {{name}}",
+    "delegatedAny": "Délégué à un sous-agent",
+    "delegatingAny": "Délègue à un sous-agent"
+  },
+  "duration": {
+    "lessThanSecond": "<1 s",
+    "s": "{{s}} s",
+    "ms": "{{m}} min {{s}} s",
+    "hm": "{{h}} h {{m}} min",
+    "millis": "{{n}} ms"
+  },
+  "toolMeta": {
+    "linesRange": "lignes {{first}}–{{last}}",
+    "linesRangeOf": "lignes {{first}}–{{last}} sur {{total}}",
+    "items_one": "{{count}} élément",
+    "items_other": "{{count}} éléments",
+    "empty": "vide",
+    "files_one": "{{count}} fichier",
+    "files_other": "{{count}} fichiers",
+    "none": "aucun",
+    "matches_one": "{{count}} correspondance",
+    "matches_other": "{{count}} correspondances",
+    "allOccurrences": "toutes les occurrences",
+    "tasks_one": "{{count}} tâche",
+    "tasks_other": "{{count}} tâches",
+    "notPosted": "non publié",
+    "notRead": "non lu",
+    "region": "zone {{width}}×{{height}}"
+  },
+  "toolOutcome": {
+    "writingFile": "Écriture de {{file}}…",
+    "writingAFile": "Écriture d’un fichier…",
+    "itFailed": "échec",
+    "reason": {
+      "fileNotFound": "fichier introuvable",
+      "textGone": "le texte à remplacer n’est plus dans le fichier",
+      "cantWrite": "l’agent ne peut pas écrire dans ce dossier",
+      "imageType": "{{type}} n’est pas pris en charge (utilisez PNG, JPG, GIF ou WebP)",
+      "emptyMemory": "le souvenir ne contenait aucun texte",
+      "sandboxDown": "la sandbox n’a pas répondu",
+      "notEnabled": "créée, mais non activée pour cet agent — activez-la dans Paramètres → Agents"
+    },
+    "own": {
+      "noSubagent": "Aucun sous-agent nommé {{name}}",
+      "available": "disponibles : {{types}}",
+      "taskGone": "Cette tâche n’existe plus",
+      "alreadyFinished": "Elle était déjà terminée",
+      "nothingToStop": "rien à arrêter",
+      "noMemory": "Aucun souvenir nommé « {{name}} »",
+      "nothingToForget": "rien à oublier"
+    },
+    "lead": {
+      "read": "Impossible de lire {{file}}",
+      "write": "Impossible d’écrire {{file}}",
+      "edit": "Impossible de modifier {{file}}",
+      "list": "Impossible de lister {{file}}",
+      "listFolder": "Impossible de lister le dossier",
+      "search": "Recherche impossible",
+      "run": "Impossible d’exécuter la commande",
+      "preview": "Impossible de prévisualiser {{file}}",
+      "saveMemory": "Impossible d’enregistrer le souvenir",
+      "nothingToForget": "Rien à oublier",
+      "skill": "Compétence « {{name}} »",
+      "createSkill": "Impossible de créer la compétence",
+      "startSubagent": "Impossible de lancer le sous-agent {{name}}",
+      "updateTask": "Impossible de mettre à jour la tâche",
+      "checkTask": "Impossible de vérifier la tâche",
+      "stopTask": "La tâche n’a pas été arrêtée",
+      "searchPast": "Impossible de rechercher dans les anciens chats",
+      "failed": "Échec : {{title}}"
+    },
+    "timedOut": "délai dépassé",
+    "phrase": {
+      "tests": "exécuter les tests",
+      "install": "installer des paquets",
+      "pythonSnippet": "exécuter un extrait Python",
+      "run": "exécuter {{name}}",
+      "show": "afficher {{name}}",
+      "list": "lister {{name}}",
+      "listFiles": "lister les fichiers",
+      "runCommand": "exécuter une commande",
+      "and": "{{first}} et {{second}}"
+    },
+    "status": {
+      "declined": "Refusé",
+      "needsApproval": "Approbation requise",
+      "running": "Exécution…",
+      "didntRun": "Non exécuté",
+      "linesHidden": "… {{n}} lignes masquées …",
+      "outputCut": "Sortie coupée à la limite de taille",
+      "stopped": "Arrêté : {{reason}}",
+      "noExit": "Aucun code de sortie",
+      "success": "Succès",
+      "exit": "code {{code}}"
+    }
+  },
+  "worked": {
+    "cancelled": "Annulé",
+    "failed": "Échec",
+    "worked": "A travaillé",
+    "workedFor": "A travaillé pendant"
+  },
+  "lib": {
+    "tools": {
+      "viewImage": "Afficher l’image",
+      "listComments": "Lire les commentaires",
+      "replyToComment": "A répondu à un commentaire",
+      "addComment": "A ajouté un commentaire",
+      "reviewSuggestions": "A examiné vos suggestions"
+    },
+    "personalities": {
+      "default": {
+        "label": "Par défaut",
+        "description": "La voix propre de l’agent"
+      },
+      "professional": {
+        "label": "Professionnel",
+        "description": "Soigné et précis"
+      },
+      "friendly": {
+        "label": "Amical",
+        "description": "Chaleureux et bavard"
+      },
+      "candid": {
+        "label": "Franc",
+        "description": "Direct et honnête"
+      },
+      "quirky": {
+        "label": "Original",
+        "description": "Joueur et imaginatif"
+      },
+      "efficient": {
+        "label": "Efficace",
+        "description": "Concis et simple"
+      },
+      "cynical": {
+        "label": "Cynique",
+        "description": "Critique et sarcastique"
+      },
+      "nerdy": {
+        "label": "Geek",
+        "description": "Curieux et enthousiaste"
+      }
+    },
+    "voices": {
+      "alloy": "Équilibrée",
+      "ash": "Claire",
+      "ballad": "Chaleureuse",
+      "cedar": "Riche",
+      "coral": "Lumineuse",
+      "echo": "Grave",
+      "marin": "Naturelle",
+      "sage": "Calme",
+      "shimmer": "Légère",
+      "verse": "Expressive"
+    }
+  },
+  "jsonResult": {
+    "item": "Élément {{number}}",
+    "priority": "priorité {{value}}",
+    "updated": "mis à jour {{date}}",
+    "created": "créé {{date}}"
+  }
+}

@@ -1,0 +1,282 @@
+{
+  "approvalSummary": {
+    "generic": "L'agente chiede la tua approvazione",
+    "yes": "Sì",
+    "no": "No",
+    "file": "File",
+    "handOff": "Affida a un sotto-agente",
+    "writeFile": "Scrivi un file",
+    "content": "Contenuto",
+    "editFile": "Modifica un file",
+    "scope": "Ambito",
+    "everyOccurrence": "Ogni occorrenza",
+    "change": "Modifica",
+    "runShell": "Esegui un comando shell",
+    "command": "Comando",
+    "readFile": "Leggi un file",
+    "viewImage": "Visualizza un'immagine",
+    "image": "Immagine",
+    "rememberNamed": "Ricorda {{name}}",
+    "saveMemory": "Salva un ricordo",
+    "forgetNamed": "Dimentica {{name}}",
+    "forgetMemory": "Dimentica un ricordo",
+    "searchPastFor": "Cerca {{query}} nelle chat passate",
+    "searchPast": "Cerca nelle chat passate",
+    "createNamedSkill": "Crea la skill {{name}}",
+    "createSkill": "Crea una skill",
+    "purpose": "Scopo",
+    "files": "File",
+    "askedQuestion": "L'agente ti ha fatto una domanda",
+    "asked": "Domanda: {{question}}",
+    "more": "{{text}} (+{{n}} altre)",
+    "questionN": "Domanda {{number}}",
+    "question": "Domanda",
+    "editWorkflow": "Modifica il tuo workflow",
+    "editWorkflowNamed": "Modifica il tuo workflow {{name}}"
+  },
+  "toolTitle": {
+    "read": "Leggi {{name}}",
+    "list": "Elenca {{name}}",
+    "find": "Trova {{pattern}}",
+    "search": "Cerca \"{{pattern}}\"",
+    "searchIn": "Cerca \"{{pattern}}\" in {{path}}",
+    "write": "Scrivi {{name}}",
+    "edit": "Modifica {{name}}",
+    "run": "Esegui {{command}}",
+    "remembered": "Ricordato \"{{name}}\"",
+    "forgot": "Dimenticato \"{{name}}\"",
+    "searchedPast": "Cercato \"{{query}}\" nelle chat passate",
+    "view": "Visualizza {{name}}",
+    "createdSkill": "Creata la skill \"{{name}}\"",
+    "handOff": "Affida al sotto-agente {{name}}",
+    "startBackground": "Avvia il sotto-agente {{name}} in background",
+    "startTask": "Avvia un'attività in background",
+    "updateTask": "Aggiorna un'attività in background",
+    "checkTask": "Controlla un'attività in background",
+    "listTasksFiltered": "Elenca le attività in background ({{filter}})",
+    "listTasks": "Elenca le attività in background",
+    "stopTask": "Ferma un'attività in background",
+    "commentedOn": "Ha commentato {{document}}",
+    "repliedOn": "Ha risposto a un commento su {{document}}",
+    "replied": "Ha risposto a un commento",
+    "reviewing": "Revisione dei tuoi suggerimenti…",
+    "applyFailedOn": "Impossibile applicare i tuoi suggerimenti su {{document}}",
+    "applyFailed": "Impossibile applicare i tuoi suggerimenti",
+    "rejectFailedOn": "Impossibile rifiutare i tuoi suggerimenti su {{document}}",
+    "rejectFailed": "Impossibile rifiutare i tuoi suggerimenti",
+    "appliedOn": "Applicati i tuoi suggerimenti su {{document}}",
+    "applied": "Applicati i tuoi suggerimenti",
+    "rejectedOn": "Rifiutati i tuoi suggerimenti su {{document}}",
+    "rejected": "Rifiutati i tuoi suggerimenti",
+    "readCommentsOn": "Letti i commenti su {{document}}",
+    "readComments": "Letti i commenti",
+    "withStatus": "{{base}} · {{status}}",
+    "commentStatus": {
+      "open": "aperti",
+      "resolved": "risolti",
+      "all": "tutti"
+    }
+  },
+  "research": {
+    "stage": {
+      "searching": "Cerca sul web",
+      "reading": "Legge le fonti",
+      "writing": "Scrive il report",
+      "done": "Fatto",
+      "failed": "Non riuscita"
+    },
+    "writingAfterBudget": "{{reason}} · scrive il report",
+    "exhausted": {
+      "sources": "Limite di fonti raggiunto",
+      "tool_calls": "Limite di ricerche raggiunto",
+      "time": "Limite di tempo raggiunto",
+      "tokens": "Limite di lunghezza raggiunto"
+    },
+    "planProgress": "{{done}} di {{count}} fatte",
+    "mode": {
+      "research": "Ricerca",
+      "deep": "Ricerca approfondita"
+    }
+  },
+  "workflowBuild": {
+    "stage": {
+      "asking": "Chiede ciò che serve",
+      "planning": "Sceglie i passaggi",
+      "building": "Aggiunge i passaggi",
+      "checking": "Lo verifica",
+      "done": "Fatto",
+      "failed": "Non riuscito"
+    },
+    "issues_one": "{{count}} problema da correggere",
+    "issues_other": "{{count}} problemi da correggere",
+    "steps_one": "{{count}} passaggio",
+    "steps_other": "{{count}} passaggi"
+  },
+  "cotTitle": {
+    "used": "Usato {{name}}",
+    "using": "Uso di {{name}}",
+    "delegatedTo": "Delegato al sotto-agente {{name}}",
+    "delegatingTo": "Delega al sotto-agente {{name}}",
+    "delegatedAny": "Delegato a un sotto-agente",
+    "delegatingAny": "Delega a un sotto-agente"
+  },
+  "duration": {
+    "lessThanSecond": "<1s",
+    "s": "{{s}}s",
+    "ms": "{{m}}m {{s}}s",
+    "hm": "{{h}}h {{m}}m",
+    "millis": "{{n}}ms"
+  },
+  "toolMeta": {
+    "linesRange": "righe {{first}}–{{last}}",
+    "linesRangeOf": "righe {{first}}–{{last}} di {{total}}",
+    "items_one": "{{count}} elemento",
+    "items_other": "{{count}} elementi",
+    "empty": "vuoto",
+    "files_one": "{{count}} file",
+    "files_other": "{{count}} file",
+    "none": "nessuno",
+    "matches_one": "{{count}} corrispondenza",
+    "matches_other": "{{count}} corrispondenze",
+    "allOccurrences": "tutte le occorrenze",
+    "tasks_one": "{{count}} attività",
+    "tasks_other": "{{count}} attività",
+    "notPosted": "non pubblicato",
+    "notRead": "non letto",
+    "region": "area {{width}}×{{height}}"
+  },
+  "toolOutcome": {
+    "writingFile": "Scrittura di {{file}}…",
+    "writingAFile": "Scrittura di un file…",
+    "itFailed": "non è riuscito",
+    "reason": {
+      "fileNotFound": "file non trovato",
+      "textGone": "il testo da sostituire non è più nel file",
+      "cantWrite": "l'agente non può scrivere in quella cartella",
+      "imageType": "{{type}} non è supportato (usa PNG, JPG, GIF o WebP)",
+      "emptyMemory": "il ricordo non conteneva testo",
+      "sandboxDown": "la sandbox non ha risposto",
+      "notEnabled": "creata, ma non attivata per questo agente: attivala in Impostazioni → Agenti"
+    },
+    "own": {
+      "noSubagent": "Nessun sotto-agente chiamato {{name}}",
+      "available": "disponibili: {{types}}",
+      "taskGone": "Quell'attività non esiste più",
+      "alreadyFinished": "Era già terminata",
+      "nothingToStop": "niente da fermare",
+      "noMemory": "Nessun ricordo chiamato “{{name}}”",
+      "nothingToForget": "niente da dimenticare"
+    },
+    "lead": {
+      "read": "Impossibile leggere {{file}}",
+      "write": "Impossibile scrivere {{file}}",
+      "edit": "Impossibile modificare {{file}}",
+      "list": "Impossibile elencare {{file}}",
+      "listFolder": "Impossibile elencare la cartella",
+      "search": "Impossibile cercare",
+      "run": "Impossibile eseguire il comando",
+      "preview": "Impossibile mostrare l'anteprima di {{file}}",
+      "saveMemory": "Impossibile salvare il ricordo",
+      "nothingToForget": "Niente da dimenticare",
+      "skill": "Skill “{{name}}”",
+      "createSkill": "Impossibile creare la skill",
+      "startSubagent": "Impossibile avviare il sotto-agente {{name}}",
+      "updateTask": "Impossibile aggiornare l'attività",
+      "checkTask": "Impossibile controllare l'attività",
+      "stopTask": "L'attività non è stata fermata",
+      "searchPast": "Impossibile cercare nelle chat passate",
+      "failed": "{{title}} non riuscito"
+    },
+    "timedOut": "tempo scaduto",
+    "phrase": {
+      "tests": "eseguire i test",
+      "install": "installare pacchetti",
+      "pythonSnippet": "eseguire uno snippet Python",
+      "run": "eseguire {{name}}",
+      "show": "mostrare {{name}}",
+      "list": "elencare {{name}}",
+      "listFiles": "elencare i file",
+      "runCommand": "eseguire un comando",
+      "and": "{{first}} e {{second}}"
+    },
+    "status": {
+      "declined": "Rifiutato",
+      "needsApproval": "Richiede approvazione",
+      "running": "In esecuzione…",
+      "didntRun": "Non eseguito",
+      "linesHidden": "… {{n}} righe non mostrate …",
+      "outputCut": "Output troncato al limite di dimensione",
+      "stopped": "Fermato: {{reason}}",
+      "noExit": "Nessun codice di uscita",
+      "success": "Riuscito",
+      "exit": "uscita {{code}}"
+    }
+  },
+  "worked": {
+    "cancelled": "Annullato",
+    "failed": "Non riuscito",
+    "worked": "Ha lavorato",
+    "workedFor": "Ha lavorato per"
+  },
+  "lib": {
+    "tools": {
+      "viewImage": "Visualizza immagine",
+      "listComments": "Leggi i commenti",
+      "replyToComment": "Ha risposto a un commento",
+      "addComment": "Ha aggiunto un commento",
+      "reviewSuggestions": "Ha rivisto i tuoi suggerimenti"
+    },
+    "personalities": {
+      "default": {
+        "label": "Predefinita",
+        "description": "La voce propria dell'agente"
+      },
+      "professional": {
+        "label": "Professionale",
+        "description": "Curata e precisa"
+      },
+      "friendly": {
+        "label": "Amichevole",
+        "description": "Calorosa e chiacchierona"
+      },
+      "candid": {
+        "label": "Schietta",
+        "description": "Diretta e onesta"
+      },
+      "quirky": {
+        "label": "Stravagante",
+        "description": "Giocosa e fantasiosa"
+      },
+      "efficient": {
+        "label": "Efficiente",
+        "description": "Concisa e semplice"
+      },
+      "cynical": {
+        "label": "Cinica",
+        "description": "Critica e sarcastica"
+      },
+      "nerdy": {
+        "label": "Nerd",
+        "description": "Curiosa ed entusiasta"
+      }
+    },
+    "voices": {
+      "alloy": "Equilibrata",
+      "ash": "Chiara",
+      "ballad": "Calda",
+      "cedar": "Piena",
+      "coral": "Brillante",
+      "echo": "Profonda",
+      "marin": "Naturale",
+      "sage": "Calma",
+      "shimmer": "Leggera",
+      "verse": "Espressiva"
+    }
+  },
+  "jsonResult": {
+    "item": "Elemento {{number}}",
+    "priority": "priorità {{value}}",
+    "updated": "aggiornato {{date}}",
+    "created": "creato {{date}}"
+  }
+}
