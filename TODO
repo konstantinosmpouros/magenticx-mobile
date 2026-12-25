@@ -2,7 +2,7 @@ magenticX mobile: pending work only. Delete a task when it is done and confirmed
 
 Platform (work in the magenticx repo)
 - Once the app is further on: check that merging feat/mobile-app-sign-in broke no flow of the platform, and fix the bridge if it did
-- Turn on the app's sign-in in production. Done: the link in the app, the page and the server rules in the platform. Remains, after the first upload to Google Play: the SHA-256 of Google's certificate for com.magenticx.app in assetlinks.json, with it `APP_SIGN_IN_RETURNS=app=https://agents.magenticx.com/app/sign-in` on the bridge in docker-compose-denis.yaml
+- Turn on the app's sign-in in production. Done: the link in the app, the page and the server rules in the platform. Done too: the first upload, and the SHA-256 of Google's three certificates in the platform's assetlinks.json, not released yet. Remains: `APP_SIGN_IN_RETURNS=app=https://agents.magenticx.com/app/sign-in` on the bridge in docker-compose-denis.yaml
 - Release the devices list and the new privacy policy (written in the magenticx repo, not yet committed there), and put a contact address in the policy: Google Play asks for one
 - Add phone push as a channel of the notification plan (plans/04-notifications-and-pwa.md)
 
