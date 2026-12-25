@@ -19,6 +19,18 @@ The `android` job of `.github/workflows/ci.yml` writes the native project from `
 | `develop` | The finished changes together. Conflicts are resolved here | Checks every push |
 | `main` | What people get. Receives only `develop` | Checks, builds and signs the app |
 
+### Versions
+
+No two releases share a version: a push to `main` whose version is not above the last one fails before anything is built. The number is written once, in `package.json`.
+
+| Version | When |
+| --- | --- |
+| `0.2.0`, `0.3.0`… | Testing: something new |
+| `0.1.1`, `0.1.2`… | Fixes alone |
+| `1.0.0` | The first public release |
+
+In Google Play a release is named `magenticX 0.1.0 (7)`: the version, and the build's number, which GitHub counts.
+
 The native libraries take most of the time and change only with `package-lock.json`. ccache and Gradle's cache keep them, so the first build after an upgrade is the slow one.
 
 It is signed with our **upload key**, which tells Google that the file is ours. The key lives only in the `google-play` environment of the repository (`UPLOAD_KEYSTORE`, a PKCS12 file in base64, and `UPLOAD_KEY_PASSWORD`), which gives it to `main` alone. No copy is kept elsewhere: Google keeps the key that signs what phones install, and replaces a lost upload key.
@@ -52,7 +64,7 @@ Apple may ask for another way to sign in: an app that signs people in with a thi
 ## Before a release
 
 1. `npm run core:sync`, then `npm run check`.
-2. On `develop`, raise `version` in `app.config.ts` and `package.json`.
+2. On `develop`, raise the version: `npm version <x.y.z> --no-git-tag-version`.
 3. Try it on a real phone.
 4. Merge `develop` into `main` and push.
 

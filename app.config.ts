@@ -9,6 +9,8 @@
  */
 import type { ConfigContext, ExpoConfig } from "expo/config";
 
+import { version } from "./package.json";
+
 const PLATFORM = "https://agents.magenticx.com";
 
 /**
@@ -73,7 +75,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     ...config,
     name: variant.name,
     slug: "magenticx-mobile",
-    version: "0.1.0",
+    version,
     scheme: variant.scheme,
     orientation: "portrait",
     userInterfaceStyle: "automatic",
