@@ -24,6 +24,10 @@
       "title": "Bienvenue",
       "body": "Connexion réussie."
     },
+    "visiting": {
+      "title": "Bienvenue",
+      "body": "Découvrez l’application. Aucun compte nécessaire."
+    },
     "denied": {
       "title": "Ce compte n’a pas accès",
       "body": "Demandez à un administrateur de vous ajouter, ou utilisez un autre compte."
@@ -713,6 +717,41 @@
       "after": "Vous pourrez compacter après une réponse terminée.",
       "short": "Il n’y a pas encore d’anciens messages à compacter.",
       "little": "Vous pourrez compacter au-delà de {{percent}}."
+    }
+  },
+  "demo": {
+    "try": "Essayer sans compte",
+    "mark": "Démo",
+    "guest": "Invité",
+    "line": "Vous découvrez l’application sans compte.",
+    "leave": "Quitter la démo",
+    "agent": "Répond aux questions prêtes de la démo",
+    "voice": "Bonjour, je suis Omni. Avec un compte, il suffit de parler : j’écoute et je réponds à voix haute. Ceci est la démo, votre micro reste donc coupé.",
+    "account": {
+      "title": "Connectez-vous pour poser vos questions",
+      "line": "La démo ne répond qu’à ses questions prêtes.",
+      "back": "Retour à la démo"
+    },
+    "bill": {
+      "ask": "Pourquoi ma facture est-elle si élevée ?",
+      "title": "Facture d’électricité élevée",
+      "found": "J’ai lu vos trois dernières factures. **Vous avez consommé 54 % de plus en novembre** qu’en octobre, et le prix du kWh n’a pas changé.",
+      "chart": "Électricité par mois",
+      "advice": "La hausse a commencé le 4 novembre, quand les soirées se sont refroidies. Cela indique un **chauffage électrique**.\n\n- Baissez le thermostat d’un degré : environ 6 % de moins\n- Chauffez l’eau la nuit, au tarif le plus bas\n- Vérifiez la minuterie du radiateur de l’entrée\n\n*C’est un exemple, avec des factures inventées.*"
+    },
+    "trip": {
+      "ask": "Prépare trois jours à Nauplie",
+      "title": "Trois jours à Nauplie",
+      "answer": "Un programme tranquille, presque tout à pied.\n\n### Jour 1 : la vieille ville\n- La place Syntagma et les ruelles autour\n- Coucher de soleil sur la promenade d’Arvanitia\n\n### Jour 2 : châteaux et mer\n- Palamidi tôt, avant la chaleur : 999 marches, ou en voiture\n- Une baignade à la plage de Karathona\n\n### Jour 3 : une courte excursion\n- Le théâtre antique d’Épidaure, à 40 minutes\n- Déjeuner à Tolo sur le retour\n\n| | Budget pour deux |\n| --- | --- |\n| Deux nuits | 180 € |\n| Repas | 150 € |\n| Billets et essence | 80 € |\n\n*Un exemple : vérifiez les horaires et les prix avant de partir.*"
+    },
+    "email": {
+      "ask": "Écris un e-mail, et demande avant l’envoi",
+      "title": "E-mail au bureau",
+      "before": "Je l’ai écrit. Jetez-y un œil avant l’envoi.",
+      "subject": "Congé vendredi",
+      "body": "Bonjour,\n\nJe souhaite prendre mon vendredi. Tout ce qui est prévu cette semaine sera prêt jeudi.\n\nMerci",
+      "yes": "C’est fait. Avec un compte, l’e-mail serait déjà parti. **Dans la démo, rien n’est vraiment envoyé.**",
+      "no": "D’accord, je ne l’ai pas envoyé. Rien ne part sans votre accord."
     }
   }
 }

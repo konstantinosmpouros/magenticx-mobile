@@ -5,6 +5,7 @@ import { StyleSheet, View } from "react-native";
 import { REALTIME_VOICES } from "@/core";
 import { LANGUAGES } from "@/shared/i18n";
 import { usePreferences, type ThemeChoice } from "@/shared/preferences";
+import { useSession } from "@/shared/session";
 import { spacing } from "@/shared/theme/tokens";
 import { Choice } from "@/shared/ui/Choice";
 import { Face } from "@/shared/ui/Face";
@@ -27,6 +28,8 @@ type HomeProps = {
 export function Home({ account, go, onSignOut }: HomeProps) {
   const { t, i18n } = useTranslation();
   const { theme, change } = usePreferences();
+  /** What belongs to an account is not there for them. */
+  const guest = useSession((session) => session.guest);
   const voice = useHeld(preferences).value?.voiceModeVoice;
   const working = useHeld(providers).value?.filter(({ state }) => state === "active").length;
   const open = useHeld(links).value?.filter(({ status }) => status === "active").length;
@@ -43,7 +46,7 @@ export function Home({ account, go, onSignOut }: HomeProps) {
           {account.name}
         </Txt>
         <Txt variant="small" color="muted">
-          {t("settings.signedInWith", { name: account.provider })}
+          {guest ? t("demo.line") : t("settings.signedInWith", { name: account.provider })}
         </Txt>
       </View>
       <Group title={t("settings.general")}>
@@ -62,70 +65,79 @@ export function Home({ account, go, onSignOut }: HomeProps) {
           onChange={(language) => change({ language })}
         />
       </Group>
-      <Group title={t("settings.agents")}>
-        <Line
-          icon="palette"
-          label={t("settings.personal.title")}
-          onPress={() => go({ name: "personal" })}
-        />
-        <Line
-          icon="waves"
-          label={t("settings.voice.title")}
-          now={REALTIME_VOICES.find(({ id }) => id === voice)?.label}
-          onPress={() => go({ name: "voice" })}
-        />
-        <Line
-          icon="cable"
-          label={t("settings.providers.title")}
-          now={
-            working === undefined
-              ? undefined
-              : working === 0
-                ? t("settings.providers.none")
-                : t("settings.providers.active", { count: working })
-          }
-          onPress={() => go({ name: "providers" })}
-        />
-      </Group>
-      <Group title={t("settings.data")}>
-        <Line
-          icon="archive"
-          label={t("settings.archive")}
-          onPress={() => go({ name: "archive" })}
-        />
-        <Line
-          icon="link"
-          label={t("settings.links.title")}
-          now={open ? String(open) : undefined}
-          onPress={() => go({ name: "links" })}
-        />
-        <Line
-          icon="database"
-          label={t("settings.privacy.title")}
-          onPress={() => go({ name: "privacy" })}
-        />
-      </Group>
-      <Group title={t("settings.you")}>
-        <Line
-          icon="person"
-          label={t("settings.account.title")}
-          onPress={() => go({ name: "account" })}
-        />
-        <Line
-          icon="key"
-          label={t("settings.security.title")}
-          onPress={() => go({ name: "security" })}
-        />
-      </Group>
+      {guest ? null : (
+        <>
+          <Group title={t("settings.agents")}>
+            <Line
+              icon="palette"
+              label={t("settings.personal.title")}
+              onPress={() => go({ name: "personal" })}
+            />
+            <Line
+              icon="waves"
+              label={t("settings.voice.title")}
+              now={REALTIME_VOICES.find(({ id }) => id === voice)?.label}
+              onPress={() => go({ name: "voice" })}
+            />
+            <Line
+              icon="cable"
+              label={t("settings.providers.title")}
+              now={
+                working === undefined
+                  ? undefined
+                  : working === 0
+                    ? t("settings.providers.none")
+                    : t("settings.providers.active", { count: working })
+              }
+              onPress={() => go({ name: "providers" })}
+            />
+          </Group>
+          <Group title={t("settings.data")}>
+            <Line
+              icon="archive"
+              label={t("settings.archive")}
+              onPress={() => go({ name: "archive" })}
+            />
+            <Line
+              icon="link"
+              label={t("settings.links.title")}
+              now={open ? String(open) : undefined}
+              onPress={() => go({ name: "links" })}
+            />
+            <Line
+              icon="database"
+              label={t("settings.privacy.title")}
+              onPress={() => go({ name: "privacy" })}
+            />
+          </Group>
+          <Group title={t("settings.you")}>
+            <Line
+              icon="person"
+              label={t("settings.account.title")}
+              onPress={() => go({ name: "account" })}
+            />
+            <Line
+              icon="key"
+              label={t("settings.security.title")}
+              onPress={() => go({ name: "security" })}
+            />
+          </Group>
+        </>
+      )}
       <Group>
         <Line
           icon="question"
           label={t("settings.help.title")}
           onPress={() => go({ name: "help" })}
         />
-        <Line here icon="exit" label={t("settings.signOut")} onPress={onSignOut} />
+        <Line
+          here
+          icon="exit"
+          label={t(guest ? "demo.leave" : "settings.signOut")}
+          onPress={onSignOut}
+        />
       </Group>
-      <Note>{t("settings.elsewhere")}</Note>
+      {guest ? null : <Note>{t("settings.elsewhere")}</Note>}
     </>
   );
 }

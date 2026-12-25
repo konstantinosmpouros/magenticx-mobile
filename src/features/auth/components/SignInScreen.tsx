@@ -12,8 +12,9 @@ import Animated from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import type { CompanionState } from "@/core";
+import { readEnv } from "@/shared/config/env";
 import { LEGAL, openLegal } from "@/shared/pages";
-import { spacing } from "@/shared/theme/tokens";
+import { spacing, TOUCH } from "@/shared/theme/tokens";
 import { useTheme } from "@/shared/theme/useTheme";
 import { glideIn, glideOut, useArrival } from "@/shared/ui/arrival";
 import { BrandMark } from "@/shared/ui/BrandMark";
@@ -28,26 +29,31 @@ const MOOD: Record<SignInPhase, CompanionState> = {
   ready: "idle",
   waiting: "thinking",
   signedIn: "happy",
+  visiting: "happy",
   denied: "sad",
   closing: "sad",
   offline: "sad",
   failed: "sad",
 };
 
+const { demo: DEMO } = readEnv();
+/** What stands under the two ways in: the small print, and over it a look around without an account. */
+const UNDER = PRINT_HEIGHT + (DEMO ? TOUCH + spacing.sm : 0);
+
 export function SignInScreen() {
   const { t } = useTranslation();
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
-  const { phase, leaving, start } = useSignIn();
+  const { phase, leaving, start, look } = useSignIn();
   const { width } = useScreenSize();
-  const busy = phase === "waiting" || phase === "signedIn";
+  const busy = phase === "waiting" || phase === "signedIn" || phase === "visiting";
   const begins = useArrival((arrival) => arrival.stage !== "logo");
   const reach = useArrival((arrival) => arrival.reach);
   // After a sign-out too, the next way into home is this same one.
   useEffect(() => {
     if (useArrival.getState().stage === "here") reach("flow");
   }, [reach]);
-  const below = 2 * PRINT_HEIGHT + insets.bottom;
+  const below = UNDER + PRINT_HEIGHT + insets.bottom;
   /** One line after the other, over the whole screen. */
   const line = (order: number) => ({
     entering: glideIn({ x: width }, 45 * order),
@@ -67,7 +73,7 @@ export function SignInScreen() {
     // Leaving, it is home's already: the field, and the place of the three icons under it.
     shape: leaving ? "field" : busy ? "away" : phase === "ready" ? "play" : "open",
     actions: leaving ? undefined : { left: action("microsoft"), right: action("oracle") },
-    under: leaving ? MODES_HEIGHT : PRINT_HEIGHT,
+    under: leaving ? MODES_HEIGHT : UNDER,
     pet: { state: MOOD[phase], label: t("signIn.pet") },
   });
 
@@ -94,6 +100,26 @@ export function SignInScreen() {
             </Animated.View>
           </View>
         </>
+      ) : null}
+      {DEMO && begins && !busy ? (
+        <Animated.View
+          entering={glideIn({ y: below }, 200)}
+          exiting={glideOut({ y: below })}
+          style={[styles.look, { bottom: underFloor(insets.bottom) + PRINT_HEIGHT + spacing.sm }]}
+        >
+          <Pressable
+            accessibilityRole="button"
+            onPress={look}
+            style={({ pressed }) => [
+              styles.pill,
+              { backgroundColor: colors.soft, opacity: pressed ? 0.6 : 1 },
+            ]}
+          >
+            <Txt variant="label" numberOfLines={1} maxFontSizeMultiplier={1.3}>
+              {t("demo.try")}
+            </Txt>
+          </Pressable>
+        </Animated.View>
       ) : null}
       {begins && !busy ? (
         <Animated.View
@@ -141,6 +167,13 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     alignItems: "center",
     columnGap: 8,
+  },
+  look: { position: "absolute", left: spacing.md, right: spacing.md, alignItems: "center" },
+  pill: {
+    height: TOUCH,
+    justifyContent: "center",
+    paddingHorizontal: spacing.gutter,
+    borderRadius: TOUCH / 2,
   },
   print: { fontSize: 12, lineHeight: 16 },
 });

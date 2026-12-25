@@ -1,13 +1,14 @@
-/** The steps of signing in: ready, waiting for the browser, in, or what went wrong. */
+/** The steps of signing in: ready, waiting for the browser, in, or what went wrong. Or in without an account. */
 import { useEffect, useState } from "react";
 
+import { startDemo } from "@/shared/demo";
 import { useSession } from "@/shared/session";
 import { GONE_MS } from "@/shared/ui/arrival";
 
 import { resumeSignIn, signInWith, type SignInResult } from "../api";
 import type { Provider } from "@/shared/ui/ProviderMark";
 
-export type SignInPhase = "ready" | "waiting" | Exclude<SignInResult, "cancelled">;
+export type SignInPhase = "ready" | "waiting" | "visiting" | Exclude<SignInResult, "cancelled">;
 
 /** Long enough to see the pet glad. Then the words go, and home comes in where they left. */
 const GLAD_MS = 900;
@@ -27,9 +28,9 @@ export function useSignIn() {
     void resumed?.then(settle);
   }, [resumed]);
   useEffect(() => {
-    if (phase !== "signedIn") return;
+    if (phase !== "signedIn" && phase !== "visiting") return;
     const leave = setTimeout(() => setLeaving(true), GLAD_MS);
-    const enter = setTimeout(open, HOME_MS);
+    const enter = setTimeout(phase === "visiting" ? startDemo : open, HOME_MS);
     return () => {
       clearTimeout(leave);
       clearTimeout(enter);
@@ -40,5 +41,5 @@ export function useSignIn() {
     setPhase("waiting");
     settle(await signInWith(provider));
   };
-  return { phase, leaving, start };
+  return { phase, leaving, start, look: () => setPhase("visiting") };
 }

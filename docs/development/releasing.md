@@ -46,6 +46,13 @@ It is signed with our **upload key**, which tells Google that the file is ours. 
 - A closed test with at least 12 people for 14 days in a row. Google asks it of new personal accounts.
 - The Data safety form, the content rating, and an account that Google's reviewers can sign in with.
 
+### The demo
+
+Testers are strangers, and only people we add can sign in. So a testing version (`0.…`) has "Try it without an account" on the sign-in screen: ready questions with ready answers, voice and avatar, all on the phone (`src/shared/demo`). The `android` job turns it on by itself (`EXPO_PUBLIC_DEMO=1`), and from `1.0.0` it is not in the app.
+
+- Google's reviewers have an account of their own. It is never given to testers.
+- Tell Google, when asking for production, that testers came in through the demo.
+
 ### What Google Play asks of the app
 
 | Rule | Where |

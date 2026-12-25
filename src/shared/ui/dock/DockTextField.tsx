@@ -21,6 +21,7 @@ import Animated, {
 
 import { useDraftFiles } from "@/shared/attachments";
 import { forgetCommand, spendCommand, useDraftCommand } from "@/shared/commands";
+import { needsAccount } from "@/shared/demo";
 import { typography } from "@/shared/theme/tokens";
 import { useTheme } from "@/shared/theme/useTheme";
 import { glideIn, useArrival } from "@/shared/ui/arrival";
@@ -170,6 +171,7 @@ export function DockTextField({ composer, frame, target, turned, button }: DockT
     clearFiles();
   };
   const dictate = () => {
+    if (needsAccount()) return;
     Keyboard.dismiss();
     void start((words) => {
       const before = draft.current.trimEnd();

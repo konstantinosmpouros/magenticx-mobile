@@ -6,12 +6,15 @@ import { Keyboard, Pressable, StyleSheet } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { useAim } from "@/shared/commands";
+import { askOf, needsAccount, STORIES } from "@/shared/demo";
+import { useSession } from "@/shared/session";
 import { useTheme } from "@/shared/theme/useTheme";
 import { useArrival } from "@/shared/ui/arrival";
 import { useDock } from "@/shared/ui/dock";
 import { TopBar } from "@/shared/ui/modes";
 import { useWorkspace } from "@/shared/workspace";
 
+import { asksHeight, DemoAsks } from "./DemoAsks";
 import { PrivateSwitch, PrivateWords } from "./PrivateSwitch";
 
 const PLEASED_MS = 1800;
@@ -24,6 +27,7 @@ export function HomeScreen() {
   const router = useRouter();
   const agent = useWorkspace((work) => work.agents.find(({ id }) => id === work.agent)?.name);
   const begin = useWorkspace((work) => work.begin);
+  const guest = useSession((session) => session.guest);
   const { aim, direct } = useAim();
   const reach = useArrival((arrival) => arrival.reach);
   const [pleased, setPleased] = useState(false);
@@ -48,12 +52,24 @@ export function HomeScreen() {
       agent,
       onTalk: () => router.push("/voice"),
       onSend: (text, files) => {
+        if (needsAccount()) return false;
         // While the field is still here: gone with this screen, it may not hear it in time.
         Keyboard.dismiss();
         const { text: words, ...manner } = direct(text);
         router.push(`/chat/${begin(words, files, manner)}`);
       },
     },
+    above: guest
+      ? {
+          height: asksHeight(STORIES.length),
+          content: (
+            <DemoAsks
+              asks={STORIES.map((story) => askOf(story, t))}
+              onAsk={(ask) => router.push(`/chat/${begin(ask)}`)}
+            />
+          ),
+        }
+      : undefined,
     pet: { state: pleased ? "happy" : "idle", label: "Omni", onPress: () => setPleased(true) },
   });
 

@@ -8,7 +8,7 @@
  * One speaks at a time (`microphone.ts`). To cut in, the person touches the pet.
  */
 import { getLocales } from "expo-localization";
-import i18n from "i18next";
+import i18n, { t } from "i18next";
 import { create } from "zustand";
 
 import {
@@ -18,11 +18,14 @@ import {
   VOICE_IDLE_MS,
   VOICE_PHRASES,
 } from "@/core";
+import { askForAccount } from "@/shared/demo";
+import { useSession } from "@/shared/session";
 import { useWorkspace, type Conversation, type WaitingItem } from "@/shared/workspace";
 
 import { hear, speak } from "./api";
 import { captionAt } from "./caption";
 import { listen, mayListen, stopListening } from "./microphone";
+import { sayIt } from "./ownVoice";
 import { hearingProblem, type VoiceProblem } from "./problem";
 import { createSpeaker } from "./speaker";
 
@@ -256,7 +259,22 @@ export const useVoice = create<Voice>()((set, get) => {
     },
   });
 
+  /** Nobody hears a guest: they are told what a call is, and then the microphone stays off. */
+  const rest = () => set({ phase: "listening", muted: true });
+  const guide = async (mine: number) => {
+    await speaker.prepare().catch(() => undefined);
+    if (mine !== visit) return;
+    const text = t("demo.voice");
+    set({ phase: "speaking", muted: true, words: captionAt(text, 0) });
+    stopFollowing = sayIt(text, i18n.language, {
+      onWords: (said) => set({ words: captionAt(text, said) }),
+      onEnd: rest,
+    });
+  };
+  const isGuest = () => useSession.getState().guest;
+
   const begin = async (mine: number) => {
+    if (isGuest()) return guide(mine);
     const ask = !asked;
     asked = true;
     const granted = await mayListen(ask).catch(() => false);
@@ -324,6 +342,7 @@ export const useVoice = create<Voice>()((set, get) => {
       }, HANDOVER_MS);
     },
     toggleMute: () => {
+      if (isGuest()) return askForAccount();
       const muted = !get().muted;
       set({ muted });
       if (get().phase !== "listening") return;
@@ -334,6 +353,10 @@ export const useVoice = create<Voice>()((set, get) => {
     interrupt: () => {
       const { phase } = get();
       if (hearing || (phase !== "speaking" && phase !== "thinking")) return;
+      if (isGuest()) {
+        stopFollowing();
+        return rest();
+      }
       speaker.silence();
       const now = conversation();
       if (now && running()) work().stop(now.id);

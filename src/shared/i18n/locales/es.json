@@ -24,6 +24,10 @@
       "title": "Te damos la bienvenida",
       "body": "Has iniciado sesión."
     },
+    "visiting": {
+      "title": "Te damos la bienvenida",
+      "body": "Echa un vistazo. No necesitas cuenta."
+    },
     "denied": {
       "title": "Esta cuenta no tiene acceso",
       "body": "Pide a un administrador que te añada o usa otra cuenta."
@@ -713,6 +717,41 @@
       "after": "Puedes compactar después de una respuesta terminada.",
       "short": "Aún no hay mensajes anteriores que compactar.",
       "little": "Puedes compactar por encima del {{percent}}."
+    }
+  },
+  "demo": {
+    "try": "Probar sin cuenta",
+    "mark": "Demo",
+    "guest": "Invitado",
+    "line": "Estás echando un vistazo sin cuenta.",
+    "leave": "Salir de la demo",
+    "agent": "Responde a las preguntas preparadas de la demo",
+    "voice": "Hola, soy Omni. Con una cuenta solo tienes que hablar: te escucho y te respondo en voz alta. Esto es la demo, así que tu micrófono sigue apagado.",
+    "account": {
+      "title": "Inicia sesión para preguntar lo tuyo",
+      "line": "La demo solo responde a sus preguntas preparadas.",
+      "back": "Volver a la demo"
+    },
+    "bill": {
+      "ask": "¿Por qué subió tanto mi factura de la luz?",
+      "title": "Factura de la luz alta",
+      "found": "He leído tus tres últimas facturas. **En noviembre gastaste un 54 % más** que en octubre, y el precio del kWh no cambió.",
+      "chart": "Electricidad por mes",
+      "advice": "La subida empezó el 4 de noviembre, cuando refrescaron las noches. Eso apunta a la **calefacción eléctrica**.\n\n- Baja el termostato un grado: un 6 % menos, más o menos\n- Calienta el agua de noche, con la tarifa más barata\n- Revisa el temporizador del radiador del pasillo\n\n*Es un ejemplo, con facturas inventadas.*"
+    },
+    "trip": {
+      "ask": "Planea tres días en Nauplia",
+      "title": "Tres días en Nauplia",
+      "answer": "Un plan tranquilo, casi todo a pie.\n\n### Día 1: el casco antiguo\n- La plaza Síntagma y las callejuelas de alrededor\n- Atardecer en el paseo de Arvanitia\n\n### Día 2: castillos y mar\n- Palamidi temprano, antes del calor: 999 escalones, o en coche\n- Un baño en la playa de Karathona\n\n### Día 3: una excursión corta\n- El teatro antiguo de Epidauro, a 40 minutos\n- Comida en Tolo a la vuelta\n\n| | Presupuesto para dos |\n| --- | --- |\n| Dos noches | 180 € |\n| Comida | 150 € |\n| Entradas y gasolina | 80 € |\n\n*Un ejemplo: comprueba horarios y precios antes de ir.*"
+    },
+    "email": {
+      "ask": "Escribe un correo y consúltame antes",
+      "title": "Correo a la oficina",
+      "before": "Ya está escrito. Míralo antes de que salga.",
+      "subject": "Día libre el viernes",
+      "body": "Hola:\n\nMe gustaría tomarme libre el viernes. Todo lo de esta semana estará listo el jueves.\n\nGracias",
+      "yes": "Hecho. Con una cuenta, el correo ya estaría en camino. **En la demo no se envía nada de verdad.**",
+      "no": "De acuerdo, no lo he enviado. Nada sale sin tu sí."
     }
   }
 }

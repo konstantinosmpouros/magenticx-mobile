@@ -19,17 +19,23 @@ const ApiUrlSchema = z.url().transform((value, context) => {
   return url.origin;
 });
 
+/** `demo`: the sign-in screen also offers a look around without an account. */
+type Env = { apiUrl: string; demo: boolean };
+
 /** Read the settings from the build's values. Throws with the variable's name when one is wrong. */
-export function parseEnv(values: { apiUrl: string | undefined }): { apiUrl: string } {
+export function parseEnv(values: { apiUrl: string | undefined; demo?: string }): Env {
   const result = ApiUrlSchema.safeParse(values.apiUrl);
   if (!result.success) {
     const reason = result.error.issues.map((issue) => issue.message).join(", ");
     throw new Error(`EXPO_PUBLIC_API_URL: ${reason}`);
   }
-  return { apiUrl: result.data };
+  return { apiUrl: result.data, demo: values.demo === "1" };
 }
 
 /** The settings of this build. Written out in full: Expo inlines only the literal name. */
-export function readEnv(): { apiUrl: string } {
-  return parseEnv({ apiUrl: process.env.EXPO_PUBLIC_API_URL });
+export function readEnv(): Env {
+  return parseEnv({
+    apiUrl: process.env.EXPO_PUBLIC_API_URL,
+    demo: process.env.EXPO_PUBLIC_DEMO,
+  });
 }

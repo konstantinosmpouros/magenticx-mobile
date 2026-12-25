@@ -10,6 +10,7 @@ import { useTranslation } from "react-i18next";
 import type { CompanionState } from "@/core";
 import { useDraftFiles, type PickedFile } from "@/shared/attachments";
 import { useDraftCommand, type useAim } from "@/shared/commands";
+import { needsAccount } from "@/shared/demo";
 import { giveBack, useDock } from "@/shared/ui/dock";
 import { toast } from "@/shared/ui/toast";
 import {
@@ -69,6 +70,7 @@ export const ChatDock = memo(function ChatDock({
 
   /** False when it has to stay where it is written. */
   const send = (text: string, files: PickedFile[]) => {
+    if (needsAccount()) return false;
     if (editing) {
       onEditing(null);
       edit(conversationId, editing.id, text);

@@ -21,7 +21,7 @@ flowchart TB
 | --- | --- | --- |
 | `app` | One thin file per route | Logic, API calls |
 | `features` | One folder per thing a person does | Another feature's insides |
-| `shared` | Design system with the dock and the pet, language, the person's choices (`preferences`), the session and the requests made with it (`session`), the files waiting to be sent (`attachments`), the commands an agent runs and which one goes with the next message (`commands`), the services the person is connected to (`servers`), the person's work (`workspace`) | Knowledge of a feature |
+| `shared` | Design system with the dock and the pet, language, the person's choices (`preferences`), the session and the requests made with it (`session`), the files waiting to be sent (`attachments`), the commands an agent runs and which one goes with the next message (`commands`), the services the person is connected to (`servers`), the person's work (`workspace`), a look around without an account (`demo`) | Knowledge of a feature |
 | `core` | The platform's rules and contracts | React, screens, words |
 
 `eslint.config.js` enforces the direction, so the shape does not depend on anyone remembering it.
@@ -71,6 +71,12 @@ Packages for these are added with the feature that first needs them.
 - A message shows at once. If it does not leave, it stays in its place with the reason and a way to send it again.
 - What is already on the screen stays there when the connection is lost.
 - `recent` is the list, and only that. A private or an archived conversation never enters it, from wherever it comes (`unlisted`): it is known by its id while it is open.
+
+### The demo
+
+A guest has no account, so nothing of theirs may reach the platform. `shared/demo` gives the session a stand-in, and `authorized()`, which every request goes through, hands it the request instead of the network. The stand-in answers in the platform's own shapes, live answers too, so the screens above it are the real ones and know nothing of a demo.
+
+What a guest cannot do (their own message, dictation, the microphone, anything the stand-in does not know) opens one sheet with the two ways to sign in. When it is on: [releasing.md](../development/releasing.md#the-demo).
 
 ### Voice
 

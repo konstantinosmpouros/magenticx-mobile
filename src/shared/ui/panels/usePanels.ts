@@ -6,6 +6,7 @@ import { Keyboard } from "react-native";
 import { create } from "zustand";
 
 export type SheetName =
+  | "account"
   | "agents"
   | "attach"
   | "context"

@@ -127,6 +127,12 @@ jobs:
           restore-keys: gradle-
       - name: Install
         run: npm ci
+      # People who only test have no account. The first public version, 1.0.0, has no demo.
+      - name: Testing versions have the demo
+        run: |
+          if jq -e '.version | startswith("0.")' package.json > /dev/null; then
+            echo "EXPO_PUBLIC_DEMO=1" >> "$GITHUB_ENV"
+          fi
       - name: Write the Android project
         run: npx expo prebuild --platform android --no-install
       # Read by Gradle in place of the debug key that the generated project names.

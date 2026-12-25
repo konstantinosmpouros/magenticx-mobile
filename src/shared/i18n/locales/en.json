@@ -24,6 +24,10 @@
       "title": "Welcome",
       "body": "You are signed in."
     },
+    "visiting": {
+      "title": "Welcome",
+      "body": "Look around. You need no account."
+    },
     "denied": {
       "title": "This account has no access",
       "body": "Ask an administrator to add you, or use another account."
@@ -713,6 +717,41 @@
       "after": "You can compact after a finished answer.",
       "short": "There are no older messages to compact yet.",
       "little": "You can compact above {{percent}}."
+    }
+  },
+  "demo": {
+    "try": "Try it without an account",
+    "mark": "Demo",
+    "guest": "Guest",
+    "line": "You are looking around without an account.",
+    "leave": "Leave the demo",
+    "agent": "Answers the ready questions of the demo",
+    "voice": "Hi, I am Omni. With an account you just talk, and I listen and answer out loud. This is the demo, so your microphone stays off.",
+    "account": {
+      "title": "Sign in to ask your own",
+      "line": "The demo answers only its ready questions.",
+      "back": "Back to the demo"
+    },
+    "bill": {
+      "ask": "Why was my electricity bill so high?",
+      "title": "High electricity bill",
+      "found": "I read your last three bills. **You used 54% more in November** than in October, and the price per kWh stayed the same.",
+      "chart": "Electricity used per month",
+      "advice": "The jump began on 4 November, when the evenings turned cold. That points to **electric heating**.\n\n- Lower the thermostat by one degree: about 6% less\n- Heat the water at night, on the cheaper rate\n- Check the timer of the heater in the hall\n\n*This is an example, with made-up bills.*"
+    },
+    "trip": {
+      "ask": "Plan three days in Nafplio",
+      "title": "Three days in Nafplio",
+      "answer": "Here is an easy plan, mostly on foot.\n\n### Day 1: the old town\n- Syntagma Square and the lanes around it\n- Sunset at the Arvanitia promenade\n\n### Day 2: castles and sea\n- Palamidi early, before the heat: 999 steps, or by car\n- A swim at Karathona beach\n\n### Day 3: a short trip\n- The ancient theatre of Epidaurus, 40 minutes away\n- Lunch in Tolo on the way back\n\n| | Budget for two |\n| --- | --- |\n| Two nights | 180 € |\n| Food | 150 € |\n| Tickets and fuel | 80 € |\n\n*An example: check hours and prices before you go.*"
+    },
+    "email": {
+      "ask": "Write an email, and ask me before sending",
+      "title": "Email to the office",
+      "before": "I wrote it. Have a look before it goes.",
+      "subject": "Day off on Friday",
+      "body": "Hello,\n\nI would like to take Friday off. Everything due this week will be ready by Thursday.\n\nThank you",
+      "yes": "Done. With an account the email would be on its way now. **In the demo nothing is really sent.**",
+      "no": "All right, I did not send it. Nothing leaves without your yes."
     }
   }
 }

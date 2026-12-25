@@ -162,12 +162,13 @@ function logoFrame(bar: DockFrame, height: number): DockFrame {
   };
 }
 
-/** Where everything sits for a shape on this screen. `text`: how tall the text being written is. */
+/** Where everything sits for a shape on this screen. `text`: how tall the text being written is. `above`: what stands over the resting text field. */
 export function frameFor(
   shape: DockShape,
   screen: Screen,
   spot?: PetSpot,
   text = TEXT_LINE,
+  above = 0,
 ): DockFrame {
   const { width, height, insetTop, insetBottom } = screen;
   const top = dockTop(screen);
@@ -234,7 +235,7 @@ export function frameFor(
   if (shape === "field") {
     // The cut between the two sides has moved out past the right one, which leaves one pill.
     const under = insetTop + UNDER_TITLE;
-    const height = top - under;
+    const height = top - above - under;
     return {
       ...free,
       open: 1,

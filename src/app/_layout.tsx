@@ -6,6 +6,7 @@ import { useEffect } from "react";
 import { KeyboardProvider } from "react-native-keyboard-controller";
 
 import { AttachSheet } from "@/features/attachments/components/AttachSheet";
+import { AccountSheet } from "@/features/auth/components/AccountSheet";
 import { providerName } from "@/shared/ui/ProviderMark";
 import { ContextSheet } from "@/features/chat/components/ContextSheet";
 import { ConversationsPanel } from "@/features/conversations/components/ConversationsPanel";
@@ -94,6 +95,7 @@ export default function RootLayout() {
           </Stack>
           <Dock />
         </SidePanel>
+        <AccountSheet />
         <AgentsSheet />
         <AttachSheet />
         <ContextSheet />

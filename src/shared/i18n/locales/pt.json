@@ -24,6 +24,10 @@
       "title": "Boas-vindas",
       "body": "Você entrou na sua conta."
     },
+    "visiting": {
+      "title": "Boas-vindas",
+      "body": "Conheça o app. Você não precisa de conta."
+    },
     "denied": {
       "title": "Esta conta não tem acesso",
       "body": "Peça a um administrador para adicionar você ou use outra conta."
@@ -713,6 +717,41 @@
       "after": "Você pode compactar depois de uma resposta concluída.",
       "short": "Ainda não há mensagens antigas para compactar.",
       "little": "Você pode compactar acima de {{percent}}."
+    }
+  },
+  "demo": {
+    "try": "Experimentar sem conta",
+    "mark": "Demo",
+    "guest": "Visitante",
+    "line": "Você está conhecendo o app sem uma conta.",
+    "leave": "Sair da demo",
+    "agent": "Responde às perguntas prontas da demo",
+    "voice": "Oi, eu sou o Omni. Com uma conta, é só falar: eu ouço e respondo em voz alta. Esta é a demo, então o seu microfone fica desligado.",
+    "account": {
+      "title": "Entre para fazer as suas perguntas",
+      "line": "A demo responde só às perguntas prontas.",
+      "back": "Voltar para a demo"
+    },
+    "bill": {
+      "ask": "Por que a minha conta de luz veio tão alta?",
+      "title": "Conta de luz alta",
+      "found": "Li as suas três últimas contas. **Em novembro você gastou 54% a mais** do que em outubro, e o preço do kWh continuou igual.",
+      "chart": "Energia por mês",
+      "advice": "O aumento começou em 4 de novembro, quando as noites esfriaram. Isso indica **aquecimento elétrico**.\n\n- Baixe o termostato em um grau: cerca de 6% a menos\n- Aqueça a água à noite, na tarifa mais barata\n- Confira o temporizador do aquecedor do corredor\n\n*É um exemplo, com contas inventadas.*"
+    },
+    "trip": {
+      "ask": "Planeje três dias em Náuplia",
+      "title": "Três dias em Náuplia",
+      "answer": "Um roteiro tranquilo, quase todo a pé.\n\n### Dia 1: a cidade velha\n- A praça Syntagma e as ruelas em volta\n- Pôr do sol no calçadão de Arvanitia\n\n### Dia 2: castelos e mar\n- Palamidi cedo, antes do calor: 999 degraus, ou de carro\n- Um mergulho na praia de Karathona\n\n### Dia 3: um passeio curto\n- O teatro antigo de Epidauro, a 40 minutos\n- Almoço em Tolo na volta\n\n| | Orçamento para dois |\n| --- | --- |\n| Duas noites | 180 € |\n| Comida | 150 € |\n| Ingressos e gasolina | 80 € |\n\n*Um exemplo: confira horários e preços antes de ir.*"
+    },
+    "email": {
+      "ask": "Escreva um e-mail e pergunte antes",
+      "title": "E-mail para o escritório",
+      "before": "Escrevi. Dê uma olhada antes de ele sair.",
+      "subject": "Folga na sexta-feira",
+      "body": "Olá,\n\nGostaria de tirar folga na sexta-feira. Tudo o que é para esta semana estará pronto até quinta.\n\nObrigado",
+      "yes": "Pronto. Com uma conta, o e-mail já estaria a caminho. **Na demo nada é enviado de verdade.**",
+      "no": "Tudo bem, não enviei. Nada sai sem o seu sim."
     }
   }
 }

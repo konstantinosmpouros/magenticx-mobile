@@ -24,6 +24,10 @@
       "title": "Willkommen",
       "body": "Du bist angemeldet."
     },
+    "visiting": {
+      "title": "Willkommen",
+      "body": "Sieh dich um. Du brauchst kein Konto."
+    },
     "denied": {
       "title": "Dieses Konto hat keinen Zugriff",
       "body": "Bitte einen Administrator, dich hinzuzufügen, oder nutze ein anderes Konto."
@@ -713,6 +717,41 @@
       "after": "Du kannst nach einer fertigen Antwort komprimieren.",
       "short": "Es gibt noch keine älteren Nachrichten zum Komprimieren.",
       "little": "Komprimieren ist ab {{percent}} möglich."
+    }
+  },
+  "demo": {
+    "try": "Ohne Konto ausprobieren",
+    "mark": "Demo",
+    "guest": "Gast",
+    "line": "Du siehst dich ohne Konto um.",
+    "leave": "Demo verlassen",
+    "agent": "Beantwortet die fertigen Fragen der Demo",
+    "voice": "Hallo, ich bin Omni. Mit einem Konto sprichst du einfach, und ich höre zu und antworte laut. Das hier ist die Demo, dein Mikrofon bleibt also aus.",
+    "account": {
+      "title": "Melde dich an, um selbst zu fragen",
+      "line": "Die Demo beantwortet nur ihre fertigen Fragen.",
+      "back": "Zurück zur Demo"
+    },
+    "bill": {
+      "ask": "Warum war meine Stromrechnung so hoch?",
+      "title": "Hohe Stromrechnung",
+      "found": "Ich habe deine letzten drei Rechnungen gelesen. **Im November hast du 54 % mehr verbraucht** als im Oktober, der Preis pro kWh blieb gleich.",
+      "chart": "Stromverbrauch pro Monat",
+      "advice": "Der Anstieg begann am 4. November, als die Abende kalt wurden. Das spricht für eine **elektrische Heizung**.\n\n- Stell das Thermostat ein Grad niedriger: etwa 6 % weniger\n- Erwärme das Wasser nachts zum günstigeren Tarif\n- Prüfe die Zeitschaltuhr der Heizung im Flur\n\n*Ein Beispiel mit erfundenen Rechnungen.*"
+    },
+    "trip": {
+      "ask": "Plane drei Tage in Nafplio",
+      "title": "Drei Tage in Nafplio",
+      "answer": "Ein entspannter Plan, fast alles zu Fuß.\n\n### Tag 1: die Altstadt\n- Der Syntagma-Platz und die Gassen ringsum\n- Sonnenuntergang an der Promenade Arvanitia\n\n### Tag 2: Burgen und Meer\n- Früh zur Palamidi, vor der Hitze: 999 Stufen oder mit dem Auto\n- Baden am Strand Karathona\n\n### Tag 3: ein kurzer Ausflug\n- Das antike Theater von Epidauros, 40 Minuten entfernt\n- Mittagessen in Tolo auf dem Rückweg\n\n| | Budget für zwei |\n| --- | --- |\n| Zwei Nächte | 180 € |\n| Essen | 150 € |\n| Eintritt und Benzin | 80 € |\n\n*Ein Beispiel: Prüfe Zeiten und Preise vor der Reise.*"
+    },
+    "email": {
+      "ask": "Schreib eine E-Mail, aber frag mich erst",
+      "title": "E-Mail ans Büro",
+      "before": "Ich habe sie geschrieben. Sieh sie dir an, bevor sie rausgeht.",
+      "subject": "Freier Tag am Freitag",
+      "body": "Hallo,\n\nich möchte mir am Freitag gern freinehmen. Alles für diese Woche ist bis Donnerstag fertig.\n\nVielen Dank",
+      "yes": "Erledigt. Mit einem Konto wäre die E-Mail jetzt unterwegs. **In der Demo wird nichts wirklich gesendet.**",
+      "no": "In Ordnung, ich habe sie nicht gesendet. Ohne dein Ja geht nichts raus."
     }
   }
 }

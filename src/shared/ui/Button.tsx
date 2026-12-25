@@ -1,4 +1,5 @@
 /** The one thing a panel asks for, and the quieter one beside it. */
+import type { ReactElement } from "react";
 import { Pressable, StyleSheet } from "react-native";
 
 import { useTheme } from "@/shared/theme/useTheme";
@@ -8,7 +9,8 @@ import { Txt } from "./Txt";
 
 type ButtonProps = {
   label: string;
-  icon?: IconName;
+  /** One of the app's icons, or a mark with its own colours. */
+  icon?: IconName | ReactElement;
   quiet?: boolean;
   disabled?: boolean;
   onPress: () => void;
@@ -31,7 +33,7 @@ export function Button({ label, icon, quiet = false, disabled = false, onPress }
         },
       ]}
     >
-      {icon ? <Icon name={icon} size={20} color={colors[color]} /> : null}
+      {typeof icon === "string" ? <Icon name={icon} size={20} color={colors[color]} /> : icon}
       <Txt variant="label" color={color} numberOfLines={1} maxFontSizeMultiplier={1.3}>
         {label}
       </Txt>

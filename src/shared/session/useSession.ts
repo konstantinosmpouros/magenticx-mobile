@@ -22,17 +22,24 @@ import {
 } from "./schemas";
 import { clearVault, readVault, writeVault } from "./vault";
 
+/** Answers in the platform's place, for a guest. */
+export type StandIn = (path: string, options: Omit<RequestOptions, "token">) => Promise<Response>;
+
 type SessionState = {
   /** `restoring` until the vault has been read, at the start. */
   status: "restoring" | "signedOut" | "signedIn";
   user: User | null;
   provider: string | null;
+  /** Somebody without an account who looks around. Nothing they do leaves the phone. */
+  guest: boolean;
   /** Bring back the session of the last time. */
   restore: () => Promise<void>;
   /** Keep the session of a sign-in that just ended. The app opens for it with `open`. */
   admit: (answer: SessionAnswer, provider: string) => Promise<void>;
   /** Let in whoever was admitted, once they have seen the welcome. */
   open: () => void;
+  /** Let in a guest. It is never kept: the next start begins at the sign-in. */
+  visit: (user: User, answers: StandIn) => void;
   /** The person changed their name or their photo. */
   amend: (user: User) => Promise<void>;
   /** Sign out: here at once, on the platform as soon as it hears of it. */
@@ -43,17 +50,20 @@ type SessionState = {
 export const nameOf = ({ user }: Pick<SessionState, "user">): string =>
   user?.displayName ?? user?.username ?? "";
 
-const NOBODY = { status: "signedOut", user: null, provider: null } as const;
+const NOBODY = { status: "signedOut", user: null, provider: null, guest: false } as const;
 /** A token this close to its end is as good as over. */
 const MARGIN_MS = 60_000;
 
 let kept: KeptSession | null = null;
+/** While there is one, no request of the app reaches the network. */
+let standIn: StandIn | null = null;
 let renewing: Promise<string> | null = null;
 
 export const useSession = create<SessionState>()((set, get) => ({
   status: "restoring",
   user: null,
   provider: null,
+  guest: false,
   restore: async () => {
     kept = await readVault();
     if (!kept) return set(NOBODY);
@@ -63,7 +73,13 @@ export const useSession = create<SessionState>()((set, get) => ({
   },
   admit: keep,
   open: () => {
-    if (kept) set({ status: "signedIn", user: kept.user, provider: kept.provider });
+    if (!kept) return;
+    standIn = null;
+    set({ status: "signedIn", user: kept.user, provider: kept.provider, guest: false });
+  },
+  visit: (user, answers) => {
+    standIn = answers;
+    set({ status: "signedIn", user, provider: null, guest: true });
   },
   amend: recognise,
   leave: async () => {
@@ -100,6 +116,7 @@ async function recognise(user: User): Promise<void> {
 
 async function forget(): Promise<void> {
   kept = null;
+  standIn = null;
   useSession.setState(NOBODY);
   await clearVault();
 }
@@ -109,6 +126,7 @@ export async function authorized(
   path: string,
   options: Omit<RequestOptions, "token"> = {},
 ): Promise<Response> {
+  if (standIn) return standIn(path, options);
   const token = await freshToken();
   try {
     return await send(path, { ...options, token });
@@ -119,7 +137,7 @@ export async function authorized(
 }
 
 async function freshToken(): Promise<string> {
-  if (!kept) throw new ApiError(401);
+  if (!kept || standIn) throw new ApiError(401);
   return kept.accessUntil - MARGIN_MS > Date.now() ? kept.access : renew();
 }
 

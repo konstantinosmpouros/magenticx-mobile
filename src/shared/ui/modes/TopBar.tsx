@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 
+import { useSession } from "@/shared/session";
 import { fonts, TOUCH } from "@/shared/theme/tokens";
 import { useTheme } from "@/shared/theme/useTheme";
 import { Arrives } from "@/shared/ui/arrival";
@@ -19,9 +20,23 @@ export function TopBar({ children }: { children?: ReactNode }) {
   const { t } = useTranslation();
   const { colors } = useTheme();
   const waiting = useWorkspace((work) => work.waiting.length);
+  const guest = useSession((session) => session.guest);
   const openSheet = usePanels((panels) => panels.openSheet);
   return (
     <View style={styles.bar}>
+      {guest ? (
+        <View pointerEvents="none" style={styles.middle}>
+          <Arrives from={{ y: -EDGE }}>
+            <Txt
+              variant="small"
+              maxFontSizeMultiplier={1.2}
+              style={[styles.demo, { backgroundColor: colors.soft }]}
+            >
+              {t("demo.mark")}
+            </Txt>
+          </Arrives>
+        </View>
+      ) : null}
       <Arrives from={{ x: -EDGE }}>
         <MenuButton />
       </Arrives>
@@ -60,6 +75,14 @@ const styles = StyleSheet.create({
     paddingTop: 4,
   },
   space: { flex: 1 },
+  middle: { ...StyleSheet.absoluteFill, alignItems: "center", justifyContent: "center" },
+  demo: {
+    fontFamily: fonts.medium,
+    paddingVertical: 6,
+    paddingHorizontal: 14,
+    borderRadius: 16,
+    overflow: "hidden",
+  },
   count: {
     position: "absolute",
     top: 1,

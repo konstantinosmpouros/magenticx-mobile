@@ -92,12 +92,18 @@ function timeFor(before: DockShape, shape: DockShape, from: DockFrame, to: DockF
 }
 
 /** The dock's frame, easing to each new shape from wherever it is. */
-function useFrame(shape: DockShape, spot: PetSpot | undefined, text: number, floor: number) {
+function useFrame(
+  shape: DockShape,
+  spot: PetSpot | undefined,
+  text: number,
+  floor: number,
+  above: number,
+) {
   const { width, height } = useScreenSize();
   const insets = useSafeAreaInsets();
   const screen = { width, height, insetTop: insets.top, insetBottom: floor };
-  const target = frameFor(shape, screen, spot, text);
-  const key = JSON.stringify([shape, screen, spot, text]);
+  const target = frameFor(shape, screen, spot, text, above);
+  const key = JSON.stringify([shape, screen, spot, text, above]);
   const from = useSharedValue(target);
   const to = useSharedValue(target);
   const progress = useSharedValue(1);
@@ -178,7 +184,12 @@ function DockView({ config }: { config: DockConfig }) {
   const shape = writing ? "write" : config.shape;
   const insets = useSafeAreaInsets();
   const stand = standOn(insets.bottom, config.mode ? MODES_HEIGHT : config.under);
-  const { frame, target, width, height } = useFrame(shape, config.pet.spot, bar.text, stand);
+  // On home the keyboard needs the room of what stands there.
+  const over = shape === "write" && config.shape === "field" ? undefined : config.above;
+  const { frame, target, width, height } = useFrame(
+    ...([shape, config.pet.spot, bar.text, stand] as const),
+    over ? over.height + ABOVE_GAP : 0,
+  );
   const playing = config.shape === "play";
   const { pose, mood, poke } = usePlay(playing);
   // The keyboard covers the choice of modes: the dock comes down onto the keys.
@@ -372,19 +383,19 @@ function DockView({ config }: { config: DockConfig }) {
       ) : null}
       {composer ? (
         <>
-          {config.above ? (
+          {over ? (
             <View
               style={[
                 styles.over,
                 {
                   left: target.left,
                   width: target.right - target.left,
-                  top: rects.left.top - files - ABOVE_GAP - config.above.height,
-                  height: config.above.height,
+                  top: rects.left.top - files - ABOVE_GAP - over.height,
+                  height: over.height,
                 },
               ]}
             >
-              {config.above.content}
+              {over.content}
             </View>
           ) : null}
           <DockFiles bottom={rects.left.top} left={rects.left.left} width={rects.left.width} />

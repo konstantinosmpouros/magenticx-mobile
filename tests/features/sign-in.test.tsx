@@ -82,3 +82,8 @@ it.each([
   await act(async () => jest.advanceTimersByTime(5000));
   expect(open).not.toHaveBeenCalled();
 });
+
+it("offers no way in without an account, unless the build has the demo", async () => {
+  await render(<SignInScreen />);
+  expect(screen.queryByRole("button", { name: "Try it without an account" })).toBeNull();
+});

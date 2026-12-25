@@ -60,6 +60,8 @@ A screen says what the dock shows with `useDock(...)`. The dock is drawn once, a
 
 **Three icons under the dock** go between text, voice and avatar (`src/shared/ui/dock/DockModes.tsx`), where the thumb is; their names are for screen readers. They are three routes, and a screen says which one it is with `mode` in `useDock`. The dock stands higher there, and the keyboard covers the icons. The top keeps only the past conversations, the bell, and on home the mask that has the next conversation be private.
 
+**The demo looks like the app**, with three things of its own: a quiet pill under the two ways in ("Try it without an account", under and not over them, where the pet plays), the word "Demo" at the top, and three ready questions over the text field. Ready questions exist there alone. What needs an account opens one sheet with the two ways to sign in, and what was written stays in the field.
+
 ## The panels
 
 | Panel | From | Holds |
