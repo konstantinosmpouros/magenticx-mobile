@@ -9,6 +9,8 @@ const ConversationSchema = z.object({
   kind: z.string().catch(""),
   /** The answer or the background task it is about. */
   targetId: Id.optional().catch(undefined),
+  /** The schedule that wrote there by itself, if one did. */
+  scheduleId: Id.optional().catch(undefined),
 });
 /** About a run of a workflow. Workflows live on the platform, so there is no conversation to open. */
 const WorkflowSchema = z.object({

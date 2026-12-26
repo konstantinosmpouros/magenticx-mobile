@@ -11,13 +11,14 @@ import { usePanels } from "@/shared/ui/panels";
 import { useWorkspace } from "@/shared/workspace";
 
 import { readMessage, type ConversationMessage, type Message } from "./message";
+import { onScreen, useOnScreen, useSeen } from "./onScreen";
 import { canBeTold, putAway } from "./phone";
 import { leavePhone, tellPlatform } from "./platform";
 
 /** How long a request may take to arrive after its conversation was opened from a notification. */
 const REQUEST_MS = 15_000;
 
-/** The conversation on the screen, by the platform's id. */
+/** The conversation whose own screen is in front, by the platform's id: a tap has nowhere to go then. */
 const inFront = () => {
   const { front, renamed } = useWorkspace.getState();
   return front && (renamed[front] ?? front);
@@ -30,8 +31,13 @@ export function startPush(): void {
     handleNotification: async ({ request }) => {
       const { status, guest } = useSession.getState();
       const message = readMessage(request.content.data);
-      const about = message && "conversationId" in message ? message.conversationId : undefined;
-      const show = status === "signedIn" && !guest && (!about || about !== inFront());
+      // A schedule is always told: nobody sits and waits for it, even with its conversation open.
+      const read =
+        message &&
+        "conversationId" in message &&
+        !message.scheduleId &&
+        message.conversationId === onScreen();
+      const show = status === "signedIn" && !guest && !read;
       return {
         shouldShowBanner: show,
         shouldShowList: show,
@@ -47,7 +53,8 @@ export function usePush(ready: boolean): void {
   const router = useRouter();
   const { language } = useTranslation().i18n;
   const userId = useSession(({ user, guest }) => (guest ? undefined : user?.id));
-  const front = useWorkspace((work) => work.front && (work.renamed[work.front] ?? work.front));
+  const front = useOnScreen();
+  useSeen(userId);
 
   useEffect(() => {
     if (!userId || !canBeTold()) return;

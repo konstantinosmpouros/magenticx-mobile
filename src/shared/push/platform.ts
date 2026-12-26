@@ -56,6 +56,13 @@ export const chooseNotifications = (
 ): Promise<NotificationSettings> =>
   requestJson(pathOf(userId), { method: "PUT", body: choices, schema: NotificationsSchema });
 
+/** The person has this conversation before them. Not getting there costs one notification too many. */
+export const sayWasSeen = (userId: string, conversationId: string): Promise<void> =>
+  requestVoid(`${pathOf(userId)}/seen`, {
+    method: "POST",
+    body: { conversation_id: conversationId },
+  }).catch(() => undefined);
+
 /** What the platform was last told since the app started, so that it hears each thing once. */
 let told = "";
 /** One thing at a time: a sign-out must not be overtaken by what was said before it. */

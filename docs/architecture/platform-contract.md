@@ -110,6 +110,7 @@ sequenceDiagram
 | `DELETE /notifications/{user}/device` | This phone lets none through |
 | `GET /notifications/{user}` | `available`, `phones`, and four switches of the account: `questions` (all that waits for the person, wherever it is), and `answers`, `schedules`, `workflows` (what ended there, well or badly) |
 | `PUT /notifications/{user}` | Any of the four switches, `true` or `false`. Only what is given changes. Answers with the same document |
+| `POST /notifications/{user}/seen` `{conversation_id}` | The person has this conversation before them, read or heard: the bridge takes back what waits to be sent about it. Said when it comes to the front, when the app comes back to it, when an answer ends or something begins to wait there, and once more two seconds later. Never from the background, never for a guest. A failed call is ignored |
 
 What a message holds, all of it text:
 
@@ -120,10 +121,11 @@ What a message holds, all of it text:
 | `kind` | `answer`, `needs_you`, `automation` | `needs_you` goes on to the request for approval. A kind it does not know opens the conversation |
 | `conversationId` | Not for a workflow | Opens it. Also the tag, on Android's side and as `data.tag`: a newer message takes the older one's place, and opening the conversation removes it |
 | `targetKind`, `targetId` | `run`, `task` or `workflow`, and its id. A scheduled task is a `run` | Finds the request |
+| `scheduleId` | Only when a schedule wrote there by itself | Shows it even with that conversation in front |
 | `workflowId` | With `targetKind` `workflow`, whose `targetId` is the run. Also the tag | Opens `/workflows/{workflowId}/runs/{targetId}` in the browser: the app has no screen for workflows |
 | Channel | `conversations` | Opened by the app, high importance |
 
 - What comes in a message is untrusted: ids are checked before anything opens (`src/shared/push/message.ts`).
-- The app hides a message for the conversation in front. The bridge does not count the app's own streams.
+- The app hides a message for the conversation in front, unless a schedule wrote it. The bridge sends about a conversation after ten seconds, and only if no screen has said `seen`; about a schedule or a workflow at once.
 - Signing out also ends the address on the phone, for when the platform did not hear of it.
 - The address is never logged. Whoever has it can send to the phone.
