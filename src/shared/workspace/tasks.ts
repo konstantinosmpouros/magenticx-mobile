@@ -32,8 +32,6 @@ import { hearQueue, leaveQueue } from "./queue";
 
 /** After a new connection the tree is asked again, but not more often than this. */
 const AGAIN_MS = 2000;
-/** A line that took this long to open may have come too late for something. */
-const LATE_MS = 1000;
 /** Other conversations looked into at a time. */
 const OTHERS = 4;
 
@@ -123,14 +121,14 @@ async function bring(conversationId: string): Promise<void> {
 /** Stay in step with the conversation in front. Ends with what it returns. */
 export function watchTasks(conversationId: string): () => void {
   const end = new AbortController();
-  /** Until when it was surely known what is in the conversation: it is read as the listening begins. */
-  let heard = Date.now();
+  /** The conversation was just read when the line opens for the first time. */
+  let first = true;
   let last = 0;
   const opened = () => {
     ask();
     // The line tells only what happens from now on.
-    if (Date.now() - heard > LATE_MS) told.missed(conversationId);
-    heard = 0;
+    if (!first) told.missed(conversationId);
+    first = false;
   };
   const ask = () => {
     if (Date.now() - last < AGAIN_MS) return;

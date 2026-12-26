@@ -90,10 +90,6 @@ const PAGE = 50;
 const FRESH_MS = 15_000;
 /** Agents, and how freely they work, change now and then. */
 const AGENTS_FRESH_MS = 5 * 60_000;
-/** When an answer begins, the conversation is read this soon: the last word of the one before gets here first. */
-const SOON_MS = 150;
-/** And looked at once more after this long. */
-const AGAIN_MS = 1200;
 /** An answer whose line was lost is asked for again at once, but not more often than this. */
 const LOST_MS = 10_000;
 /** How the names given here begin, until the platform gives its own. */
@@ -484,7 +480,7 @@ export const useWorkspace = create<Workspace>()((set, get) => {
   const catchUp = (id: string): Promise<void> => {
     const mine = person;
     const again = async () => {
-      // Twice, for when something happened there meanwhile.
+      // Twice: the answer before may say its last word meanwhile, and then the first reading does not count.
       for (let tries = 0; tries < 2; tries += 1) {
         const now = get().conversations[id];
         // What is on its way from here brings the conversation with it.
@@ -577,15 +573,9 @@ export const useWorkspace = create<Workspace>()((set, get) => {
   tellAboutTasks({
     changed: waitTasks,
     missed: (conversationId) => void catchUp(conversationId),
-    // Whoever asked for it, on this phone too: its own answer is on the screen by itself.
+    // Its message is new too, so the conversation is read. One asked for here brings itself.
     began: ({ id, conversationId }) => {
-      const mine = person;
-      const join = async () => {
-        // Its message is new too: the conversation is asked as it is now.
-        if (mine === person && !isDrawn(conversationId, id)) await catchUp(conversationId);
-      };
-      // Once more later: what was leaving from here may have failed, or changed the conversation meanwhile.
-      setTimeout(() => void join().then(() => setTimeout(join, AGAIN_MS)), SOON_MS);
+      if (!isDrawn(conversationId, id)) void catchUp(conversationId);
     },
   });
 
@@ -646,11 +636,9 @@ export const useWorkspace = create<Workspace>()((set, get) => {
           ({ task, runId }) => !task && !live.has(runId) && !runs.some(({ id }) => id === runId),
         );
         if (over.length > 0) set({ waiting: waiting.filter((item) => !over.includes(item)) });
-        // One that began elsewhere, in the conversation on the screen: its messages come first.
-        if (front && found.some((run) => run.conversationId === front && !isDrawn(front, run.id)))
-          await catchUp(front);
-        if (mine !== person) return;
-        for (const { id, conversationId } of found) follow(conversationId, id);
+        for (const { id, conversationId } of found)
+          if (conversationId === front && !isDrawn(front, id)) void catchUp(front);
+          else follow(conversationId, id);
         // It began on another device after the list was brought.
         const { recent } = get();
         if (found.some((run) => !recent.some(({ id }) => id === run.conversationId))) {
