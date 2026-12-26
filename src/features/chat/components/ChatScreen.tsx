@@ -2,7 +2,14 @@
 import { useIsFocused, useRouter } from "expo-router";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { BackHandler, FlatList, StyleSheet, View, type FlatListInstance } from "react-native";
+import {
+  BackHandler,
+  FlatList,
+  StyleSheet,
+  View,
+  type FlatListInstance,
+  type NativeScrollEvent,
+} from "react-native";
 import { KeyboardAvoidingView } from "react-native-keyboard-controller";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -42,6 +49,9 @@ type ChatScreenProps = {
   /** As the route has it: a conversation that began here was opened before the platform named it. */
   conversationId: string;
 };
+
+const isAtEnd = ({ contentOffset, contentSize, layoutMeasurement }: NativeScrollEvent) =>
+  contentSize.height - contentOffset.y - layoutMeasurement.height < FOLLOW_DISTANCE;
 
 export function ChatScreen({ conversationId: opened }: ChatScreenProps) {
   const { t } = useTranslation();
@@ -182,18 +192,19 @@ export function ChatScreen({ conversationId: opened }: ChatScreenProps) {
                 keyboardDismissMode="interactive"
                 onContentSizeChange={follow}
                 onLayout={follow}
-                onScroll={({ nativeEvent: { contentOffset, contentSize, layoutMeasurement } }) => {
-                  const left = contentSize.height - contentOffset.y - layoutMeasurement.height;
+                onScroll={({ nativeEvent }) => {
                   // The list also moves by itself as it grows: only a hand leaves the end.
-                  if (left < FOLLOW_DISTANCE) following.current = true;
+                  if (isAtEnd(nativeEvent)) following.current = true;
                   else if (pushed.current) following.current = false;
                 }}
                 onScrollBeginDrag={() => {
                   following.current = false;
                   pushed.current = true;
                 }}
-                onScrollEndDrag={() => {
+                onScrollEndDrag={({ nativeEvent }) => {
                   pushed.current = false;
+                  // Pulled where it could go no further, it did not move, and nothing else says it is there.
+                  if (isAtEnd(nativeEvent)) following.current = true;
                 }}
                 onMomentumScrollBegin={() => {
                   pushed.current = true;
