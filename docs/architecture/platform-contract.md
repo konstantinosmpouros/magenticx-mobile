@@ -108,18 +108,19 @@ sequenceDiagram
 | --- | --- |
 | `PUT /notifications/{user}/device` `{token, language}` | Where this phone is. At every start, and when the address, the language or Android's permission changes. Belongs to the session, so it ends with it |
 | `DELETE /notifications/{user}/device` | This phone lets none through |
-| `GET /notifications/{user}` | `available`, `push` (the account's switch) and `phones` |
-| `PUT /notifications/{user}` `{push}` | The switch. Answers with the same document |
+| `GET /notifications/{user}` | `available`, `push` (the account's switch), `phones`, and what is told of `answers`, `schedules` and `workflows`: `all`, `needs_me` (it waits for the person, or failed) or `never`. An older platform does not send the last three |
+| `PUT /notifications/{user}` | Any of `push`, `answers`, `schedules`, `workflows`. Only what is given changes. Answers with the same document |
 
 What a message holds, all of it text:
 
 | Field | Value | The app |
 | --- | --- | --- |
-| Title | The conversation's title. The owner chose it knowing that a locked screen shows it and that it passes through Google | |
+| Title | The conversation's title, or the workflow's name. A private conversation has none. The owner chose it knowing that a locked screen shows it and that it passes through Google | |
 | Body | A fixed sentence in the phone's language, never words of the conversation | |
-| `kind` | `answer`, `needs_you` | `needs_you` goes on to the request for approval. A kind it does not know opens the conversation |
-| `conversationId` | | Opens it. Also the tag, on Android's side and as `data.tag`: a newer message takes the older one's place, and opening the conversation removes it |
-| `targetKind`, `targetId` | `run` or `task`, and its id | Finds the request |
+| `kind` | `answer`, `needs_you`, `automation` | `needs_you` goes on to the request for approval. A kind it does not know opens the conversation |
+| `conversationId` | Not for a workflow | Opens it. Also the tag, on Android's side and as `data.tag`: a newer message takes the older one's place, and opening the conversation removes it |
+| `targetKind`, `targetId` | `run`, `task` or `workflow`, and its id. A scheduled task is a `run` | Finds the request |
+| `workflowId` | With `targetKind` `workflow`, whose `targetId` is the run. Also the tag | Opens `/workflows/{workflowId}/runs/{targetId}` in the browser: the app has no screen for workflows |
 | Channel | `conversations` | Opened by the app, high importance |
 
 - What comes in a message is untrusted: ids are checked before anything opens (`src/shared/push/message.ts`).

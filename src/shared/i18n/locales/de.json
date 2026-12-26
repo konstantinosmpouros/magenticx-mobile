@@ -193,7 +193,7 @@
     "none": "Nichts Neues. Freigaben und Fragen deiner Agents erscheinen hier.",
     "noPhones": "Noch keines.",
     "channel": "Unterhaltungen",
-    "hint": "Wenn eine Antwort fertig ist oder ein Agent deine Freigabe oder eine Antwort braucht. Sie zeigt den Titel der Unterhaltung, nie ihren Inhalt.",
+    "hint": "Wenn etwas fertig ist oder auf dich wartet, außer du hast es geöffnet. Gezeigt wird der Titel oder Name, nie der Inhalt.",
     "ask": "Sollen wir dir Bescheid geben?",
     "yes": "Ja, benachrichtige mich",
     "no": "Nicht jetzt",
@@ -206,7 +206,18 @@
     "allowTitle": "Auf diesem Handy noch nicht erlaubt",
     "allowBody": "Erlaube sie, damit wir dich hier erreichen.",
     "allow": "Erlauben",
-    "unavailable": "Benachrichtigungen sind hier noch nicht eingerichtet."
+    "unavailable": "Benachrichtigungen sind hier noch nicht eingerichtet.",
+    "what": "Worüber du informiert wirst",
+    "kinds": {
+      "answers": "Antworten",
+      "schedules": "Zeitpläne",
+      "workflows": "Workflows"
+    },
+    "choices": {
+      "all": "Immer",
+      "needs_me": "Nur wenn es mich braucht",
+      "never": "Nie"
+    }
   },
   "legal": {
     "terms": "Nutzungsbedingungen",

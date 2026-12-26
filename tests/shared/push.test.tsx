@@ -14,6 +14,8 @@ jest.mock("expo-secure-store", () => jest.requireActual("../platform").secureSto
 // The tests pass for Expo Go, which has no messages from outside.
 jest.mock("expo", () => ({ ...jest.requireActual("expo"), isRunningInExpoGo: () => false }));
 jest.mock("expo-notifications", () => jest.requireActual("../phone").notifications);
+const mockOpened = jest.fn(async (_: string) => undefined);
+jest.mock("expo-web-browser", () => ({ openBrowserAsync: (url: string) => mockOpened(url) }));
 const mockRouter = { push: jest.fn(), dismissTo: jest.fn() };
 jest.mock("expo-router", () => ({ useRouter: () => mockRouter }));
 
@@ -130,6 +132,21 @@ it("leaves a question in its conversation", async () => {
     useWorkspace.setState({ front: "bill", waiting: [waits({ kind: "question" })] }),
   );
   expect(mockRouter.push).toHaveBeenCalledTimes(1);
+});
+
+it("opens a workflow's run on the platform, whether it ended or waits", async () => {
+  const run = { targetKind: "workflow", targetId: "run-1", workflowId: "flow-1" };
+  await render(<App />);
+  await act(async () => phone.tap({ kind: "automation", ...run }));
+  await act(async () => phone.tap({ kind: "needs_you", ...run }));
+  expect(mockOpened).toHaveBeenCalledTimes(2);
+  expect(mockOpened.mock.calls[0]![0]).toMatch(
+    /^https?:\/\/[^/]+\/workflows\/flow-1\/runs\/run-1$/,
+  );
+  await act(async () => phone.tap({ kind: "automation", ...run, workflowId: "../login" }));
+  await act(async () => phone.tap({ kind: "automation", ...run, targetId: "a?next=b" }));
+  expect(mockOpened).toHaveBeenCalledTimes(2);
+  expect(mockRouter.push).not.toHaveBeenCalled();
 });
 
 it("does not follow what is not one of our conversations", async () => {

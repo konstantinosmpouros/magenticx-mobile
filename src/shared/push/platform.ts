@@ -15,14 +15,25 @@ import {
   type Permission,
 } from "./phone";
 
+/** Of each kind: everything, only what waits for the person or failed, or nothing. */
+export const TOLD = ["all", "needs_me", "never"] as const;
+export type Told = (typeof TOLD)[number];
+/** Not there on an older platform. */
+const ToldSchema = z.enum(TOLD).optional().catch(undefined);
+
 const NotificationsSchema = z.object({
   /** False where the platform cannot send any yet. */
   available: z.boolean(),
   /** The account's own switch, for all its phones. */
   push: z.boolean(),
+  answers: ToldSchema,
+  schedules: ToldSchema,
+  workflows: ToldSchema,
   phones: z.array(z.object({ device: z.string().nullish(), system: z.string().nullish() })),
 });
 export type NotificationSettings = z.infer<typeof NotificationsSchema>;
+/** What the person decides, for all their phones. */
+export type NotificationChoices = Omit<NotificationSettings, "available" | "phones">;
 
 const pathOf = (userId: string) => `/api/v1/notifications/${encodeURIComponent(userId)}`;
 
@@ -36,8 +47,12 @@ export async function readNotifications(userId: string): Promise<NotificationSet
   }
 }
 
-export const switchNotifications = (userId: string, push: boolean): Promise<NotificationSettings> =>
-  requestJson(pathOf(userId), { method: "PUT", body: { push }, schema: NotificationsSchema });
+/** Only what is given changes. */
+export const chooseNotifications = (
+  userId: string,
+  choices: Partial<NotificationChoices>,
+): Promise<NotificationSettings> =>
+  requestJson(pathOf(userId), { method: "PUT", body: choices, schema: NotificationsSchema });
 
 /** What the platform was last told since the app started, so that it hears each thing once. */
 let told = "";

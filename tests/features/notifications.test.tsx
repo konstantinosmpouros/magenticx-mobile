@@ -3,6 +3,7 @@ import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { Linking, Platform } from "react-native";
 
 import { OfferSheet } from "@/features/notifications/components/OfferSheet";
+import { notifications } from "@/features/settings/notifications";
 import { SettingsSheet } from "@/features/settings/components/SettingsSheet";
 import { showLanguage, startI18n } from "@/shared/i18n";
 import { usePreferences } from "@/shared/preferences";
@@ -18,7 +19,7 @@ jest.mock("expo-secure-store", () => jest.requireActual("../platform").secureSto
 jest.mock("expo", () => ({ ...jest.requireActual("expo"), isRunningInExpoGo: () => false }));
 jest.mock("expo-notifications", () => jest.requireActual("../phone").notifications);
 
-type Known = { available: boolean; push: boolean; phones: object[] };
+type Known = { available: boolean; push: boolean; phones: object[]; [kind: string]: unknown };
 let known: Known | 404;
 const PATH = "/notifications/u1";
 const sent = (method: string) => platform.calls.filter((call) => call.method === method);
@@ -42,7 +43,7 @@ afterEach(async () => {
   await act(async () => useWorkspace.getState().forget());
 });
 
-const press = async (name: string, role: "button" | "switch" = "button") => {
+const press = async (name: string, role: "button" | "switch" | "radio" = "button") => {
   await fireEvent.press(await screen.findByRole(role, { name }));
   await act(async () => {});
 };
@@ -69,6 +70,33 @@ describe("the settings", () => {
     platform.offline = true;
     await press("On your phone", "switch");
     expect(screen.getByRole("switch")).toBeChecked();
+  });
+
+  it("let each kind be chosen on its own, and one refused goes back alone", async () => {
+    known = { ...(known as Known), answers: "all", schedules: "all", workflows: "never" };
+    await openSettings();
+    await press("Notifications");
+    await press("Schedules");
+    await press("Only if it needs me", "radio");
+    expect(sent("PUT").map(({ body }) => body)).toEqual([{ schedules: "needs_me" }]);
+    const now = (name: string) => screen.getByRole("button", { name }).props.accessibilityValue;
+    expect(now("Schedules")).toEqual({ text: "Only if it needs me" });
+    platform.offline = true;
+    await press("Answers");
+    await press("Never", "radio");
+    expect(now("Answers")).toEqual({ text: "Always" });
+    expect(now("Schedules")).toEqual({ text: "Only if it needs me" });
+  });
+
+  it("have no kinds to choose while all is off, or on a platform that knows none", async () => {
+    await openSettings();
+    await press("Notifications");
+    expect(screen.queryByText("What you are told")).toBeNull();
+    known = { ...(known as Known), answers: "all", schedules: "all", workflows: "all" };
+    await act(async () => notifications.bring());
+    expect(screen.getByText("What you are told")).toBeTruthy();
+    await press("On your phone", "switch");
+    expect(screen.queryByText("What you are told")).toBeNull();
   });
 
   it("lead to Android's settings when it keeps them off", async () => {

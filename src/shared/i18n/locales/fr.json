@@ -193,7 +193,7 @@
     "none": "Rien de nouveau. Les approbations et les questions de vos agents apparaissent ici.",
     "noPhones": "Aucun pour l’instant.",
     "channel": "Conversations",
-    "hint": "Quand une réponse est prête, ou qu’un agent a besoin de votre accord ou d’une réponse. Elle montre le titre de la conversation, jamais son contenu.",
+    "hint": "Quand quelque chose est terminé ou vous attend, sauf si c’est ouvert à l’écran. Le titre ou le nom s’affiche, jamais le contenu.",
     "ask": "On vous prévient ?",
     "yes": "Oui, prévenez-moi",
     "no": "Pas maintenant",
@@ -206,7 +206,18 @@
     "allowTitle": "Pas encore autorisées sur ce téléphone",
     "allowBody": "Autorisez-les pour que nous puissions vous prévenir ici.",
     "allow": "Autoriser",
-    "unavailable": "Les notifications ne sont pas encore configurées ici."
+    "unavailable": "Les notifications ne sont pas encore configurées ici.",
+    "what": "Ce qui vous est signalé",
+    "kinds": {
+      "answers": "Réponses",
+      "schedules": "Planifications",
+      "workflows": "Workflows"
+    },
+    "choices": {
+      "all": "Toujours",
+      "needs_me": "Seulement si j’ai à intervenir",
+      "never": "Jamais"
+    }
   },
   "legal": {
     "terms": "Conditions générales",

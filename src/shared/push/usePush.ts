@@ -5,11 +5,12 @@ import { useEffect, useEffectEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { AppState } from "react-native";
 
+import { openWorkflowRun } from "@/shared/pages";
 import { useSession } from "@/shared/session";
 import { usePanels } from "@/shared/ui/panels";
 import { useWorkspace } from "@/shared/workspace";
 
-import { readMessage, type Message } from "./message";
+import { readMessage, type ConversationMessage, type Message } from "./message";
 import { canBeTold, putAway } from "./phone";
 import { leavePhone, tellPlatform } from "./platform";
 
@@ -28,7 +29,8 @@ export function startPush(): void {
   Notifications.setNotificationHandler({
     handleNotification: async ({ request }) => {
       const { status, guest } = useSession.getState();
-      const about = readMessage(request.content.data)?.conversationId;
+      const message = readMessage(request.content.data);
+      const about = message && "conversationId" in message ? message.conversationId : undefined;
       const show = status === "signedIn" && !guest && (!about || about !== inFront());
       return {
         shouldShowBanner: show,
@@ -76,7 +78,7 @@ export function usePush(ready: boolean): void {
     return () => back.remove();
   }, [front]);
 
-  const go = useEffectEvent(({ conversationId, kind, targetId }: Message) => {
+  const goToConversation = ({ conversationId, kind, targetId }: ConversationMessage) => {
     if (inFront() !== conversationId) {
       usePanels.getState().closeAll();
       router.dismissTo("/");
@@ -86,6 +88,10 @@ export function usePush(ready: boolean): void {
     showRequest(conversationId, targetId, (id) =>
       router.push(`/approvals/${encodeURIComponent(id)}`),
     );
+  };
+  const go = useEffectEvent((message: Message) => {
+    if ("workflowId" in message) openWorkflowRun(message.workflowId, message.targetId);
+    else goToConversation(message);
   });
   useEffect(() => {
     if (!ready || !userId || !canBeTold()) return;

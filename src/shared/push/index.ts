@@ -1,8 +1,10 @@
 export { canBeTold, readPermission, usePermission, type Permission } from "./phone";
 export {
   allowNotifications,
+  chooseNotifications,
   readNotifications,
-  switchNotifications,
+  TOLD,
+  type NotificationChoices,
   type NotificationSettings,
 } from "./platform";
 export { startPush, usePush } from "./usePush";

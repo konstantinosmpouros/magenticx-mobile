@@ -10,4 +10,8 @@ export const openPage = (url: string) =>
 export const LEGAL = ["terms", "privacy"] as const;
 export type Legal = (typeof LEGAL)[number];
 
+/** A run of a workflow, which the app does not show itself. The browser may ask for a sign-in. */
+export const openWorkflowRun = (workflowId: string, runId: string) =>
+  openPage(`${readEnv().apiUrl}/workflows/${workflowId}/runs/${runId}`);
+
 export const openLegal = (page: Legal) => openPage(`${readEnv().apiUrl}/${page}`);

@@ -193,7 +193,7 @@
     "none": "Nothing new. Approvals and questions from your agents show up here.",
     "noPhones": "None yet.",
     "channel": "Conversations",
-    "hint": "When an answer is ready, or an agent needs your approval or an answer. It shows the conversation's title, never what is said in it.",
+    "hint": "When something is finished or waits for you, unless you have it open. It shows the title or the name, never what is said inside.",
     "ask": "Shall we let you know?",
     "yes": "Yes, notify me",
     "no": "Not now",
@@ -206,7 +206,18 @@
     "allowTitle": "Not allowed on this phone yet",
     "allowBody": "Allow them, so that we can reach you here.",
     "allow": "Allow notifications",
-    "unavailable": "Notifications are not set up here yet."
+    "unavailable": "Notifications are not set up here yet.",
+    "what": "What you are told",
+    "kinds": {
+      "answers": "Answers",
+      "schedules": "Schedules",
+      "workflows": "Workflows"
+    },
+    "choices": {
+      "all": "Always",
+      "needs_me": "Only if it needs me",
+      "never": "Never"
+    }
   },
   "legal": {
     "terms": "Terms & Conditions",
