@@ -19,7 +19,7 @@ App
 - Try the camera from the plus on a real phone
 - Open a long conversation at its end without drawing every message before it
 - Settings, still to see on the emulator or a phone: the shared links with links in them, choosing and cutting a photo, handing over an export, hearing a voice, and Help with the two links of the sign-in screen
-- Notifications, on a real phone: a tap on each kind opens the right place, and none comes after a sign-out
+- Notifications, on a real phone: a tap on a question and on a schedule opens its conversation (an answer, an approval and a workflow do)
 - Take the notifications' paths from the platform (core:sync), in place of the ones in src/shared/push/platform.ts
 - See the five new languages on the emulator (long labels: French and German buttons), and the devices list once the platform has it
 
