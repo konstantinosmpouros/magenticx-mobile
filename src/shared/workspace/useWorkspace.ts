@@ -90,10 +90,12 @@ const PAGE = 50;
 const FRESH_MS = 15_000;
 /** Agents, and how freely they work, change now and then. */
 const AGENTS_FRESH_MS = 5 * 60_000;
-/** An answer that began by itself may be the one the person asked for: this long for it to say so. */
-const OWN_MS = 1200;
-/** What waited is sent as an answer ends: its last word gets here first. */
-const WAITED_MS = 150;
+/** When an answer begins, the conversation is read this soon: the last word of the one before gets here first. */
+const SOON_MS = 150;
+/** And looked at once more after this long. */
+const AGAIN_MS = 1200;
+/** How the names given here begin, until the platform gives its own. */
+const OURS = "local-";
 /** Words arrive faster than a phone needs to draw them. */
 const DRAW_MS = 60;
 /**
@@ -212,7 +214,7 @@ let page = 1;
 /** When the lists last came, and when the agents did. */
 let listed = 0;
 let met = 0;
-const nextId = () => `local-${(counter += 1)}`;
+const nextId = () => `${OURS}${(counter += 1)}`;
 
 const userId = () => {
   const { user } = useSession.getState();
@@ -222,6 +224,9 @@ const userId = () => {
 /** Written here and not on the platform: on its way, or stopped by a problem. */
 const unsent = (message: ChatMessage) =>
   message.role === "user" && Boolean(message.sending || message.problem);
+/** On its way from here: a message, or the wish for another answer, which has no name on the platform yet. */
+const isLeaving = (message: ChatMessage) =>
+  message.role === "user" ? message.sending : message.running && message.id.startsWith(OURS);
 /** An answer already being drawn keeps its words when the platform's copy, still empty, arrives. */
 const withLive = (message: ChatMessage): ChatMessage => {
   const timeline = live.get(message.id)?.run?.timeline;
@@ -475,8 +480,8 @@ export const useWorkspace = create<Workspace>()((set, get) => {
       for (let tries = 0; tries < 2; tries += 1) {
         const now = get().conversations[id];
         // What is on its way from here brings the conversation with it.
-        const leaving = now?.messages.some((message) => message.role === "user" && message.sending);
-        if (mine !== person || !now?.saved || leaving || (await get().open(id))) return;
+        if (mine !== person || !now?.saved || now.messages.some(isLeaving)) return;
+        if (await get().open(id)) return;
       }
     };
     const already = catching.get(id);
@@ -564,15 +569,15 @@ export const useWorkspace = create<Workspace>()((set, get) => {
   tellAboutTasks({
     changed: waitTasks,
     missed: (conversationId) => void catchUp(conversationId),
-    began: ({ id, conversationId }, waited) => {
+    // Whoever asked for it, on this phone too: its own answer is on the screen by itself.
+    began: ({ id, conversationId }) => {
       const mine = person;
       const join = async () => {
         // Its message is new too: the conversation is asked as it is now.
         if (mine === person && !isDrawn(conversationId, id)) await catchUp(conversationId);
       };
-      if (!waited) return void setTimeout(join, OWN_MS);
-      // Something else may happen there while it is asked, and then the answer does not count.
-      setTimeout(() => void join().then(() => setTimeout(join, OWN_MS)), WAITED_MS);
+      // Once more later: what was leaving from here may have failed, or changed the conversation meanwhile.
+      setTimeout(() => void join().then(() => setTimeout(join, AGAIN_MS)), SOON_MS);
     },
   });
 

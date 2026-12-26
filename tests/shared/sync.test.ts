@@ -98,7 +98,7 @@ afterEach(() => {
 it("shows a message from the web and its answer as it is written", async () => {
   askElsewhere();
   channel.say("message", { type: "run_started", run: run("ai2"), from_queue: false });
-  await wait(1500);
+  await wait(200);
   expect(ids()).toEqual(["me", "ai", "me2", "ai2"]);
   live.say("event", { type: "events", run: run("ai2"), events: [text("So")] }, "1");
   await wait(100);
@@ -144,6 +144,32 @@ it("shows an answer it only finds by looking, whatever comes first", async () =>
   expect(work().conversations.c1.messages.at(-1)).toMatchObject({
     timeline: { blocks: [{ text: "So" }] },
   });
+});
+
+it("leaves the answer alone that this phone asked for", async () => {
+  let arrive: (started: unknown) => void = () => undefined;
+  platform.answers[`${RUNS}/start`] = () => new Promise((done) => (arrive = done));
+  const before = reads();
+  work().send("c1", "From here");
+  await wait();
+  channel.say("message", { type: "run_started", run: run("ai2"), from_queue: false });
+  await wait(2000);
+  const messages = [...BEFORE, { ...ASKED, content: "From here" }, WRITING];
+  const summary = { ...SUMMARY, activeRunId: "ai2", isStreaming: true };
+  arrive({ detail: { ...summary, messages }, summary, run: run("ai2"), message: WRITING });
+  await wait(2000);
+  expect(ids()).toEqual(["me", "ai", "me2", "ai2"]);
+  expect(reads()).toBe(before);
+});
+
+it("keeps waiting for another answer that was asked for here", async () => {
+  platform.answers[`${RUNS}/start`] = () => new Promise(() => undefined);
+  const before = reads();
+  void work().retry("c1", "ai");
+  channel.say("message", { type: "run_started", run: run("ai3"), from_queue: false });
+  await wait(2000);
+  expect(work().conversations.c1.messages.at(-1)).toMatchObject({ running: true });
+  expect(reads()).toBe(before);
 });
 
 it("does not show the person's own message twice while it leaves", async () => {

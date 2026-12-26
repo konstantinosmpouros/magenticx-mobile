@@ -9,7 +9,7 @@ What the app uses of the platform, first checked against `magenticx` at `3bb7938
 | Conversations, agents | `/conversations/{user}`, `/pinned`, `/{conversation}`, `/catalog/agents` | In use |
 | Putting conversations in order | `/pin`, `/archive`, `/unarchive`, `/archived` (pages begin at 1), `/report`, and `/visibility`, which keeps a private one for good | In use |
 | Sending a message | `POST /inference/runs/{user}/start` (`new`, `send`), files inside it as base64 | In use |
-| A message while an answer runs | The same start with `queue_if_busy`: 202 and the whole queue, up to five, without files. `GET /conversations/{user}/{conversation}/events` says what waits (`queue`) and when it is sent (`run_started`, `from_queue`). `DELETE …/queued-messages/{id}` takes one back | In use |
+| A message while an answer runs | The same start with `queue_if_busy`: 202 and the whole queue, up to five, without files. `GET /conversations/{user}/{conversation}/events` says what waits (`queue`), and of every answer that begins, whichever screen asked for it (`run_started`). `DELETE …/queued-messages/{id}` takes one back | In use |
 | Commands and research | `GET /commands/{user}/{agent}`, and `message.command` on the start. A follow-up to a research or a workflow goes to that answer's own agent | In use, without the actions of the web's screens |
 | How long the agent thinks | `GET /agents/{user}/{agent}/model` and `GET /providers/{user}/models` for the levels, `message.effort` on the start | In use. A spoken message always goes with `none` |
 | Connectors | `GET /plugins/{user}/mcp-servers`, `PATCH …/{server}` with `enabled` | On and off. Connecting a new one stays on the web |

@@ -48,8 +48,8 @@ export const useTasks = create<Tasks>()(() => ({ trees: {} }));
 type Told = {
   /** Something in this conversation's tasks is not as it was. */
   changed: (conversationId: string) => void;
-  /** An answer began by itself: a task came back, another device asked, or what waited was sent. */
-  began: (run: InferenceRun, waited: boolean) => void;
+  /** An answer began: somebody asked here or elsewhere, a task came back, or what waited was sent. */
+  began: (run: InferenceRun) => void;
   /** Nobody listened to this conversation for a while. */
   missed: (conversationId: string) => void;
 };
@@ -147,7 +147,7 @@ export function watchTasks(conversationId: string): () => void {
       if (frame.type === "task")
         change(conversationId, (tree) => applyTaskFrame(tree, frame.task, frame.event, Date.now()));
       if (frame.type === "queue") hearQueue(conversationId, frame.queuedMessages);
-      if (frame.type === "run_started") told.began(frame.run, frame.fromQueue);
+      if (frame.type === "run_started") told.began(frame.run);
     },
     { signal: end.signal, onOpen: opened },
   ).catch(() => undefined);
