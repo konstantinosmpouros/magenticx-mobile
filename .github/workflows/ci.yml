@@ -133,6 +133,15 @@ jobs:
           if jq -e '.version | startswith("0.")' package.json > /dev/null; then
             echo "EXPO_PUBLIC_DEMO=1" >> "$GITHUB_ENV"
           fi
+      # Which Firebase project brings the notifications. Without it they would stop in silence.
+      - name: Take the notifications' settings
+        env:
+          GOOGLE_SERVICES: ${{ secrets.GOOGLE_SERVICES }}
+        run: |
+          printf '%s' "$GOOGLE_SERVICES" > "$RUNNER_TEMP/google-services.json"
+          jq -e '.client[].client_info.android_client_info | select(.package_name == "com.magenticx.app")' "$RUNNER_TEMP/google-services.json" > /dev/null \
+            || { echo "::error::The secret GOOGLE_SERVICES is missing, or is not of com.magenticx.app"; exit 1; }
+          echo "GOOGLE_SERVICES_FILE=$RUNNER_TEMP/google-services.json" >> "$GITHUB_ENV"
       - name: Write the Android project
         run: npx expo prebuild --platform android --no-install
       # Read by Gradle in place of the debug key that the generated project names.

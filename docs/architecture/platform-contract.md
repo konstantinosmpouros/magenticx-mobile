@@ -25,7 +25,7 @@ What the app uses of the platform, first checked against `magenticx` at `3bb7938
 | Voice | Transcription of a turn, spoken replies, WebRTC speaker | Connected, without WebRTC, which needs a native package |
 | Sign-in | A one-time code for the app, below | Works with the local stack. In production it needs the verified link below, written and not released yet |
 | Refreshing a session | `POST /auth/app/refresh`, the refresh token as a bearer | Ready |
-| **Notifications** | None (platform plan 04, not started) | **Missing** |
+| **Notifications** | `/notifications/{user}` and `…/device`, and messages through Firebase, below | Written on both sides, not released yet. An older platform answers 404 and the app says nothing of them |
 
 ## Sign-in
 
@@ -90,4 +90,39 @@ Stays on the web: signing in again for the secrets window, and linking another w
 
 ## Notifications
 
-The platform's plan 04 describes a notification service with several channels (web push, email, inbox). Phone push is one more channel: a table of device tokens per user, removed on logout, and a sender. The message carries an id and a kind, never the content.
+The bridge sends straight to Firebase (FCM), without Expo's service. Android only for now.
+
+```mermaid
+sequenceDiagram
+    participant A as App
+    participant D as dialogue_bridge
+    participant F as Firebase
+    A->>F: after a yes: an address for this phone
+    A->>D: PUT /notifications/{user}/device (address, language)
+    D->>F: an answer is ready, or an agent needs the person
+    F-->>A: Android shows it
+    A->>A: a tap opens the conversation, or the request in it
+```
+
+| Call | Says |
+| --- | --- |
+| `PUT /notifications/{user}/device` `{token, language}` | Where this phone is. At every start, and when the address, the language or Android's permission changes. Belongs to the session, so it ends with it |
+| `DELETE /notifications/{user}/device` | This phone lets none through |
+| `GET /notifications/{user}` | `available`, `push` (the account's switch) and `phones` |
+| `PUT /notifications/{user}` `{push}` | The switch. Answers with the same document |
+
+What a message holds, all of it text:
+
+| Field | Value | The app |
+| --- | --- | --- |
+| Title | The conversation's title. The owner chose it knowing that a locked screen shows it and that it passes through Google | |
+| Body | A fixed sentence in the phone's language, never words of the conversation | |
+| `kind` | `answer`, `needs_you` | `needs_you` goes on to the request for approval. A kind it does not know opens the conversation |
+| `conversationId` | | Opens it. Also the tag, on Android's side and as `data.tag`: a newer message takes the older one's place, and opening the conversation removes it |
+| `targetKind`, `targetId` | `run` or `task`, and its id | Finds the request |
+| Channel | `conversations` | Opened by the app, high importance |
+
+- What comes in a message is untrusted: ids are checked before anything opens (`src/shared/push/message.ts`).
+- The app hides a message for the conversation in front. The bridge does not count the app's own streams.
+- Signing out also ends the address on the phone, for when the platform did not hear of it.
+- The address is never logged. Whoever has it can send to the phone.

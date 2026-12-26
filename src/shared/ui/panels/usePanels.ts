@@ -12,6 +12,7 @@ export type SheetName =
   | "context"
   | "delete"
   | "notifications"
+  | "notify"
   | "rename"
   | "report"
   | "settings"

@@ -8,6 +8,7 @@
  * The production id is permanent once the app is in a store.
  */
 import type { ConfigContext, ExpoConfig } from "expo/config";
+import { AndroidConfig, withAndroidManifest } from "expo/config-plugins";
 
 import { version } from "./package.json";
 
@@ -68,10 +69,24 @@ const INK = "#0a0a0c";
 const PAPER = "#ffffff";
 const MICROPHONE = "Talk to your agents.";
 
+/**
+ * Firebase gives a phone its address as soon as an app opens. Ours waits to be asked: nothing
+ * goes to Google for somebody without an account, or before they said yes to notifications.
+ */
+const withAddressOnRequest = (config: ExpoConfig): ExpoConfig =>
+  withAndroidManifest(config, (made) => {
+    AndroidConfig.Manifest.addMetaDataItemToMainApplication(
+      AndroidConfig.Manifest.getMainApplicationOrThrow(made.modResults),
+      "firebase_messaging_auto_init_enabled",
+      "false",
+    );
+    return made;
+  });
+
 export default ({ config }: ConfigContext): ExpoConfig => {
   const name = readVariant();
   const variant = VARIANTS[name];
-  return {
+  return withAddressOnRequest({
     ...config,
     name: variant.name,
     slug: "magenticx-mobile",
@@ -97,6 +112,8 @@ export default ({ config }: ConfigContext): ExpoConfig => {
       intentFilters: verifiedLinks(variant.signIn.address),
       // React Native's own menus while developing are the only ones that draw over other apps.
       blockedPermissions: name === "development" ? [] : ["android.permission.SYSTEM_ALERT_WINDOW"],
+      // The Firebase project that brings our notifications. Without it the app builds, and is told nothing.
+      googleServicesFile: process.env.GOOGLE_SERVICES_FILE,
       adaptiveIcon: {
         backgroundColor: INK,
         foregroundImage: "./assets/images/android-foreground.png",
@@ -123,6 +140,15 @@ export default ({ config }: ConfigContext): ExpoConfig => {
       "expo-secure-store",
       "expo-web-browser",
       "expo-document-picker",
+      [
+        "expo-notifications",
+        {
+          icon: "./assets/images/android-notification.png",
+          color: INK,
+          // The one the app opens (`shared/push/phone.ts`), for a message that names none.
+          defaultChannel: "conversations",
+        },
+      ],
       [
         "expo-audio",
         {
@@ -153,5 +179,5 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     ],
     extra: { signIn: variant.signIn },
     experiments: { typedRoutes: true, reactCompiler: true },
-  };
+  });
 };

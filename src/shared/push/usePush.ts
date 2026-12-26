@@ -1,0 +1,133 @@
+/** Keeps the notifications in step with who is signed in, what is on the screen, and what is tapped. */
+import * as Notifications from "expo-notifications";
+import { useRouter } from "expo-router";
+import { useEffect, useEffectEvent } from "react";
+import { useTranslation } from "react-i18next";
+import { AppState } from "react-native";
+
+import { useSession } from "@/shared/session";
+import { usePanels } from "@/shared/ui/panels";
+import { useWorkspace } from "@/shared/workspace";
+
+import { readMessage, type Message } from "./message";
+import { canBeTold, putAway } from "./phone";
+import { leavePhone, tellPlatform } from "./platform";
+
+/** How long a request may take to arrive after its conversation was opened from a notification. */
+const REQUEST_MS = 15_000;
+
+/** The conversation on the screen, by the platform's id. */
+const inFront = () => {
+  const { front, renamed } = useWorkspace.getState();
+  return front && (renamed[front] ?? front);
+};
+
+/** While the app is open it decides itself: what the person already looks at needs no notification. */
+export function startPush(): void {
+  if (!canBeTold()) return;
+  Notifications.setNotificationHandler({
+    handleNotification: async ({ request }) => {
+      const { status, guest } = useSession.getState();
+      const about = readMessage(request.content.data)?.conversationId;
+      const show = status === "signedIn" && !guest && (!about || about !== inFront());
+      return {
+        shouldShowBanner: show,
+        shouldShowList: show,
+        shouldPlaySound: show,
+        shouldSetBadge: false,
+      };
+    },
+  });
+}
+
+/** `ready`: the person is signed in and the screens are there to go to. */
+export function usePush(ready: boolean): void {
+  const router = useRouter();
+  const { language } = useTranslation().i18n;
+  const userId = useSession(({ user, guest }) => (guest ? undefined : user?.id));
+  const front = useWorkspace((work) => work.front && (work.renamed[work.front] ?? work.front));
+
+  useEffect(() => {
+    if (!userId || !canBeTold()) return;
+    const changed = Notifications.addPushTokenListener(({ data }) => {
+      void tellPlatform(String(data));
+    });
+    // They may come back from the phone's settings, where they changed what the app may do.
+    const back = AppState.addEventListener("change", (state) => {
+      if (state === "active") void tellPlatform();
+    });
+    return () => {
+      changed.remove();
+      back.remove();
+      void leavePhone();
+    };
+  }, [userId]);
+  useEffect(() => {
+    if (userId) void tellPlatform();
+  }, [userId, language]);
+
+  // Once a conversation is on the screen, its notification has nothing left to say.
+  useEffect(() => {
+    if (!front || !canBeTold()) return;
+    void putAway(front);
+    const back = AppState.addEventListener("change", (state) => {
+      if (state === "active") void putAway(front);
+    });
+    return () => back.remove();
+  }, [front]);
+
+  const go = useEffectEvent(({ conversationId, kind, targetId }: Message) => {
+    if (inFront() !== conversationId) {
+      usePanels.getState().closeAll();
+      router.dismissTo("/");
+      router.push(`/chat/${conversationId}`);
+    }
+    if (kind !== "needs_you") return;
+    showRequest(conversationId, targetId, (id) =>
+      router.push(`/approvals/${encodeURIComponent(id)}`),
+    );
+  });
+  useEffect(() => {
+    if (!ready || !userId || !canBeTold()) return;
+    const open = ({ notification }: Notifications.NotificationResponse) => {
+      // Answered here: it must not open again with the app's next start.
+      Notifications.clearLastNotificationResponse();
+      const message = readMessage(notification.request.content.data);
+      if (message) go(message);
+    };
+    // The tap that started the app came before anybody listened.
+    const first = Notifications.getLastNotificationResponse();
+    if (first) open(first);
+    const taps = Notifications.addNotificationResponseReceivedListener(open);
+    return () => taps.remove();
+  }, [ready, userId]);
+}
+
+/**
+ * The request for approval a notification was about, once its conversation has brought it, so
+ * that back leads there. A question stays in the conversation, which is where it is answered.
+ */
+function showRequest(
+  conversationId: string,
+  targetId: string | undefined,
+  show: (id: string) => void,
+): void {
+  const look = () => {
+    if (inFront() !== conversationId) return;
+    const request = useWorkspace
+      .getState()
+      .waiting.find(
+        (item) => item.conversationId === conversationId && (!targetId || item.runId === targetId),
+      );
+    if (!request) return;
+    end();
+    if (request.kind === "approval") show(request.id);
+  };
+  const stop = useWorkspace.subscribe(look);
+  const timer = setTimeout(stop, REQUEST_MS);
+  const end = () => {
+    stop();
+    clearTimeout(timer);
+  };
+  look();
+}

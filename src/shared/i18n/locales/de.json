@@ -190,7 +190,23 @@
   "notifications": {
     "title": "Benachrichtigungen",
     "count": "Benachrichtigungen: {{number}}",
-    "none": "Nichts Neues. Freigaben und Fragen deiner Agents erscheinen hier."
+    "none": "Nichts Neues. Freigaben und Fragen deiner Agents erscheinen hier.",
+    "noPhones": "Noch keines.",
+    "channel": "Unterhaltungen",
+    "hint": "Wenn eine Antwort fertig ist oder ein Agent deine Freigabe oder eine Antwort braucht. Sie zeigt den Titel der Unterhaltung, nie ihren Inhalt.",
+    "ask": "Sollen wir dir Bescheid geben?",
+    "yes": "Ja, benachrichtige mich",
+    "no": "Nicht jetzt",
+    "push": "Auf deinem Handy",
+    "phones": "Handys, die benachrichtigt werden",
+    "some": "Ein Handy mit der App",
+    "offTitle": "Dein Handy hat sie ausgeschaltet",
+    "offBody": "Schalte sie in den Android-Einstellungen ein, damit wir dich hier erreichen.",
+    "open": "Einstellungen öffnen",
+    "allowTitle": "Auf diesem Handy noch nicht erlaubt",
+    "allowBody": "Erlaube sie, damit wir dich hier erreichen.",
+    "allow": "Erlauben",
+    "unavailable": "Benachrichtigungen sind hier noch nicht eingerichtet."
   },
   "legal": {
     "terms": "Nutzungsbedingungen",

@@ -190,7 +190,23 @@
   "notifications": {
     "title": "Notifications",
     "count": "Notifications: {{number}}",
-    "none": "Nothing new. Approvals and questions from your agents show up here."
+    "none": "Nothing new. Approvals and questions from your agents show up here.",
+    "noPhones": "None yet.",
+    "channel": "Conversations",
+    "hint": "When an answer is ready, or an agent needs your approval or an answer. It shows the conversation's title, never what is said in it.",
+    "ask": "Shall we let you know?",
+    "yes": "Yes, notify me",
+    "no": "Not now",
+    "push": "On your phone",
+    "phones": "Phones that are notified",
+    "some": "A phone with the app",
+    "offTitle": "Your phone keeps them off",
+    "offBody": "Turn them on in Android's settings, so that we can reach you here.",
+    "open": "Open settings",
+    "allowTitle": "Not allowed on this phone yet",
+    "allowBody": "Allow them, so that we can reach you here.",
+    "allow": "Allow notifications",
+    "unavailable": "Notifications are not set up here yet."
   },
   "legal": {
     "terms": "Terms & Conditions",

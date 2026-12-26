@@ -16,10 +16,12 @@ import { ReportSheet } from "@/features/conversations/components/ReportSheet";
 import { ShareSheet } from "@/features/conversations/components/ShareSheet";
 import { AgentsSheet } from "@/features/home/components/AgentsSheet";
 import { NotificationsSheet } from "@/features/notifications/components/NotificationsSheet";
+import { OfferSheet } from "@/features/notifications/components/OfferSheet";
 import { SettingsSheet } from "@/features/settings/components/SettingsSheet";
 import { readEnv } from "@/shared/config/env";
 import { languageFor, showLanguage, startI18n } from "@/shared/i18n";
 import { usePreferences, usePreferencesReady } from "@/shared/preferences";
+import { startPush, usePush } from "@/shared/push";
 import { nameOf, useSession } from "@/shared/session";
 import { useAppFonts } from "@/shared/theme/useAppFonts";
 import { useTheme } from "@/shared/theme/useTheme";
@@ -33,6 +35,7 @@ import { useWorkspaceSync } from "@/shared/workspace";
 
 readEnv();
 startI18n();
+startPush();
 void useSession.getState().restore();
 void SplashScreen.preventAutoHideAsync();
 
@@ -48,6 +51,7 @@ export default function RootLayout() {
   const closeAll = usePanels((panels) => panels.closeAll);
 
   useWorkspaceSync();
+  usePush(ready && signedIn && !arriving);
 
   useEffect(() => {
     if (remembered) void showLanguage(languageFor(language));
@@ -100,6 +104,7 @@ export default function RootLayout() {
         <AttachSheet />
         <ContextSheet />
         <NotificationsSheet />
+        <OfferSheet />
         <RenameSheet />
         <ShareSheet />
         <ReportSheet />

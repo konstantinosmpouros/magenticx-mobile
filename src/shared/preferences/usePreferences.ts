@@ -27,6 +27,8 @@ export type Preferences = {
   efforts: Record<string, EffortLevel>;
   avatar: string;
   avatarLooks: Record<string, AvatarLook>;
+  /** They were offered notifications. Once is enough: the settings have them too. */
+  offeredNotifications: boolean;
 };
 
 /**
@@ -56,6 +58,7 @@ export const usePreferences = create<Store>()(
       efforts: {},
       avatar: "auri",
       avatarLooks: {},
+      offeredNotifications: false,
       change: (next) => set(next),
     }),
     { name: "preferences", version: 1, storage: createJSONStorage(() => storage) },

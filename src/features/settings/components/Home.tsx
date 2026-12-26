@@ -5,6 +5,7 @@ import { StyleSheet, View } from "react-native";
 import { REALTIME_VOICES } from "@/core";
 import { LANGUAGES } from "@/shared/i18n";
 import { usePreferences, type ThemeChoice } from "@/shared/preferences";
+import { canBeTold } from "@/shared/push";
 import { useSession } from "@/shared/session";
 import { spacing } from "@/shared/theme/tokens";
 import { Choice } from "@/shared/ui/Choice";
@@ -13,6 +14,7 @@ import { Txt } from "@/shared/ui/Txt";
 
 import { useHeld } from "../held";
 import { links } from "../links";
+import { notifications } from "../notifications";
 import { preferences } from "../preferences";
 import { providers } from "../providers";
 import type { Go } from "./pages";
@@ -32,6 +34,8 @@ export function Home({ account, go, onSignOut }: HomeProps) {
   const guest = useSession((session) => session.guest);
   const voice = useHeld(preferences).value?.voiceModeVoice;
   const working = useHeld(providers).value?.filter(({ state }) => state === "active").length;
+  /** Nothing to choose on a phone that cannot be told, or while the platform knows of none. */
+  const told = Boolean(useHeld(notifications).value) && canBeTold();
   const open = useHeld(links).value?.filter(({ status }) => status === "active").length;
   const themes: { id: ThemeChoice; label: string }[] = [
     { id: "system", label: t("settings.themeSystem") },
@@ -64,6 +68,13 @@ export function Home({ account, go, onSignOut }: HomeProps) {
           options={LANGUAGES}
           onChange={(language) => change({ language })}
         />
+        {told ? (
+          <Line
+            icon="bell"
+            label={t("notifications.title")}
+            onPress={() => go({ name: "notifications" })}
+          />
+        ) : null}
       </Group>
       {guest ? null : (
         <>

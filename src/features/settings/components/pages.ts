@@ -1,6 +1,7 @@
 /** The pages of the settings, and what each one can ask for. */
 export type PageName =
   | "home"
+  | "notifications"
   | "personal"
   | "instructions"
   | "voice"

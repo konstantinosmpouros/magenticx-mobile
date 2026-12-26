@@ -16,7 +16,7 @@
 | **Android emulator** | Working without a phone | The Android SDK's emulator, with or without Android Studio |
 | **iPhone simulator** | | A Mac |
 
-Expo Go holds only Expo's own native parts. Push on Android does not work in it, so a development build comes with the first feature that needs one.
+Expo Go holds only Expo's own native parts. Notifications from the platform do not reach it, so the app does not offer them there. They need a build of our own, with the path of Firebase's `google-services.json` in `GOOGLE_SERVICES_FILE` ([releasing.md](releasing.md)).
 
 ## With the local platform
 

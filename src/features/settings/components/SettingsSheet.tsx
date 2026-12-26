@@ -15,6 +15,7 @@ import { Help } from "./Help";
 import { Home } from "./Home";
 import { Instructions } from "./Instructions";
 import { LinkPage, Links } from "./Links";
+import { Notifications } from "./Notifications";
 import type { Page } from "./pages";
 import { Personal } from "./Personal";
 import { ExportData } from "./Export";
@@ -54,6 +55,7 @@ export function SettingsSheet({ account, onSignOut }: SettingsSheetProps) {
   };
   const titles: Record<Page["name"], string> = {
     home: t("settings.title"),
+    notifications: t("notifications.title"),
     personal: t("settings.personal.title"),
     instructions: t("settings.personal.instructions"),
     voice: t("settings.voice.title"),
@@ -90,6 +92,7 @@ export function SettingsSheet({ account, onSignOut }: SettingsSheetProps) {
       }
     >
       {page.name === "home" ? <Home {...{ account, go, onSignOut }} /> : null}
+      {page.name === "notifications" ? <Notifications /> : null}
       {page.name === "personal" ? <Personal go={go} /> : null}
       {page.name === "instructions" ? <Instructions onDone={back} /> : null}
       {page.name === "voice" ? <Voices /> : null}

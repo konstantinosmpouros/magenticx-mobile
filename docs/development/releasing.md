@@ -35,6 +35,8 @@ The native libraries take most of the time and change only with `package-lock.js
 
 It is signed with our **upload key**, which tells Google that the file is ours. The key lives only in the `google-play` environment of the repository (`UPLOAD_KEYSTORE`, a PKCS12 file in base64, and `UPLOAD_KEY_PASSWORD`), which gives it to `main` alone. No copy is kept elsewhere: Google keeps the key that signs what phones install, and replaces a lost upload key.
 
+The **notifications** come from the Firebase project `magenticx-150a7`. Its `google-services.json` names it to the app and is in the same environment, as `GOOGLE_SERVICES`; the build stops without it. It is not a secret, since it is inside every app we ship, but a Google key in a public repository only brings alarms. The key that *sends* messages is the platform's and never comes here.
+
 ### What remains, in order
 
 1. The first build is uploaded by hand to **internal testing**: up to 100 people by email, no waiting.
@@ -61,6 +63,7 @@ Testers are strangers, and only people we add can sign in. So a testing version 
 | Terms and privacy policy in the app | The sign-in screen, and Settings → Help |
 | Deleting the account | Settings → Account, which opens the platform |
 | Android 16 (API 36) as the target | Expo's default |
+| Saying what is collected | The Data safety form. Notifications add the phone's address at Google (a device identifier), for people who sign in and allow them |
 
 ## iPhone
 

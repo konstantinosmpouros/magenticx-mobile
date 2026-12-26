@@ -190,7 +190,23 @@
   "notifications": {
     "title": "Notificações",
     "count": "Notificações: {{number}}",
-    "none": "Nada de novo. As aprovações e perguntas dos seus agentes aparecem aqui."
+    "none": "Nada de novo. As aprovações e perguntas dos seus agentes aparecem aqui.",
+    "noPhones": "Nenhum ainda.",
+    "channel": "Conversas",
+    "hint": "Quando uma resposta está pronta ou um agente precisa da sua aprovação ou de uma resposta. Mostra o título da conversa, nunca o que ela diz.",
+    "ask": "Quer que a gente avise?",
+    "yes": "Sim, me avise",
+    "no": "Agora não",
+    "push": "No seu celular",
+    "phones": "Celulares que recebem avisos",
+    "some": "Um celular com o app",
+    "offTitle": "Seu celular está com elas desativadas",
+    "offBody": "Ative nas configurações do Android para que possamos avisar você aqui.",
+    "open": "Abrir configurações",
+    "allowTitle": "Ainda não permitidas neste celular",
+    "allowBody": "Permita para que possamos avisar você aqui.",
+    "allow": "Permitir",
+    "unavailable": "As notificações ainda não estão configuradas aqui."
   },
   "legal": {
     "terms": "Termos e Condições",
