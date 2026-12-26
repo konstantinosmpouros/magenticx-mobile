@@ -19,10 +19,10 @@ App
 - Try the camera from the plus on a real phone
 - Open a long conversation at its end without drawing every message before it
 - Settings, still to see on the emulator or a phone: the shared links with links in them, choosing and cutting a photo, handing over an export, hearing a voice, and Help with the two links of the sign-in screen
-- Notifications, on a real phone with a build of our own: that they arrive, with the app open, behind and closed, the tap from each, the channel's name, and that a sign-out ends them. Written and tested without a phone; needs the platform's feat/push-notifications
-- Take the notifications' paths from the platform (core:sync) once it is released, in place of the one in src/shared/push/platform.ts
+- Notifications, on a real phone: a tap on each kind opens the right place, and none comes after a sign-out
+- Take the notifications' paths from the platform (core:sync), in place of the ones in src/shared/push/platform.ts
 - See the five new languages on the emulator (long labels: French and German buttons), and the devices list once the platform has it
 
 Release
-- Before the release with notifications: the secret GOOGLE_SERVICES in the google-play environment, and the phone's address in the Data safety form
+- Before version 0.4 or later goes to the closed test: the phone's address for notifications in the Data safety form
 - Upload the build of `main` to Google Play's internal testing once the owner approves it: a second job after the build, in a GitHub environment that asks for their approval. Done: the account, the app in it, the upload key, a signed build on every push to main. Done too: the first upload by hand. Remains: access for GitHub without a stored key, the job (docs/development/releasing.md)
