@@ -131,8 +131,13 @@ type Workspace = Work & {
   loadMore: () => Promise<void>;
   /** Forget everything: somebody else may sign in. */
   forget: () => void;
-  /** Bring a conversation's messages, and follow its answer if one is being written. */
-  open: (conversationId: string) => Promise<void>;
+  /**
+   * Bring a conversation's messages, and follow its answer if one is being written. False when
+   * something happened in it here meanwhile: that is newer, so what came was left aside.
+   */
+  open: (conversationId: string) => Promise<boolean>;
+  /** Read the conversation on the screen again: something may have been said in it with nobody listening here. */
+  catchUp: () => Promise<void>;
   /** This conversation is on the screen, until what it returns is called. */
   face: (conversationId: string) => () => void;
   /** What the agent may do without asking: here, or in the next conversation. False when it was not kept. */
@@ -250,7 +255,11 @@ export const useWorkspace = create<Workspace>()((set, get) => {
       // The same work back: nobody is told that something changed.
       return now ? { conversations: { ...work.conversations, [id]: edit(now) } } : work;
     });
-  const changeMessage = (id: string, messageId: string, next: ChatMessage) =>
+  const isDrawn = (id: string, messageId: string) =>
+    Boolean(get().conversations[id]?.messages.some((message) => message.id === messageId));
+  const changeMessage = (id: string, messageId: string, next: ChatMessage) => {
+    // Not a change of the conversation: whoever is bringing the message must not be told it is late.
+    if (!isDrawn(id, messageId)) return;
     change(id, (now) => ({
       ...now,
       messages: now.messages.map((message) =>
@@ -259,6 +268,7 @@ export const useWorkspace = create<Workspace>()((set, get) => {
           : message,
       ),
     }));
+  };
   /** Let go of the conversations nobody used for a while. */
   const tidy = () => {
     const { conversations, waiting, front } = get();
@@ -456,6 +466,26 @@ export const useWorkspace = create<Workspace>()((set, get) => {
       });
   };
 
+  /** The conversations being read again now, so that all who ask for it wait for the same answer. */
+  const catching = new Map<string, Promise<void>>();
+  const catchUp = (id: string): Promise<void> => {
+    const mine = person;
+    const again = async () => {
+      // Twice, for when something happened there meanwhile.
+      for (let tries = 0; tries < 2; tries += 1) {
+        const now = get().conversations[id];
+        // What is on its way from here brings the conversation with it.
+        const leaving = now?.messages.some((message) => message.role === "user" && message.sending);
+        if (mine !== person || !now?.saved || leaving || (await get().open(id))) return;
+      }
+    };
+    const already = catching.get(id);
+    if (already) return already;
+    const reading = again().finally(() => catching.delete(id));
+    catching.set(id, reading);
+    return reading;
+  };
+
   /** The platform began an answer: the conversation is what it says now, and the answer is followed. */
   const begun = (
     conversationId: string,
@@ -533,11 +563,12 @@ export const useWorkspace = create<Workspace>()((set, get) => {
 
   tellAboutTasks({
     changed: waitTasks,
+    missed: (conversationId) => void catchUp(conversationId),
     began: ({ id, conversationId }, waited) => {
       const mine = person;
       const join = async () => {
         // Its message is new too: the conversation is asked as it is now.
-        if (mine === person && !live.has(id)) await get().open(conversationId);
+        if (mine === person && !isDrawn(conversationId, id)) await catchUp(conversationId);
       };
       if (!waited) return void setTimeout(join, OWN_MS);
       // Something else may happen there while it is asked, and then the answer does not count.
@@ -602,6 +633,10 @@ export const useWorkspace = create<Workspace>()((set, get) => {
           ({ task, runId }) => !task && !live.has(runId) && !runs.some(({ id }) => id === runId),
         );
         if (over.length > 0) set({ waiting: waiting.filter((item) => !over.includes(item)) });
+        // One that began elsewhere, in the conversation on the screen: its messages come first.
+        if (front && found.some((run) => run.conversationId === front && !isDrawn(front, run.id)))
+          await catchUp(front);
+        if (mine !== person) return;
         for (const { id, conversationId } of found) follow(conversationId, id);
         // It began on another device after the list was brought.
         const { recent } = get();
@@ -654,7 +689,7 @@ export const useWorkspace = create<Workspace>()((set, get) => {
     open: async (id) => {
       const mine = person;
       const before = get().conversations[id];
-      if (before && !before.saved) return;
+      if (before && !before.saved) return true;
       if (before?.state !== "ready") {
         const row = get().recent.find((item) => item.id === id);
         set(({ conversations }) => ({
@@ -672,7 +707,7 @@ export const useWorkspace = create<Workspace>()((set, get) => {
       const outdated = () => mine !== person || get().conversations[id] !== asked;
       try {
         const detail = await getConversationDetail(userId(), id);
-        if (outdated()) return;
+        if (outdated()) return false;
         const { agent, activeRunId } = detail;
         const tree = treeFrom(detail.messages ?? [], asked.tree);
         // It stays on the version the person was reading.
@@ -698,10 +733,15 @@ export const useWorkspace = create<Workspace>()((set, get) => {
         }
         if (activeRunId) follow(id, activeRunId);
       } catch (error) {
-        if (outdated() || asked.state === "ready") return;
+        if (outdated() || asked.state === "ready") return true;
         const gone = error instanceof ApiError && error.status === 404;
         change(id, (now) => ({ ...now, state: gone ? "missing" : stateAfter(error) }));
       }
+      return true;
+    },
+    catchUp: async () => {
+      const { front, renamed } = get();
+      if (front) await catchUp(renamed[front] ?? front);
     },
     face: (id) => {
       set({ front: id });

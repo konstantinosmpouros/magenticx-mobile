@@ -91,7 +91,7 @@ beforeEach(() => {
   startI18n();
   useSession.setState({ user: { id: "u1" } as never });
   showSample();
-  useWorkspace.setState({ open: async () => {}, face: () => () => {} });
+  useWorkspace.setState({ open: async () => true, face: () => () => {} });
 });
 afterEach(() => jest.useRealTimers());
 

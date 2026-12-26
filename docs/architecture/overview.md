@@ -117,6 +117,8 @@ It draws nothing while its screen is not in front.
 
 A paused answer says so in its own events, so the app only knows what waits in an answer it listens to. It asks for the running ones after the sign-in, when it comes back to the front, when the bell opens and every 30 seconds, and listens to up to three on its own. Work in the background is asked for in the same way, and the conversation in front is told about its own as it happens.
 
+The conversation in front may be open on the web too. Its events tell when an answer begins there, and the app then reads the conversation and follows the answer. They tell only what happens from then on, so the conversation is also read again when the app comes back to the front, when the line opens again after a break, and when a running answer is found whose message is not on the screen. All of these wait for one reading (`catchUp`), and none happens while a message of the person's is on its way, since its answer brings the conversation.
+
 Android holds five connections to one place at a time, so the lines are counted. At home: three answers and one task. With a conversation in front: its own events, its own answer, one other answer and one task. One line is always left for what the person does.
 
 - `decide` and `answer` tell the platform. What was said leaves the list when the platform took it, not before.

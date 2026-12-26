@@ -14,12 +14,13 @@ export function useWorkspaceSync(): void {
   const user = useSession(({ status, user }) => (status === "signedIn" ? user?.id : undefined));
   useEffect(() => {
     if (!user) return;
-    const { load, look, forget } = useWorkspace.getState();
+    const { load, look, catchUp, forget } = useWorkspace.getState();
     void load();
     const back = AppState.addEventListener("change", (state) => {
       if (state !== "active") return;
       hurryListeners();
       void load();
+      void catchUp();
     });
     const looking = setInterval(() => {
       if (AppState.currentState === "active") void look();

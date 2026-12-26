@@ -1,0 +1,159 @@
+/** One conversation open in two places: what is said on the web shows here, also when nobody was listening. */
+import { renderHook } from "@testing-library/react-native";
+import { AppState } from "react-native";
+
+import { SessionAnswerSchema, useSession } from "@/shared/session";
+import { useWorkspace, useWorkspaceSync } from "@/shared/workspace";
+
+import { answer, LiveAnswer, platform } from "../platform";
+
+jest.mock("expo-secure-store", () => jest.requireActual("../platform").secureStore);
+jest.mock("@/shared/workspace/readFile", () => ({ readBase64: async () => "aGk=" }));
+
+const NOW = "2026-12-22T10:00:00Z";
+const AGENT = { id: "a1", name: "Omni", description: "Anything", icon: "bot", isActive: true };
+const SUMMARY = {
+  ...{ id: "c1", title: "Bills", agent: AGENT, isPrivate: false, created_at: NOW, updated_at: NOW },
+};
+const message = (id: string, sender: string, content: string, more = {}) => ({
+  ...{ id, sender, content, created_at: NOW, updated_at: NOW, attachments: [], rawEvents: [] },
+  ...more,
+});
+const text = (delta: string) => ({ type: "TEXT_MESSAGE_CHUNK", delta });
+const written = (id: string, after: string, content: string) =>
+  message(id, "ai", content, {
+    ...{ parentMessageId: after, streamingStatus: "completed", rawEvents: [text(content)] },
+  });
+const BEFORE = [message("me", "user", "Hello"), written("ai", "me", "Hi")];
+const ASKED = message("me2", "user", "From the web", { parentMessageId: "ai" });
+const WRITING = message("ai2", "ai", "", { parentMessageId: "me2", streamingStatus: "running" });
+const run = (id: string) => ({
+  ...{ id, userId: "u1", conversationId: "c1", assistantMessageId: id, status: "running" },
+  ...{ parentMessageId: "me2", startedAt: NOW, updatedAt: NOW, messagePath: [], rawEvents: [] },
+});
+const CHAT = "/conversations/u1/c1";
+const RUNS = "/inference/runs/u1";
+
+const work = () => useWorkspace.getState();
+const wait = (ms = 20) => jest.advanceTimersByTimeAsync(ms);
+const ids = () => work().conversations.c1.messages.map(({ id }) => id);
+const reads = () => platform.calls.filter(({ path }) => path === CHAT).length;
+/** The web has asked, and the answer is being written. */
+const askElsewhere = () => {
+  platform.answers[CHAT] = () => ({
+    ...{ ...SUMMARY, activeRunId: "ai2", messages: [...BEFORE, ASKED, WRITING] },
+  });
+  platform.answers[RUNS] = () => [run("ai2")];
+};
+/** The web has asked, and the answer is there. */
+const answerElsewhere = () => {
+  platform.answers[CHAT] = () => ({
+    ...{ ...SUMMARY, messages: [...BEFORE, ASKED, written("ai2", "me2", "Done")] },
+  });
+};
+
+let channel: LiveAnswer;
+let live: LiveAnswer;
+let turn: (state: "active" | "background") => void;
+let leave: () => void;
+
+beforeEach(async () => {
+  jest.useFakeTimers();
+  const listeners = new Set<(state: never) => void>();
+  AppState.currentState = "active";
+  jest.spyOn(AppState, "addEventListener").mockImplementation((_, listener) => {
+    listeners.add(listener as never);
+    return { remove: () => void listeners.delete(listener as never) } as never;
+  });
+  turn = (state) => {
+    AppState.currentState = state;
+    listeners.forEach((listener) => listener(state as never));
+  };
+  platform.reset({
+    "/catalog/agents": () => [AGENT],
+    "/conversations/u1/pinned": () => ({ items: [] }),
+    "/conversations/u1": () => ({ items: [SUMMARY] }),
+    [CHAT]: () => ({ ...SUMMARY, messages: BEFORE }),
+    [`${CHAT}/tasks`]: () => [],
+    [`${CHAT}/events`]: () => (channel = new LiveAnswer()),
+    [RUNS]: () => [],
+    [`${RUNS}/ai2/events`]: () => (live = new LiveAnswer()),
+  });
+  await useSession.getState().admit(SessionAnswerSchema.parse(answer("1")), "microsoft");
+  useSession.getState().open();
+  work().forget();
+  await renderHook(() => useWorkspaceSync());
+  await wait();
+  await work().open("c1");
+  leave = work().face("c1");
+  await wait();
+  expect(ids()).toEqual(["me", "ai"]);
+});
+afterEach(() => {
+  leave();
+  work().forget();
+  jest.useRealTimers();
+});
+
+it("shows a message from the web and its answer as it is written", async () => {
+  askElsewhere();
+  channel.say("message", { type: "run_started", run: run("ai2"), from_queue: false });
+  await wait(1500);
+  expect(ids()).toEqual(["me", "ai", "me2", "ai2"]);
+  live.say("event", { type: "events", run: run("ai2"), events: [text("So")] }, "1");
+  await wait(100);
+  expect(work().conversations.c1.messages.at(-1)).toMatchObject({
+    ...{ running: true, timeline: { blocks: [{ kind: "content", text: "So" }] } },
+  });
+});
+
+it("shows what was asked and answered while the app was away", async () => {
+  turn("background");
+  answerElsewhere();
+  turn("active");
+  await wait();
+  expect(ids()).toEqual(["me", "ai", "me2", "ai2"]);
+});
+
+it("shows what was said while the line was down", async () => {
+  channel.drop();
+  answerElsewhere();
+  await wait(600);
+  expect(ids()).toEqual(["me", "ai", "me2", "ai2"]);
+});
+
+it("reads the conversation once for all that tells it to", async () => {
+  const before = reads();
+  // Longer than it takes to look for running answers, shorter than a silence that means a dead line.
+  await wait(35_000);
+  expect(reads()).toBe(before);
+  turn("background");
+  answerElsewhere();
+  turn("active");
+  await wait();
+  expect(reads()).toBe(before + 1);
+});
+
+it("shows an answer it only finds by looking, whatever comes first", async () => {
+  askElsewhere();
+  await work().look();
+  await wait();
+  expect(ids()).toEqual(["me", "ai", "me2", "ai2"]);
+  live.say("event", { type: "events", run: run("ai2"), events: [text("So")] }, "1");
+  await wait(100);
+  expect(work().conversations.c1.messages.at(-1)).toMatchObject({
+    timeline: { blocks: [{ text: "So" }] },
+  });
+});
+
+it("does not show the person's own message twice while it leaves", async () => {
+  platform.answers[`${RUNS}/start`] = () => new Promise(() => undefined);
+  work().send("c1", "From the web");
+  askElsewhere();
+  channel.say("message", { type: "run_started", run: run("ai2"), from_queue: false });
+  await wait(1500);
+  turn("active");
+  await wait();
+  const mine = work().conversations.c1.messages.filter(({ role }) => role === "user");
+  expect(mine).toHaveLength(2);
+});

@@ -32,6 +32,8 @@ import { hearQueue, leaveQueue } from "./queue";
 
 /** After a new connection the tree is asked again, but not more often than this. */
 const AGAIN_MS = 2000;
+/** A line that took this long to open may have come too late for something. */
+const LATE_MS = 1000;
 /** Other conversations looked into at a time. */
 const OTHERS = 4;
 
@@ -48,8 +50,11 @@ type Told = {
   changed: (conversationId: string) => void;
   /** An answer began by itself: a task came back, another device asked, or what waited was sent. */
   began: (run: InferenceRun, waited: boolean) => void;
+  /** Nobody listened to this conversation for a while. */
+  missed: (conversationId: string) => void;
 };
-let told: Told = { changed: () => undefined, began: () => undefined };
+const nobody = () => undefined;
+let told: Told = { changed: nobody, began: nobody, missed: nobody };
 export const tellAboutTasks = (next: Told): void => {
   told = next;
 };
@@ -118,7 +123,15 @@ async function bring(conversationId: string): Promise<void> {
 /** Stay in step with the conversation in front. Ends with what it returns. */
 export function watchTasks(conversationId: string): () => void {
   const end = new AbortController();
+  /** Until when it was surely known what is in the conversation: it is read as the listening begins. */
+  let heard = Date.now();
   let last = 0;
+  const opened = () => {
+    ask();
+    // The line tells only what happens from now on.
+    if (Date.now() - heard > LATE_MS) told.missed(conversationId);
+    heard = 0;
+  };
   const ask = () => {
     if (Date.now() - last < AGAIN_MS) return;
     last = Date.now();
@@ -136,7 +149,7 @@ export function watchTasks(conversationId: string): () => void {
       if (frame.type === "queue") hearQueue(conversationId, frame.queuedMessages);
       if (frame.type === "run_started") told.began(frame.run, frame.fromQueue);
     },
-    { signal: end.signal, onOpen: ask },
+    { signal: end.signal, onOpen: opened },
   ).catch(() => undefined);
   return () => {
     end.abort();
