@@ -63,7 +63,7 @@ export function OfferSheet() {
   return (
     <Sheet open={open} title={t("notifications.ask")} onClose={close}>
       <Txt color="muted" style={styles.why}>
-        {t("notifications.hint")}
+        {t("notifications.why")}
       </Txt>
       <View style={styles.answers}>
         <View style={styles.answer}>
