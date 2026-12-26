@@ -78,6 +78,7 @@ beforeEach(async () => {
     [`${CHAT}/events`]: () => (channel = new LiveAnswer()),
     [RUNS]: () => [],
     [`${RUNS}/ai2/events`]: () => (live = new LiveAnswer()),
+    [`${RUNS}/ai3/events`]: () => new LiveAnswer(),
   });
   await useSession.getState().admit(SessionAnswerSchema.parse(answer("1")), "microsoft");
   useSession.getState().open();
@@ -105,6 +106,19 @@ it("shows a message from the web and its answer as it is written", async () => {
   expect(work().conversations.c1.messages.at(-1)).toMatchObject({
     ...{ running: true, timeline: { blocks: [{ kind: "content", text: "So" }] } },
   });
+});
+
+it("goes to the version that another screen asked for", async () => {
+  const said = message("me3", "user", "Hello, differently");
+  const answering = message("ai3", "ai", "", {
+    ...{ parentMessageId: "me3", streamingStatus: "running" },
+  });
+  platform.answers[CHAT] = () => ({
+    ...{ ...SUMMARY, activeRunId: "ai3", messages: [...BEFORE, said, answering] },
+  });
+  channel.say("message", { type: "run_started", run: run("ai3"), from_queue: false });
+  await wait(200);
+  expect(ids()).toEqual(["me3", "ai3"]);
 });
 
 it("shows what was asked and answered while the app was away", async () => {
@@ -160,6 +174,20 @@ it("leaves the answer alone that this phone asked for", async () => {
   await wait(2000);
   expect(ids()).toEqual(["me", "ai", "me2", "ai2"]);
   expect(reads()).toBe(before);
+});
+
+it("does not ask in a circle for an answer it may not listen to", async () => {
+  askElsewhere();
+  platform.answers[`${RUNS}/ai2/events`] = () => {
+    // A circle would never let the test end.
+    if (platform.calls.length > 60) return new LiveAnswer();
+    return 404;
+  };
+  const before = reads();
+  channel.say("message", { type: "run_started", run: run("ai2"), from_queue: false });
+  await wait(5000);
+  expect(ids()).toEqual(["me", "ai", "me2", "ai2"]);
+  expect(reads() - before).toBeLessThanOrEqual(2);
 });
 
 it("keeps waiting for another answer that was asked for here", async () => {

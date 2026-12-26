@@ -94,6 +94,8 @@ const AGENTS_FRESH_MS = 5 * 60_000;
 const SOON_MS = 150;
 /** And looked at once more after this long. */
 const AGAIN_MS = 1200;
+/** An answer whose line was lost is asked for again at once, but not more often than this. */
+const LOST_MS = 10_000;
 /** How the names given here begin, until the platform gives its own. */
 const OURS = "local-";
 /** Words arrive faster than a phone needs to draw them. */
@@ -201,6 +203,8 @@ type Live = {
 
 /** The answers this phone listens to, by the id they share with their message. */
 const live = new Map<string, Live>();
+/** When the line of an answer was last lost before its end. */
+const lost = new Map<string, number>();
 /**
  * What the person said to a paused answer and the platform took, until the answer goes on.
  * Should it never do, what waited shows again.
@@ -467,7 +471,11 @@ export const useWorkspace = create<Workspace>()((set, get) => {
         const still = get().conversations[conversationId]?.messages.some(
           (message) => message.id === runId && message.role === "assistant" && message.running,
         );
-        if (mine === person && still) void get().open(conversationId);
+        if (mine !== person || !still) return;
+        // Refused again right away, though it is said to run: `look` asks in a while, not a circle here.
+        const before = lost.get(runId) ?? -Infinity;
+        lost.set(runId, Date.now());
+        if (Date.now() - before > LOST_MS) void get().open(conversationId);
       });
   };
 
@@ -685,6 +693,7 @@ export const useWorkspace = create<Workspace>()((set, get) => {
         end.abort();
       }
       live.clear();
+      lost.clear();
       keepSent(new Map());
       forgetTasks();
       forgetQueue();
