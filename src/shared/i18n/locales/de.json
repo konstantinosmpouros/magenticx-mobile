@@ -197,7 +197,6 @@
     "ask": "Sollen wir dir Bescheid geben?",
     "yes": "Ja, benachrichtige mich",
     "no": "Nicht jetzt",
-    "push": "Auf deinem Handy",
     "phones": "Handys, die benachrichtigt werden",
     "some": "Ein Handy mit der App",
     "offTitle": "Dein Handy hat sie ausgeschaltet",
@@ -209,14 +208,10 @@
     "unavailable": "Benachrichtigungen sind hier noch nicht eingerichtet.",
     "what": "Benachrichtige mich über",
     "kinds": {
-      "answers": "Antworten",
+      "answers": "Fertige Antworten",
+      "questions": "Fragen und Freigaben",
       "schedules": "Zeitpläne",
       "workflows": "Workflows"
-    },
-    "choices": {
-      "all": "Immer",
-      "needs_me": "Nur wenn es mich braucht",
-      "never": "Nie"
     }
   },
   "legal": {

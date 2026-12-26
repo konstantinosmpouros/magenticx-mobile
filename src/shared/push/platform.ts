@@ -1,4 +1,4 @@
-/** Notifications as the platform has them: the account's switch, the phones it tells, and this one among them. */
+/** Notifications as the platform has them: what is told, the phones it tells, and this one among them. */
 import i18n from "i18next";
 import { z } from "zod";
 
@@ -15,25 +15,27 @@ import {
   type Permission,
 } from "./phone";
 
-/** Of each kind: everything, only what waits for the person or failed, or nothing. */
-export const TOLD = ["all", "needs_me", "never"] as const;
-export type Told = (typeof TOLD)[number];
-/** Not there on an older platform. */
-const ToldSchema = z.enum(TOLD).optional().catch(undefined);
+/** The kinds of news, in the order they are shown. */
+export const KINDS = ["answers", "questions", "schedules", "workflows"] as const;
 
 const NotificationsSchema = z.object({
   /** False where the platform cannot send any yet. */
   available: z.boolean(),
-  /** The account's own switch, for all its phones. */
-  push: z.boolean(),
-  answers: ToldSchema,
-  schedules: ToldSchema,
-  workflows: ToldSchema,
+  /** What ended in a conversation, well or badly. The same goes for the two last ones. */
+  answers: z.boolean(),
+  /** Everything that waits for the person, wherever it is. */
+  questions: z.boolean(),
+  schedules: z.boolean(),
+  workflows: z.boolean(),
   phones: z.array(z.object({ device: z.string().nullish(), system: z.string().nullish() })),
 });
 export type NotificationSettings = z.infer<typeof NotificationsSchema>;
 /** What the person decides, for all their phones. */
-export type NotificationChoices = Omit<NotificationSettings, "available" | "phones">;
+export type NotificationChoices = Pick<NotificationSettings, (typeof KINDS)[number]>;
+
+/** Whether there is any news left to tell a phone. */
+export const tellsAnything = (settings: NotificationSettings): boolean =>
+  settings.available && KINDS.some((kind) => settings[kind]);
 
 const pathOf = (userId: string) => `/api/v1/notifications/${encodeURIComponent(userId)}`;
 

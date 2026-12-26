@@ -1,13 +1,12 @@
-/** When the person's phones are told of something, and which phones they are. */
+/** What the person's phones are told of, and which phones they are. */
 import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { AppState, Linking, StyleSheet, View } from "react-native";
 
-import { readPermission, TOLD, usePermission } from "@/shared/push";
+import { KINDS, readPermission, tellsAnything, usePermission } from "@/shared/push";
 import { radius } from "@/shared/theme/tokens";
 import { useTheme } from "@/shared/theme/useTheme";
 import { Button } from "@/shared/ui/Button";
-import { Choice } from "@/shared/ui/Choice";
 import { Row } from "@/shared/ui/Row";
 import { Toggle } from "@/shared/ui/Toggle";
 import { Txt } from "@/shared/ui/Txt";
@@ -15,12 +14,6 @@ import { Txt } from "@/shared/ui/Txt";
 import { useHeld } from "../held";
 import { allowHere, changeNotifications, notifications } from "../notifications";
 import { Group, NotHere, Note, useSaid } from "./parts";
-
-const KINDS = [
-  { id: "answers", icon: "chat" },
-  { id: "schedules", icon: "schedule" },
-  { id: "workflows", icon: "workflow" },
-] as const;
 
 export function Notifications() {
   const { t } = useTranslation();
@@ -35,42 +28,23 @@ export function Notifications() {
     return () => back.remove();
   }, []);
 
-  /** With everything off there is nothing to choose, and an older platform knows no kinds. */
-  const kinds = value?.push ? KINDS.filter(({ id }) => value[id]) : [];
   if (!value) return <NotHere state={state} onRetry={() => void notifications.bring()} />;
   if (!value.available) return <Note>{t("notifications.unavailable")}</Note>;
   return (
     <>
-      {value.push && permission && permission !== "granted" ? (
+      {tellsAnything(value) && permission && permission !== "granted" ? (
         <Blocked refused={permission === "refused"} />
       ) : null}
-      <Group>
-        <Toggle
-          icon="bell"
-          label={t("notifications.push")}
-          on={value.push}
-          onChange={(on) => void changeNotifications({ push: on }).then(said)}
-        />
+      <Group title={t("notifications.what")} line={t("notifications.hint")}>
+        {KINDS.map((kind) => (
+          <Toggle
+            key={kind}
+            label={t(`notifications.kinds.${kind}`)}
+            on={value[kind]}
+            onChange={(on) => void changeNotifications({ [kind]: on }).then(said)}
+          />
+        ))}
       </Group>
-      <Note>{t("notifications.hint")}</Note>
-      {kinds.length > 0 ? (
-        <Group title={t("notifications.what")}>
-          {kinds.map(({ id, icon }) => (
-            <Choice
-              key={id}
-              icon={icon}
-              label={t(`notifications.kinds.${id}`)}
-              line={t(`notifications.choices.${value[id]!}`)}
-              value={value[id]!}
-              options={TOLD.map((told) => ({
-                id: told,
-                label: t(`notifications.choices.${told}`),
-              }))}
-              onChange={(told) => void changeNotifications({ [id]: told }).then(said)}
-            />
-          ))}
-        </Group>
-      ) : null}
       {value.phones.length > 0 ? (
         <Group title={t("notifications.phones")}>
           {value.phones.map(({ device, system }, index) => (

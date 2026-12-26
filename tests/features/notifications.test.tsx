@@ -3,7 +3,6 @@ import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { Linking, Platform } from "react-native";
 
 import { OfferSheet } from "@/features/notifications/components/OfferSheet";
-import { notifications } from "@/features/settings/notifications";
 import { SettingsSheet } from "@/features/settings/components/SettingsSheet";
 import { showLanguage, startI18n } from "@/shared/i18n";
 import { usePreferences } from "@/shared/preferences";
@@ -19,7 +18,8 @@ jest.mock("expo-secure-store", () => jest.requireActual("../platform").secureSto
 jest.mock("expo", () => ({ ...jest.requireActual("expo"), isRunningInExpoGo: () => false }));
 jest.mock("expo-notifications", () => jest.requireActual("../phone").notifications);
 
-type Known = { available: boolean; push: boolean; phones: object[]; [kind: string]: unknown };
+const ALL = { answers: true, questions: true, schedules: true, workflows: true };
+type Known = typeof ALL & { available: boolean; phones: object[] };
 let known: Known | 404;
 const PATH = "/notifications/u1";
 const sent = (method: string) => platform.calls.filter((call) => call.method === method);
@@ -29,7 +29,7 @@ beforeEach(async () => {
   startI18n();
   await showLanguage("en");
   phone.reset();
-  known = { available: true, push: true, phones: [{ device: "Pixel 9", system: "Android 16" }] };
+  known = { available: true, ...ALL, phones: [{ device: "Pixel 9", system: "Android 16" }] };
   platform.reset({
     [PATH]: ({ method, body }) =>
       method === "PUT" && known !== 404 ? (known = { ...known, ...(body as object) }) : known,
@@ -43,7 +43,7 @@ afterEach(async () => {
   await act(async () => useWorkspace.getState().forget());
 });
 
-const press = async (name: string, role: "button" | "switch" | "radio" = "button") => {
+const press = async (name: string, role: "button" | "switch" = "button") => {
   await fireEvent.press(await screen.findByRole(role, { name }));
   await act(async () => {});
 };
@@ -54,49 +54,38 @@ async function openSettings() {
 }
 
 describe("the settings", () => {
-  it("show the phones that are told, and switch them all off", async () => {
+  const kind = (name: string) => screen.getByRole("switch", { name });
+
+  it("show the phones that are told, and a switch for each kind of news", async () => {
     await openSettings();
     await press("Notifications");
     expect(screen.getByText("Pixel 9")).toBeTruthy();
     expect(screen.queryByText("Open settings")).toBeNull();
-    await press("On your phone", "switch");
-    expect(sent("PUT").map(({ body }) => body)).toEqual([{ push: false }]);
-    expect(screen.getByRole("switch")).not.toBeChecked();
+    expect(screen.getAllByRole("switch")).toHaveLength(4);
+    await press("Questions and approvals", "switch");
+    expect(sent("PUT").map(({ body }) => body)).toEqual([{ questions: false }]);
+    expect(kind("Questions and approvals")).not.toBeChecked();
+    expect(kind("Finished answers")).toBeChecked();
   });
 
-  it("take the switch back when the platform refuses", async () => {
+  it("take back only the switch the platform refused", async () => {
     await openSettings();
     await press("Notifications");
+    await press("Schedules", "switch");
     platform.offline = true;
-    await press("On your phone", "switch");
-    expect(screen.getByRole("switch")).toBeChecked();
+    await press("Finished answers", "switch");
+    expect(kind("Finished answers")).toBeChecked();
+    expect(kind("Schedules")).not.toBeChecked();
   });
 
-  it("let each kind be chosen on its own, and one refused goes back alone", async () => {
-    known = { ...(known as Known), answers: "all", schedules: "all", workflows: "never" };
+  it("do not ask for this phone's permission when nothing is to be told", async () => {
+    phone.granted = phone.canAskAgain = false;
+    known = { ...(known as Known), answers: false, questions: false, schedules: false };
     await openSettings();
     await press("Notifications");
-    await press("Schedules");
-    await press("Only if it needs me", "radio");
-    expect(sent("PUT").map(({ body }) => body)).toEqual([{ schedules: "needs_me" }]);
-    const now = (name: string) => screen.getByRole("button", { name }).props.accessibilityValue;
-    expect(now("Schedules")).toEqual({ text: "Only if it needs me" });
-    platform.offline = true;
-    await press("Answers");
-    await press("Never", "radio");
-    expect(now("Answers")).toEqual({ text: "Always" });
-    expect(now("Schedules")).toEqual({ text: "Only if it needs me" });
-  });
-
-  it("have no kinds to choose while all is off, or on a platform that knows none", async () => {
-    await openSettings();
-    await press("Notifications");
-    expect(screen.queryByText("Notify me about")).toBeNull();
-    known = { ...(known as Known), answers: "all", schedules: "all", workflows: "all" };
-    await act(async () => notifications.bring());
-    expect(screen.getByText("Notify me about")).toBeTruthy();
-    await press("On your phone", "switch");
-    expect(screen.queryByText("Notify me about")).toBeNull();
+    expect(screen.getByText("Open settings")).toBeTruthy();
+    await press("Workflows", "switch");
+    expect(screen.queryByText("Open settings")).toBeNull();
   });
 
   it("lead to Android's settings when it keeps them off", async () => {
@@ -111,7 +100,7 @@ describe("the settings", () => {
 
   it("have Android ask when it has not yet, and bring the phone into the list", async () => {
     phone.granted = false;
-    known = { available: true, push: true, phones: [] };
+    known = { available: true, ...ALL, phones: [] };
     await openSettings();
     await press("Notifications");
     known = { ...known, phones: [{ device: "Pixel 9", system: null }] };
@@ -121,7 +110,7 @@ describe("the settings", () => {
   });
 
   it("say so where the platform cannot send any, and nothing where it does not know them", async () => {
-    known = { available: false, push: true, phones: [] };
+    known = { available: false, ...ALL, phones: [] };
     await openSettings();
     await press("Notifications");
     expect(screen.getByText("Notifications are not set up here yet.")).toBeTruthy();
@@ -176,9 +165,13 @@ describe("the offer", () => {
     expect(usePreferences.getState().offeredNotifications).toBe(false);
     await act(async () => useWorkspace.getState().forget());
     usePanels.getState().closeAll();
-    known = 404;
-    await act(async () => ask());
-    await later();
-    expect(usePanels.getState().sheet).toBeNull();
+    const none = { answers: false, questions: false, schedules: false, workflows: false };
+    for (const nothing of [404 as const, { ...(known as Known), ...none }]) {
+      known = nothing;
+      await act(async () => ask());
+      await later();
+      expect(usePanels.getState().sheet).toBeNull();
+      await act(async () => useWorkspace.getState().forget());
+    }
   });
 });

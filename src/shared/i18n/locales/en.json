@@ -197,7 +197,6 @@
     "ask": "Shall we let you know?",
     "yes": "Yes, notify me",
     "no": "Not now",
-    "push": "On your phone",
     "phones": "Phones that are notified",
     "some": "A phone with the app",
     "offTitle": "Your phone keeps them off",
@@ -209,14 +208,10 @@
     "unavailable": "Notifications are not set up here yet.",
     "what": "Notify me about",
     "kinds": {
-      "answers": "Answers",
+      "answers": "Finished answers",
+      "questions": "Questions and approvals",
       "schedules": "Schedules",
       "workflows": "Workflows"
-    },
-    "choices": {
-      "all": "Always",
-      "needs_me": "Only if it needs me",
-      "never": "Never"
     }
   },
   "legal": {

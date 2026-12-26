@@ -197,7 +197,6 @@
     "ask": "Quer que a gente avise?",
     "yes": "Sim, me avise",
     "no": "Agora não",
-    "push": "No seu celular",
     "phones": "Celulares que recebem avisos",
     "some": "Um celular com o app",
     "offTitle": "Seu celular está com elas desativadas",
@@ -209,14 +208,10 @@
     "unavailable": "As notificações ainda não estão configuradas aqui.",
     "what": "Notificar-me sobre",
     "kinds": {
-      "answers": "Respostas",
+      "answers": "Respostas concluídas",
+      "questions": "Perguntas e aprovações",
       "schedules": "Agendamentos",
       "workflows": "Fluxos de trabalho"
-    },
-    "choices": {
-      "all": "Sempre",
-      "needs_me": "Só se precisar de mim",
-      "never": "Nunca"
     }
   },
   "legal": {

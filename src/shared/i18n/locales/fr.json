@@ -197,7 +197,6 @@
     "ask": "On vous prévient ?",
     "yes": "Oui, prévenez-moi",
     "no": "Pas maintenant",
-    "push": "Sur votre téléphone",
     "phones": "Téléphones prévenus",
     "some": "Un téléphone avec l’app",
     "offTitle": "Votre téléphone les bloque",
@@ -209,14 +208,10 @@
     "unavailable": "Les notifications ne sont pas encore configurées ici.",
     "what": "Me notifier pour",
     "kinds": {
-      "answers": "Réponses",
+      "answers": "Réponses terminées",
+      "questions": "Questions et approbations",
       "schedules": "Planifications",
       "workflows": "Workflows"
-    },
-    "choices": {
-      "all": "Toujours",
-      "needs_me": "Seulement si j’ai à intervenir",
-      "never": "Jamais"
     }
   },
   "legal": {

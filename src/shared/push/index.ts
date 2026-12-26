@@ -2,8 +2,9 @@ export { canBeTold, readPermission, usePermission, type Permission } from "./pho
 export {
   allowNotifications,
   chooseNotifications,
+  KINDS,
   readNotifications,
-  TOLD,
+  tellsAnything,
   type NotificationChoices,
   type NotificationSettings,
 } from "./platform";

@@ -8,7 +8,13 @@ import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 
 import { usePreferences } from "@/shared/preferences";
-import { allowNotifications, canBeTold, readNotifications, readPermission } from "@/shared/push";
+import {
+  allowNotifications,
+  canBeTold,
+  readNotifications,
+  readPermission,
+  tellsAnything,
+} from "@/shared/push";
 import { useSession } from "@/shared/session";
 import { Button } from "@/shared/ui/Button";
 import { Sheet, usePanels } from "@/shared/ui/panels";
@@ -46,7 +52,7 @@ export function OfferSheet() {
     const timer = setTimeout(async () => {
       if ((await readPermission()) !== "askable") return;
       const { done } = await attempt(readNotifications);
-      if (here && done?.available && done.push) offer();
+      if (here && done && tellsAnything(done)) offer();
     }, AFTER_MS);
     return () => {
       here = false;

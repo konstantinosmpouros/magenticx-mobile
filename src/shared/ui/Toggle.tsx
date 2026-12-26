@@ -9,7 +9,7 @@ import type { IconName } from "./Icon";
 import { Row } from "./Row";
 
 type ToggleProps = {
-  icon: IconName | ReactElement;
+  icon?: IconName | ReactElement;
   label: string;
   line?: string;
   on: boolean;

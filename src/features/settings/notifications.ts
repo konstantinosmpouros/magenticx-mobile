@@ -1,7 +1,8 @@
-/** Whether the account's phones are told, and which ones they are. */
+/** What the account's phones are told of, and which ones they are. */
 import {
   allowNotifications,
   chooseNotifications,
+  KINDS,
   readNotifications,
   type NotificationChoices,
   type NotificationSettings,
@@ -23,9 +24,7 @@ export async function changeNotifications(
   const { problem } = await attempt((userId) => chooseNotifications(userId, next));
   // Only this choice goes back: another one may have been made meanwhile.
   if (problem) {
-    const { push, answers, schedules, workflows } = before;
-    const all = { push, answers, schedules, workflows };
-    const mine = Object.entries(all).filter(([name]) => name in next);
+    const mine = KINDS.filter((kind) => kind in next).map((kind) => [kind, before[kind]]);
     notifications.change((now) => now && { ...now, ...Object.fromEntries(mine) });
   }
   return problem;

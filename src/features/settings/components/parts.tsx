@@ -16,13 +16,25 @@ import { toast } from "@/shared/ui/toast";
 import { Txt } from "@/shared/ui/Txt";
 import type { Loading, SendProblem } from "@/shared/workspace";
 
-export function Group({ title, children }: { title?: string; children: ReactNode }) {
+type GroupProps = {
+  title?: string;
+  /** What the lines have in common, said once above them. */
+  line?: string;
+  children: ReactNode;
+};
+
+export function Group({ title, line, children }: GroupProps) {
   const { colors } = useTheme();
   return (
     <>
       {title ? (
         <Txt variant="small" color="muted" accessibilityRole="header" style={styles.title}>
           {title}
+        </Txt>
+      ) : null}
+      {line ? (
+        <Txt variant="small" color="muted" style={styles.about}>
+          {line}
         </Txt>
       ) : null}
       <View style={[styles.group, !title && styles.apart, { backgroundColor: colors.soft }]}>
@@ -169,6 +181,7 @@ export function useDay() {
 
 const styles = StyleSheet.create({
   title: { paddingHorizontal: 10, paddingTop: 18, paddingBottom: 8 },
+  about: { paddingHorizontal: 10, paddingBottom: 10, marginTop: -4 },
   group: { borderRadius: radius.card, paddingHorizontal: 16, paddingVertical: 6 },
   apart: { marginTop: 18 },
   now: { flexShrink: 1, maxWidth: "60%", textAlign: "right" },

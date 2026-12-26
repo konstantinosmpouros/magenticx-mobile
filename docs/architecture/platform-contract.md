@@ -108,8 +108,8 @@ sequenceDiagram
 | --- | --- |
 | `PUT /notifications/{user}/device` `{token, language}` | Where this phone is. At every start, and when the address, the language or Android's permission changes. Belongs to the session, so it ends with it |
 | `DELETE /notifications/{user}/device` | This phone lets none through |
-| `GET /notifications/{user}` | `available`, `push` (the account's switch), `phones`, and what is told of `answers`, `schedules` and `workflows`: `all`, `needs_me` (it waits for the person, or failed) or `never`. An older platform does not send the last three |
-| `PUT /notifications/{user}` | Any of `push`, `answers`, `schedules`, `workflows`. Only what is given changes. Answers with the same document |
+| `GET /notifications/{user}` | `available`, `phones`, and four switches of the account: `questions` (all that waits for the person, wherever it is), and `answers`, `schedules`, `workflows` (what ended there, well or badly) |
+| `PUT /notifications/{user}` | Any of the four switches, `true` or `false`. Only what is given changes. Answers with the same document |
 
 What a message holds, all of it text:
 

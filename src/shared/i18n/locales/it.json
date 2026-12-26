@@ -197,7 +197,6 @@
     "ask": "Vuoi che ti avvisiamo?",
     "yes": "Sì, avvisami",
     "no": "Non ora",
-    "push": "Sul tuo telefono",
     "phones": "Telefoni avvisati",
     "some": "Un telefono con l’app",
     "offTitle": "Il tuo telefono le tiene disattivate",
@@ -209,14 +208,10 @@
     "unavailable": "Le notifiche non sono ancora configurate qui.",
     "what": "Avvisami per",
     "kinds": {
-      "answers": "Risposte",
+      "answers": "Risposte completate",
+      "questions": "Domande e approvazioni",
       "schedules": "Pianificazioni",
       "workflows": "Workflow"
-    },
-    "choices": {
-      "all": "Sempre",
-      "needs_me": "Solo se serve il mio intervento",
-      "never": "Mai"
     }
   },
   "legal": {
