@@ -91,12 +91,12 @@ describe("the settings", () => {
   it("have no kinds to choose while all is off, or on a platform that knows none", async () => {
     await openSettings();
     await press("Notifications");
-    expect(screen.queryByText("What you are told")).toBeNull();
+    expect(screen.queryByText("Notify me about")).toBeNull();
     known = { ...(known as Known), answers: "all", schedules: "all", workflows: "all" };
     await act(async () => notifications.bring());
-    expect(screen.getByText("What you are told")).toBeTruthy();
+    expect(screen.getByText("Notify me about")).toBeTruthy();
     await press("On your phone", "switch");
-    expect(screen.queryByText("What you are told")).toBeNull();
+    expect(screen.queryByText("Notify me about")).toBeNull();
   });
 
   it("lead to Android's settings when it keeps them off", async () => {

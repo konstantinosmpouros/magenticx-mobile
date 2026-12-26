@@ -207,7 +207,7 @@
     "allowBody": "Allow them, so that we can reach you here.",
     "allow": "Allow notifications",
     "unavailable": "Notifications are not set up here yet.",
-    "what": "What you are told",
+    "what": "Notify me about",
     "kinds": {
       "answers": "Answers",
       "schedules": "Schedules",

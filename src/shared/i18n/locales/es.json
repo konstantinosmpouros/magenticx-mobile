@@ -207,7 +207,7 @@
     "allowBody": "Permítelas para que podamos avisarte aquí.",
     "allow": "Permitir",
     "unavailable": "Las notificaciones aún no están configuradas aquí.",
-    "what": "De qué te avisamos",
+    "what": "Avisarme de",
     "kinds": {
       "answers": "Respuestas",
       "schedules": "Programaciones",

@@ -207,7 +207,7 @@
     "allowBody": "Autorisez-les pour que nous puissions vous prévenir ici.",
     "allow": "Autoriser",
     "unavailable": "Les notifications ne sont pas encore configurées ici.",
-    "what": "Ce qui vous est signalé",
+    "what": "Me notifier pour",
     "kinds": {
       "answers": "Réponses",
       "schedules": "Planifications",
