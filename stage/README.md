@@ -4,7 +4,7 @@ The 3D characters of the avatar mode, as one small web page the app shows in a t
 
 | Path | What it is |
 | --- | --- |
-| `engine/` | The platform's own characters: `agentic_ui/src/features/avatar/lib/engine` at `580d2271`. One addition: `Avatar.spin` |
+| `engine/` | The platform's own characters: `agentic_ui/src/features/avatar/lib/engine` at the release `agentic_ui v1.3.72`. One addition: `Avatar.spin` |
 | `solo.ts` | The phone's stage: one character, large, on a calm ground |
 | `main.ts` | What the app says to it and what it answers |
 
