@@ -12,7 +12,9 @@ export type {
   ArtifactBlock,
   AsyncTask,
   AsyncTaskTreeState,
+  ArchivedMonths,
   AttachmentOut,
+  AutoArchiveMonths,
   ChartBlock,
   CitationSource,
   CitationSourceMap,
@@ -33,11 +35,15 @@ export type {
   InferenceStartResponse,
   McpServer,
   MessageOut,
+  MonthCount,
+  MonthPage,
   Provider,
   QueuedMessage,
   ResearchBlock,
   RunContextUsage,
   RunTimeline,
+  ShareMonths,
+  ShareState,
   SlashCommand,
   SubagentBlock,
   SubagentRunStatus,
@@ -63,16 +69,21 @@ export {
   FAVICONS_BASE_PATH,
   REMOTE_IMAGES_BASE_PATH,
   INFERENCE_BASE_PATH,
+  NOTIFICATIONS_BASE_PATH,
   SPEECH_BASE_PATH,
   TASKS_BASE_PATH,
   VOICE_BASE_PATH,
 } from "./platform/shared/lib/api/paths";
 export {
   archiveConversation,
+  askSideQuestion,
+  closeRecap,
   compactConversation,
   deleteConversation,
+  fetchRecap,
   forkConversation,
   getArchivedConversations,
+  getArchivedMonths,
   getConversationDetail,
   getConversations,
   getSidebarConversations,
@@ -117,7 +128,12 @@ export {
   setProviderEnabled,
   testProvider,
 } from "./platform/shared/lib/api/providers";
-export { getUserPreferences, updateUserPreferences } from "./platform/shared/lib/api/preferences";
+export {
+  getAutoArchive,
+  getUserPreferences,
+  saveAutoArchive,
+  updateUserPreferences,
+} from "./platform/shared/lib/api/preferences";
 export {
   exportDownloadUrl,
   getExportStatus,
@@ -155,9 +171,13 @@ export {
 export { transformAgent } from "./platform/shared/lib/consts/transforms/agent";
 export {
   CanvasDocumentVersionSchema,
+  NotificationSettingsSchema,
   parseToolResultImages,
+  ShareMonthsSchema,
   SignInMethodsSchema,
   WireObjectArraySchema,
+  type NotificationChoices,
+  type NotificationSettings,
   type SignInMethods,
   type ToolResultImage,
 } from "./platform/shared/lib/schemas";

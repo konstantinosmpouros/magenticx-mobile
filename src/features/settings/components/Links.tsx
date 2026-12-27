@@ -12,17 +12,23 @@ import { Icon } from "@/shared/ui/Icon";
 import { toast } from "@/shared/ui/toast";
 import { Txt } from "@/shared/ui/Txt";
 
-import { useHeld } from "../held";
-import { endLink, links, type MadeLink } from "../links";
+import { endLink, linkList, useLink, useLinkState, type MadeLink } from "../links";
+import { Months } from "./Months";
 import type { Go } from "./pages";
 import { Ask, Fact, Group, Line, NotHere, Note, useDay, useSaid } from "./parts";
+import { SearchField } from "./SearchField";
+import { Tabs } from "./Tabs";
+
+const STATES = ["active", "ended"] as const;
 
 export function Links({ go }: { go: Go }) {
   const { t } = useTranslation();
   const day = useDay();
-  const { value, state } = useHeld(links);
-  if (!value) return <NotHere state={state} onRetry={() => void links.bring()} />;
-  if (value.length === 0) return <Note>{t("settings.links.empty")}</Note>;
+  const { query, state, months } = linkList.use();
+  const front = useLinkState((now) => now.state);
+  if (!months) return <NotHere state={state} onRetry={linkList.again} />;
+  const total = { active: months.activeTotal, ended: months.endedTotal };
+  if (!query && total.active + total.ended === 0) return <Note>{t("settings.links.empty")}</Note>;
 
   const until = ({ status, expiresAt }: MadeLink) => {
     if (status === "revoked") return t("settings.links.ended");
@@ -42,13 +48,21 @@ export function Links({ go }: { go: Go }) {
       />
     );
   };
-  const active = value.filter(({ status }) => status === "active");
-  const over = value.filter(({ status }) => status !== "active");
+  const nothing = query ? "settings.months.none" : `settings.links.no_${front}`;
   return (
     <>
-      <Note>{t("settings.links.note")}</Note>
-      {active.length ? <Group title={t("settings.links.active")}>{active.map(line)}</Group> : null}
-      {over.length ? <Group title={t("settings.links.over")}>{over.map(line)}</Group> : null}
+      <SearchField label={t("settings.links.search")} before={query} onSearch={linkList.search} />
+      <Tabs
+        value={front}
+        options={STATES.map((id) => ({
+          id,
+          label: t(`settings.links.tab_${id}`, { total: total[id] }),
+        }))}
+        onChange={(next) => useLinkState.setState({ state: next })}
+      />
+      {months[front].length === 0 ? <Note>{t(nothing)}</Note> : null}
+      <Months list={linkList} months={months[front]} group={front} draw={line} />
+      {front === "active" && !query ? <Note>{t("settings.links.note")}</Note> : null}
     </>
   );
 }
@@ -62,9 +76,9 @@ export function LinkPage({ id, onOpen, onDone }: LinkPageProps) {
   const said = useSaid();
   const [asking, setAsking] = useState(false);
   const [copied, setCopied] = useState(false);
-  const { value, state } = useHeld(links);
-  const link = value?.find((one) => one.id === id);
-  if (!link) return <NotHere state={state} onRetry={() => void links.bring()} />;
+  const link = useLink(id);
+  // It has just ended, and the page is on its way back.
+  if (!link) return null;
   const { url, expiresAt, status } = link;
   const works = status === "active";
 

@@ -2,7 +2,7 @@
 import Constants from "expo-constants";
 import { useTranslation } from "react-i18next";
 
-import { LEGAL, openLegal, type Legal } from "@/shared/pages";
+import { LEGAL, openGuide, openLegal, type Legal } from "@/shared/pages";
 import type { IconName } from "@/shared/ui/Icon";
 
 import { Fact, Group, Line } from "./parts";
@@ -13,6 +13,15 @@ export function Help() {
   const { t } = useTranslation();
   return (
     <>
+      <Group title={t("settings.help.guide")}>
+        <Line
+          outside
+          icon="text"
+          label={t("settings.help.how")}
+          line={t("settings.help.howLine")}
+          onPress={openGuide}
+        />
+      </Group>
       <Group title={t("settings.help.legal")}>
         {LEGAL.map((page) => (
           <Line

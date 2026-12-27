@@ -65,7 +65,26 @@
     "compacted": "Earlier messages were summarized.",
     "compacting": "Summarizing earlier messages",
     "expired_one": "It waited {{count}} minute for your answer and closed. Send your message again.",
-    "expired_other": "It waited {{count}} minutes for your answer and closed. Send your message again."
+    "expired_other": "It waited {{count}} minutes for your answer and closed. Send your message again.",
+    "side": {
+      "answering": "Answering…",
+      "failed": "It could not answer.",
+      "limit": "Too many questions. Wait a minute.",
+      "close": "Close the answer",
+      "wordsOnly": "A question on the side takes only words."
+    },
+    "recap": {
+      "title": "Where we left off",
+      "close": "Close the summary"
+    },
+    "ago": {
+      "days_one": "{{count}} day ago",
+      "days_other": "{{count}} days ago",
+      "months_one": "{{count}} month ago",
+      "months_other": "{{count}} months ago",
+      "years_one": "{{count}} year ago",
+      "years_other": "{{count}} years ago"
+    }
   },
   "attach": {
     "open": "Add to your message",
@@ -83,10 +102,14 @@
     "research": "Research",
     "deep": "Deep research",
     "workflow": "Workflow",
+    "side": "Ask on the side",
+    "sideShort": "On the side",
+    "sideLine": "It stays out of the conversation",
     "leave": "Leave: {{name}}",
     "ask": {
       "research": "What should it look into?",
-      "workflow": "What should the workflow do?"
+      "workflow": "What should the workflow do?",
+      "side": "What do you want to ask?"
     },
     "change": "Ask for changes",
     "needsWeb": "It needs web search. Connect one under Plugins, in magenticX on your computer.",
@@ -222,6 +245,9 @@
   "settings": {
     "help": {
       "title": "Help",
+      "guide": "Guide",
+      "how": "How magenticX works",
+      "howLine": "Everything it does, with examples",
       "legal": "Legal",
       "termsLine": "The terms for using magenticX",
       "privacyLine": "What we collect, and how we protect it",
@@ -243,7 +269,22 @@
     "elsewhere": "Token usage and your own servers are in magenticX on your computer.",
     "archive": "Archived",
     "archiveEmpty": "You have not archived a conversation.",
-    "archiveMore": "Show more",
+    "archiveSearch": "Search archived conversations",
+    "autoArchive": {
+      "title": "By itself",
+      "note": "Conversations with no new messages. They are not deleted, you find them here.",
+      "never": "Never",
+      "after_one": "After {{count}} month",
+      "after_other": "After {{count}} months",
+      "months_one": "{{count}} month",
+      "months_other": "{{count}} months"
+    },
+    "months": {
+      "search": "Search",
+      "clear": "Clear the search",
+      "more": "Show more",
+      "none": "Nothing with that title."
+    },
     "browser": {
       "open": "Open magenticX",
       "later": "Not now"
@@ -324,8 +365,11 @@
       "title": "Shared links",
       "note": "Anyone with a working link can read the conversation without signing in.",
       "empty": "You have not made a link. You make one with Share in a conversation.",
-      "active": "Working",
-      "over": "No longer open",
+      "search": "Search shared links",
+      "tab_active": "Working {{total}}",
+      "tab_ended": "Ended {{total}}",
+      "no_active": "No link is working now.",
+      "no_ended": "No link has ended.",
       "full": "The whole conversation",
       "branch": "Up to one point",
       "message": "One answer",

@@ -1,12 +1,6 @@
 /** What the account's phones are told of, and which ones they are. */
-import {
-  allowNotifications,
-  chooseNotifications,
-  KINDS,
-  readNotifications,
-  type NotificationChoices,
-  type NotificationSettings,
-} from "@/shared/push";
+import type { NotificationChoices, NotificationSettings } from "@/core";
+import { allowNotifications, chooseNotifications, KINDS, readNotifications } from "@/shared/push";
 import { attempt, type SendProblem } from "@/shared/workspace";
 
 import { held } from "./held";

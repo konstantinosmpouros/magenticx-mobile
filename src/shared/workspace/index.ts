@@ -12,7 +12,8 @@ export {
 export { useEffort } from "./effort";
 export {
   archive,
-  archivedAfter,
+  archivedIn,
+  archivedMonths,
   attempt,
   fork,
   keepPrivate,

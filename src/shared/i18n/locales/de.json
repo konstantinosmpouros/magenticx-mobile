@@ -65,7 +65,26 @@
     "compacted": "Ältere Nachrichten wurden zusammengefasst.",
     "compacting": "Fasst ältere Nachrichten zusammen",
     "expired_one": "Hat {{count}} Minute auf deine Antwort gewartet und wurde geschlossen. Sende deine Nachricht erneut.",
-    "expired_other": "Hat {{count}} Minuten auf deine Antwort gewartet und wurde geschlossen. Sende deine Nachricht erneut."
+    "expired_other": "Hat {{count}} Minuten auf deine Antwort gewartet und wurde geschlossen. Sende deine Nachricht erneut.",
+    "side": {
+      "answering": "Antwortet…",
+      "failed": "Eine Antwort war nicht möglich.",
+      "limit": "Zu viele Fragen. Warte eine Minute.",
+      "close": "Antwort schließen",
+      "wordsOnly": "Eine Frage nebenbei nimmt nur Text."
+    },
+    "recap": {
+      "title": "Wo wir stehen geblieben sind",
+      "close": "Zusammenfassung schließen"
+    },
+    "ago": {
+      "days_one": "vor {{count}} Tag",
+      "days_other": "vor {{count}} Tagen",
+      "months_one": "vor {{count}} Monat",
+      "months_other": "vor {{count}} Monaten",
+      "years_one": "vor {{count}} Jahr",
+      "years_other": "vor {{count}} Jahren"
+    }
   },
   "attach": {
     "open": "Zu deiner Nachricht hinzufügen",
@@ -83,10 +102,14 @@
     "research": "Recherche",
     "deep": "Tiefenrecherche",
     "workflow": "Workflow",
+    "side": "Nebenbei fragen",
+    "sideShort": "Nebenbei",
+    "sideLine": "Bleibt außerhalb der Unterhaltung",
     "leave": "Beenden: {{name}}",
     "ask": {
       "research": "Was soll recherchiert werden?",
-      "workflow": "Was soll der Workflow tun?"
+      "workflow": "Was soll der Workflow tun?",
+      "side": "Was möchtest du fragen?"
     },
     "change": "Änderungen anfordern",
     "needsWeb": "Dafür ist eine Websuche nötig. Verbinde eine unter Plugins, am Computer in magenticX.",
@@ -222,6 +245,9 @@
   "settings": {
     "help": {
       "title": "Hilfe",
+      "guide": "Anleitung",
+      "how": "So funktioniert magenticX",
+      "howLine": "Alle Funktionen, mit Beispielen",
       "legal": "Rechtliches",
       "termsLine": "Die Bedingungen für die Nutzung von magenticX",
       "privacyLine": "Was wir erfassen und wie wir es schützen",
@@ -243,7 +269,22 @@
     "elsewhere": "Token-Nutzung und eigene Server findest du am Computer in magenticX.",
     "archive": "Archiviert",
     "archiveEmpty": "Du hast keine Unterhaltung archiviert.",
-    "archiveMore": "Mehr anzeigen",
+    "archiveSearch": "Archivierte Unterhaltungen durchsuchen",
+    "autoArchive": {
+      "title": "Automatisch",
+      "note": "Unterhaltungen ohne neue Nachrichten. Sie werden nicht gelöscht, du findest sie hier.",
+      "never": "Nie",
+      "after_one": "Nach {{count}} Monat",
+      "after_other": "Nach {{count}} Monaten",
+      "months_one": "{{count}} Monat",
+      "months_other": "{{count}} Monate"
+    },
+    "months": {
+      "search": "Suchen",
+      "clear": "Suche leeren",
+      "more": "Mehr anzeigen",
+      "none": "Nichts mit diesem Titel gefunden."
+    },
     "browser": {
       "open": "magenticX öffnen",
       "later": "Nicht jetzt"
@@ -324,8 +365,11 @@
       "title": "Geteilte Links",
       "note": "Wer einen aktiven Link hat, kann die Unterhaltung ohne Anmeldung lesen.",
       "empty": "Du hast noch keinen Link erstellt. Das geht in einer Unterhaltung mit „Teilen“.",
-      "active": "Aktiv",
-      "over": "Nicht mehr aufrufbar",
+      "search": "Geteilte Links durchsuchen",
+      "tab_active": "Aktiv {{total}}",
+      "tab_ended": "Beendet {{total}}",
+      "no_active": "Kein Link ist gerade aktiv.",
+      "no_ended": "Kein Link ist beendet.",
       "full": "Die ganze Unterhaltung",
       "branch": "Bis zu einer Stelle",
       "message": "Eine Antwort",

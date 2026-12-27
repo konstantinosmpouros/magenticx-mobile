@@ -1,98 +1,111 @@
-/** The conversations that were put away: to be read again, or to go back into the list. */
-import { useEffect, useState } from "react";
+/** The conversations that were put away: to be read again, or to go back into the list. And when that happens by itself. */
 import { useTranslation } from "react-i18next";
 import { Pressable, StyleSheet, View } from "react-native";
 
-import { spacing, TOUCH } from "@/shared/theme/tokens";
+import { TOUCH } from "@/shared/theme/tokens";
 import { useTheme } from "@/shared/theme/useTheme";
-import { Button } from "@/shared/ui/Button";
+import { Choice } from "@/shared/ui/Choice";
 import { Icon } from "@/shared/ui/Icon";
-import { LoadState } from "@/shared/ui/LoadState";
+import { Row } from "@/shared/ui/Row";
 import { toast } from "@/shared/ui/toast";
-import { Txt } from "@/shared/ui/Txt";
-import { archivedAfter, unarchive, type Archived, type Loading } from "@/shared/workspace";
+import type { Archived } from "@/shared/workspace";
+
+import { archiveList, AUTO_ARCHIVE, autoArchive, changeAutoArchive, giveBack } from "../archive";
+import { useHeld } from "../held";
+import { Months } from "./Months";
+import { Group, NotHere, Note, useDay, useSaid } from "./parts";
+import { SearchField } from "./SearchField";
 
 export function Archive({ onOpen }: { onOpen: (id: string) => void }) {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const { colors } = useTheme();
-  const [rows, setRows] = useState<Archived[]>([]);
-  const [state, setState] = useState<Loading>("loading");
-  const [more, setMore] = useState(false);
-
-  const bring = async (known: number) => {
-    const { done, problem } = await archivedAfter(known);
-    if (!done) return setState(problem === "offline" ? "offline" : "failed");
-    setRows((now) => [...now, ...done.rows.filter(({ id }) => !now.some((row) => row.id === id))]);
-    setMore(done.more);
-    setState("ready");
-  };
-  useEffect(() => {
-    const timer = setTimeout(() => void bring(0), 0);
-    return () => clearTimeout(timer);
-  }, []);
-  const again = () => {
-    setState("loading");
-    void bring(rows.length);
-  };
-  const giveBack = async (id: string) => {
-    const problem = await unarchive(id);
-    if (problem) return toast(t(`manage.problem.${problem === "offline" ? "offline" : "failed"}`));
-    setRows((now) => now.filter((row) => row.id !== id));
-    toast(t("manage.unarchived"), true);
+  const day = useDay();
+  const said = useSaid();
+  const { query, state, months } = archiveList.use();
+  const takeOut = async (id: string) => {
+    if (said(await giveBack(id))) toast(t("manage.unarchived"), true);
   };
 
+  const draw = ({ id, title, at }: Archived) => {
+    const name = title || t("chats.untitled");
+    return (
+      <View key={id} style={styles.row}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={name}
+          onPress={() => onOpen(id)}
+          style={({ pressed }) => [styles.words, { opacity: pressed ? 0.5 : 1 }]}
+        >
+          <Row label={name} line={at ? day(at) : undefined} />
+        </Pressable>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`${t("manage.unarchive")}: ${name}`}
+          onPress={() => void takeOut(id)}
+          style={({ pressed }) => [styles.back, { opacity: pressed ? 0.5 : 1 }]}
+        >
+          <Icon name="unarchive" size={20} color={colors.ink} />
+        </Pressable>
+      </View>
+    );
+  };
+  const none = months?.total === 0;
   return (
-    <View style={styles.list}>
-      {rows.map(({ id, title, at }) => (
-        <View key={id} style={styles.row}>
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => onOpen(id)}
-            style={({ pressed }) => [styles.words, { opacity: pressed ? 0.5 : 1 }]}
-          >
-            <Txt numberOfLines={1}>{title || t("chats.untitled")}</Txt>
-            {at ? (
-              <Txt variant="small" color="muted">
-                {at.toLocaleDateString(i18n.language, {
-                  day: "numeric",
-                  month: "long",
-                  year: "numeric",
-                })}
-              </Txt>
-            ) : null}
-          </Pressable>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={`${t("manage.unarchive")}: ${title || t("chats.untitled")}`}
-            onPress={() => void giveBack(id)}
-            style={({ pressed }) => [styles.back, { opacity: pressed ? 0.5 : 1 }]}
-          >
-            <Icon name="unarchive" color={colors.ink} />
-          </Pressable>
-        </View>
-      ))}
-      {state !== "ready" ? (
-        <View style={styles.note}>
-          <LoadState state={state} onRetry={again} />
-        </View>
-      ) : rows.length === 0 ? (
-        <Txt color="muted" style={styles.note}>
-          {t("settings.archiveEmpty")}
-        </Txt>
-      ) : more ? (
-        <View style={styles.more}>
-          <Button quiet label={t("settings.archiveMore")} onPress={again} />
-        </View>
+    <>
+      {months && !(none && !query) ? (
+        <SearchField
+          label={t("settings.archiveSearch")}
+          before={query}
+          onSearch={archiveList.search}
+        />
       ) : null}
-    </View>
+      {query ? null : <ByItself />}
+      {months ? null : <NotHere state={state} onRetry={archiveList.again} />}
+      {none ? <Note>{t(query ? "settings.months.none" : "settings.archiveEmpty")}</Note> : null}
+      {months ? <Months list={archiveList} months={months.months} draw={draw} /> : null}
+    </>
+  );
+}
+
+/** After how long without a new message a conversation is put away. Every device of the person has the same. */
+function ByItself() {
+  const { t } = useTranslation();
+  const said = useSaid();
+  const { value } = useHeld(autoArchive);
+  if (value === undefined) return null;
+  return (
+    <>
+      <Group>
+        <Choice
+          icon="archive"
+          label={t("settings.autoArchive.title")}
+          value={String(value)}
+          options={AUTO_ARCHIVE.map((count) => ({
+            id: String(count),
+            label: t(count ? "settings.autoArchive.after" : "settings.autoArchive.never", {
+              count,
+            }),
+            short: count ? t("settings.autoArchive.months", { count }) : undefined,
+          }))}
+          onChange={async (id) => {
+            const next = AUTO_ARCHIVE.find((count) => String(count) === id);
+            if (next !== undefined) said(await changeAutoArchive(next));
+          }}
+        />
+      </Group>
+      <Note>{t("settings.autoArchive.note")}</Note>
+    </>
   );
 }
 
 const styles = StyleSheet.create({
-  list: { paddingHorizontal: 10, paddingTop: spacing.sm },
-  row: { flexDirection: "row", alignItems: "center", minHeight: 60 },
-  words: { flex: 1, paddingVertical: 8 },
-  back: { width: TOUCH, height: TOUCH, alignItems: "center", justifyContent: "center" },
-  note: { paddingVertical: spacing.md },
-  more: { flexDirection: "row", paddingTop: spacing.md },
+  row: { flexDirection: "row", alignItems: "center" },
+  words: { flex: 1 },
+  back: {
+    width: TOUCH,
+    height: TOUCH,
+    marginRight: -12,
+    alignItems: "center",
+    justifyContent: "center",
+  },
 });

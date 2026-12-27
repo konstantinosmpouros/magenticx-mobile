@@ -1,11 +1,20 @@
 /** The public links the person made, and how one of them ends. */
 import { z } from "zod";
+import { create } from "zustand";
 
-import { CONVERSATIONS_BASE_PATH, requestJson, requestVoid } from "@/core";
+import {
+  CONVERSATIONS_BASE_PATH,
+  requestJson,
+  requestVoid,
+  ShareMonthsSchema,
+  type ShareMonths,
+  type ShareState,
+} from "@/core";
 import { readEnv } from "@/shared/config/env";
 import { attempt, type SendProblem } from "@/shared/workspace";
 
 import { held } from "./held";
+import { monthList } from "./monthList";
 
 /** The platform keeps its times in UTC, and does not always say so. */
 const WhenSchema = z
@@ -29,22 +38,46 @@ const LinkSchema = z
   }));
 export type MadeLink = z.output<typeof LinkSchema>;
 
-const PAGE = 50;
-/** Nobody reads further back on a phone. */
-const MOST_PAGES = 4;
+const sharesOf = (userId: string) =>
+  `${CONVERSATIONS_BASE_PATH}/${encodeURIComponent(userId)}/shares`;
 
-export const links = held("links", async (userId) => {
-  const all: MadeLink[] = [];
-  for (let page = 1; page <= MOST_PAGES; page += 1) {
-    const some = await requestJson(
-      `${CONVERSATIONS_BASE_PATH}/${encodeURIComponent(userId)}/shares?page=${page}&size=${PAGE}`,
-      { schema: z.array(LinkSchema) },
+const monthsOf = (userId: string, query = "") =>
+  requestJson(`${sharesOf(userId)}/months${query ? `?q=${encodeURIComponent(query)}` : ""}`, {
+    schema: ShareMonthsSchema,
+  });
+
+/** How many there are, for the first page of the settings. */
+export const shares = held("shares", (userId) => monthsOf(userId));
+
+const ENDED: ShareState = "ended";
+
+/** Its groups are the ones that open, and the ones that ended. */
+export const linkList = monthList<ShareMonths, MadeLink>({
+  months: (query) => attempt((userId) => monthsOf(userId, query)),
+  rows: ({ month, query, page, size }, state) => {
+    const about = new URLSearchParams({ state, month, page: `${page}`, size: `${size}` });
+    if (query) about.set("q", query);
+    return attempt((userId) =>
+      requestJson(`${sharesOf(userId)}?${about}`, { schema: z.array(LinkSchema) }),
     );
-    all.push(...some.filter(({ id }) => !all.some((known) => known.id === id)));
-    if (some.length < PAGE) break;
-  }
-  return all;
+  },
 });
+
+/** Which of the two is in front. */
+export const useLinkState = create<{ state: ShareState }>()(() => ({ state: "active" }));
+
+export function startLinks(): void {
+  useLinkState.setState({ state: "active" });
+  linkList.start();
+}
+
+/** One that its list has brought. */
+export const useLink = (id: string): MadeLink | undefined =>
+  linkList.use(({ brought }) =>
+    Object.values(brought)
+      .flatMap(({ rows }) => rows)
+      .find((link) => link.id === id),
+  );
 
 export async function endLink({ id, conversationId }: MadeLink): Promise<SendProblem | undefined> {
   const names = [conversationId, "share", id].map(encodeURIComponent).join("/");
@@ -53,6 +86,6 @@ export async function endLink({ id, conversationId }: MadeLink): Promise<SendPro
       method: "DELETE",
     }),
   );
-  if (problem) return problem;
-  links.change((all) => all.map((one) => (one.id === id ? { ...one, status: "revoked" } : one)));
+  if (!problem) void linkList.drop(id, ENDED);
+  return problem;
 }

@@ -53,7 +53,14 @@ beforeEach(async () => {
     "/providers/u1/embedding-model": () => ({
       ...{ spec: null, provider: null, state: "unset", pendingMessages: 0, providers: [] },
     }),
-    "/conversations/u1/shares": () => [link("a"), link("b", { status: "revoked" })],
+    "/conversations/u1/shares/months": () => ({
+      ...{ activeTotal: 1, active: [{ month: "2026-12", count: 1 }] },
+      ...{ endedTotal: 1, ended: [{ month: "2026-12", count: 1 }] },
+    }),
+    "/conversations/u1/shares": ({ query }) =>
+      query.includes("state=active") ? [link("a")] : [link("b", { status: "revoked" })],
+    "/preferences/u1/auto-archive": ({ method, body }) =>
+      method === "PUT" ? body : { autoArchiveMonths: 1 },
     "/export/u1/status": () => ({ enabled: true, availableAt: null, cooldownMinutes: 10_080 }),
     "/auth/session": () => ({
       user: {
@@ -84,7 +91,10 @@ async function openAt(...lines: string[]) {
   );
   for (const name of lines) await press(name);
 }
-const press = async (name: string | RegExp, role: "button" | "radio" | "switch" = "button") => {
+const press = async (
+  name: string | RegExp,
+  role: "button" | "radio" | "switch" | "tab" = "button",
+) => {
   await fireEvent.press(await screen.findByRole(role, { name }));
   await act(async () => {});
 };
@@ -188,21 +198,107 @@ it("switches a provider, and leaves its key to the browser", async () => {
 it("ends a shared link only after asking", async () => {
   const path = "/conversations/u1/c-a/share/a";
   platform.answers[path] = () => {
-    platform.answers["/conversations/u1/shares"] = () =>
-      ["a", "b"].map((id) => link(id, { status: "revoked" }));
+    platform.answers["/conversations/u1/shares"] = ({ query }) =>
+      query.includes("state=active") ? [] : ["a", "b"].map((id) => link(id, { status: "revoked" }));
+    platform.answers["/conversations/u1/shares/months"] = () => ({
+      ...{ activeTotal: 0, active: [] },
+      ...{ endedTotal: 2, ended: [{ month: "2026-12", count: 2 }] },
+    });
     return {};
   };
   await openAt("Shared links");
-  expect(await screen.findByText("No longer open")).toBeTruthy();
-  expect(screen.getByText("The whole conversation · you ended it")).toBeTruthy();
+  await press("Ended 1", "tab");
+  expect(await screen.findByText("The whole conversation · you ended it")).toBeTruthy();
+  await press("Working 1", "tab");
   await press("Title a");
   expect(screen.getByText("localhost:8050/share/a")).toBeTruthy();
   await press("End the link");
   expect(asked(path, "DELETE")).toHaveLength(0);
   await press("End it");
   expect(asked(path, "DELETE")).toHaveLength(1);
-  await waitFor(() => expect(screen.queryByText("Working")).toBeNull());
-  expect(screen.getAllByText("The whole conversation · you ended it")).toHaveLength(2);
+  expect(await screen.findByText("No link is working now.")).toBeTruthy();
+  await press("Ended 2", "tab");
+  await waitFor(() =>
+    expect(screen.getAllByText("The whole conversation · you ended it")).toHaveLength(2),
+  );
+});
+
+/** What was put away: 45 in the newest month, one in the one before. */
+function putAway() {
+  const row = (id: string, title: string) => ({
+    ...{ id, title, isPrivate: false, isArchived: true, archivedAt: "2026-12-10T10:00:00Z" },
+    ...{ created_at: from(-9), updated_at: from(-9) },
+    agent: { id: "a1", name: "Omni", description: "", icon: "bot", isActive: true },
+  });
+  const all = Array.from({ length: 45 }, (_, at) => row(`n${at}`, `New ${at}`));
+  platform.answers["/conversations/u1/archived/months"] = ({ query }) =>
+    query.includes("q=")
+      ? { total: 1, months: [{ month: "2026-11", count: 1 }] }
+      : {
+          total: all.length + 1,
+          months: [
+            { month: "2026-12", count: all.length },
+            { month: "2026-11", count: 1 },
+          ],
+        };
+  platform.answers["/conversations/u1/archived"] = ({ query }) => {
+    const page = Number(/page=(\d+)/.exec(query)?.[1]);
+    const items = query.includes("2026-12") ? all.slice((page - 1) * 20, page * 20) : [];
+    return { items: query.includes("2026-11") ? [row("old", "Old one")] : items };
+  };
+  return all;
+}
+
+it("brings what was put away month by month, twenty at a time", async () => {
+  const all = putAway();
+  await openAt("Archived");
+  expect(await screen.findByText("New 19")).toBeTruthy();
+  expect(screen.queryByText("New 20")).toBeNull();
+  // The older month is only a line, and nothing was asked for it.
+  expect(screen.getByRole("button", { name: "November 2026, 1" })).toBeCollapsed();
+  expect(asked("/conversations/u1/archived")).toHaveLength(1);
+  await press("Show more");
+  await press("Show more");
+  expect(await screen.findByText("New 44")).toBeTruthy();
+  expect(screen.queryByRole("button", { name: "Show more" })).toBeNull();
+
+  platform.answers["/conversations/u1/n0/unarchive"] = () => {
+    const [first] = all.splice(0, 1);
+    return { ...first, isArchived: false };
+  };
+  await press("Unarchive: New 0");
+  await waitFor(() => expect(screen.queryByText("New 0")).toBeNull());
+  expect(await screen.findByRole("button", { name: "December 2026, 44" })).toBeTruthy();
+});
+
+it("looks for a title in every month", async () => {
+  putAway();
+  await openAt("Archived");
+  const field = await screen.findByLabelText("Search archived conversations");
+  await fireEvent.changeText(field, "Old");
+  expect(await screen.findByText("Old one")).toBeTruthy();
+  expect(screen.queryByText("New 0")).toBeNull();
+  // What happens by itself is not something to find.
+  expect(screen.queryByText("By itself")).toBeNull();
+});
+
+it("changes when a conversation is put away by itself, and takes it back when refused", async () => {
+  const path = "/preferences/u1/auto-archive";
+  putAway();
+  await openAt("Archived", "By itself");
+  await press("After 3 months", "radio");
+  expect(asked(path, "PUT")[0].body).toEqual({ autoArchiveMonths: 3 });
+  expect(await screen.findByText("3 months")).toBeTruthy();
+  platform.answers[path] = ({ method }) => (method === "PUT" ? 500 : { autoArchiveMonths: 3 });
+  await press("By itself");
+  await press("Never", "radio");
+  expect(await screen.findByText("3 months")).toBeTruthy();
+});
+
+it("leads to how everything works", async () => {
+  await openAt("Help");
+  await fireEvent.press(await screen.findByRole("link", { name: /How magenticX works/ }));
+  expect(mockOpened).toHaveBeenLastCalledWith(expect.stringMatching(/\/docs$/));
 });
 
 it("waits with an export while the platform asks for it", async () => {

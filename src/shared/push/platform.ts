@@ -1,8 +1,14 @@
 /** Notifications as the platform has them: what is told, the phones it tells, and this one among them. */
 import i18n from "i18next";
-import { z } from "zod";
 
-import { requestJson, requestVoid } from "@/core";
+import {
+  NOTIFICATIONS_BASE_PATH,
+  NotificationSettingsSchema,
+  requestJson,
+  requestVoid,
+  type NotificationChoices,
+  type NotificationSettings,
+} from "@/core";
 import { ApiError, useSession } from "@/shared/session";
 
 import {
@@ -18,31 +24,16 @@ import {
 /** The kinds of news, in the order they are shown. */
 export const KINDS = ["answers", "questions", "schedules", "workflows"] as const;
 
-const NotificationsSchema = z.object({
-  /** False where the platform cannot send any yet. */
-  available: z.boolean(),
-  /** What ended in a conversation, well or badly. The same goes for the two last ones. */
-  answers: z.boolean(),
-  /** Everything that waits for the person, wherever it is. */
-  questions: z.boolean(),
-  schedules: z.boolean(),
-  workflows: z.boolean(),
-  phones: z.array(z.object({ device: z.string().nullish(), system: z.string().nullish() })),
-});
-export type NotificationSettings = z.infer<typeof NotificationsSchema>;
-/** What the person decides, for all their phones. */
-export type NotificationChoices = Pick<NotificationSettings, (typeof KINDS)[number]>;
-
 /** Whether there is any news left to tell a phone. */
 export const tellsAnything = (settings: NotificationSettings): boolean =>
   settings.available && KINDS.some((kind) => settings[kind]);
 
-const pathOf = (userId: string) => `/api/v1/notifications/${encodeURIComponent(userId)}`;
+const pathOf = (userId: string) => `${NOTIFICATIONS_BASE_PATH}/${encodeURIComponent(userId)}`;
 
 /** `null` on a platform that does not know of notifications: then the app says nothing of them either. */
 export async function readNotifications(userId: string): Promise<NotificationSettings | null> {
   try {
-    return await requestJson(pathOf(userId), { schema: NotificationsSchema });
+    return await requestJson(pathOf(userId), { schema: NotificationSettingsSchema });
   } catch (error) {
     if (error instanceof ApiError && error.status === 404) return null;
     throw error;
@@ -54,7 +45,7 @@ export const chooseNotifications = (
   userId: string,
   choices: Partial<NotificationChoices>,
 ): Promise<NotificationSettings> =>
-  requestJson(pathOf(userId), { method: "PUT", body: choices, schema: NotificationsSchema });
+  requestJson(pathOf(userId), { method: "PUT", body: choices, schema: NotificationSettingsSchema });
 
 /** The person has this conversation before them. Not getting there costs one notification too many. */
 export const sayWasSeen = (userId: string, conversationId: string): Promise<void> =>

@@ -5,13 +5,16 @@ import {
   dislikeMessage,
   forkConversation,
   getArchivedConversations,
+  getArchivedMonths,
   likeMessage,
   renameConversation,
   reportConversation,
   saveConversation,
   setConversationPinned,
   unarchiveConversation,
+  type ArchivedMonths,
   type ConversationReportPayload,
+  type MonthPage,
 } from "@/core";
 import { ApiError, useSession } from "@/shared/session";
 
@@ -98,23 +101,20 @@ export async function unarchive(id: string): Promise<SendProblem | undefined> {
 }
 
 export type Archived = { id: string; title: string; at: Date | null };
-const ARCHIVE_PAGE = 50;
 
-/**
- * The archive after the `known` ones, the last put away first, and whether there is more.
- * What went back into the list meanwhile moves the rest, so some may come twice.
- */
-export async function archivedAfter(
-  known: number,
-): Promise<Outcome<{ rows: Archived[]; more: boolean }>> {
-  const { done, problem } = await attempt((userId) =>
-    getArchivedConversations(userId, Math.floor(known / ARCHIVE_PAGE) + 1, ARCHIVE_PAGE),
-  );
+/** How many conversations were put away in each month. `query` looks at their titles. */
+export const archivedMonths = (query = ""): Promise<Outcome<ArchivedMonths>> =>
+  attempt((userId) => getArchivedMonths(userId, query));
+
+/** Some of the ones put away in a month, the last one first. */
+export async function archivedIn(page: MonthPage): Promise<Outcome<Archived[]>> {
+  const { done, problem } = await attempt((userId) => getArchivedConversations(userId, page));
   if (!done) return { problem: problem ?? "failed" };
-  const rows = done.map(({ id, title, archivedAt }) => ({
-    ...{ id, title: title ?? "", at: archivedAt ?? null },
-  }));
-  return { done: { rows, more: rows.length === ARCHIVE_PAGE } };
+  return {
+    done: done.map(({ id, title, archivedAt }) => ({
+      ...{ id, title: title ?? "", at: archivedAt ?? null },
+    })),
+  };
 }
 
 /** A private conversation becomes one like the others. It cannot be made private again. */

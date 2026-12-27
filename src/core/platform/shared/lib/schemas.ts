@@ -42,6 +42,11 @@ import { ERROR_BRANCH, readSettingsSupport, readStepSettings } from "./workflowS
 // domain objects stays in consts/transforms/ (transformMessage, transformConversation…).
 // ---------------------------------------------------------------------------
 export const WireObjectSchema = z.record(z.string(), z.unknown());
+
+/** The answer to a `/btw` question. */
+export const SideAnswerSchema = z.object({ answer: z.string().min(1) });
+/** Where a conversation was left; null when it gets no recap. */
+export const RecapSchema = z.object({ recap: z.string().nullable() });
 export const WireObjectArraySchema = z.array(z.record(z.string(), z.unknown())).catch([]);
 
 // A compaction request's reply (plan 34): the status, and the answer it was
@@ -967,6 +972,8 @@ const toProviderModel = (raw: Record<string, unknown>) => {
       ? raw.inputs.filter((item): item is string => typeof item === "string")
       : [],
     releaseDate: typeof raw.releaseDate === "string" && raw.releaseDate ? raw.releaseDate : null,
+    // The one model everything new starts on (Claude when Anthropic is on): the bridge picks it.
+    default: raw.default === true,
   };
 };
 export const ProviderModelSchema = z.record(z.string(), z.unknown()).transform(toProviderModel);
@@ -1883,6 +1890,21 @@ export const DeviceSessionsSchema = z.record(z.string(), z.unknown()).transform(
 }));
 export type DeviceSessions = z.infer<typeof DeviceSessionsSchema>;
 
+// GET/PUT /notifications/{user}: what the phones are told, and which phones are.
+// "questions": what waits for the person, in a chat, a schedule or a workflow.
+export const NotificationSettingsSchema = z.object({
+  available: z.boolean(),
+  answers: z.boolean(),
+  questions: z.boolean(),
+  schedules: z.boolean(),
+  workflows: z.boolean(),
+  phones: z
+    .array(z.object({ device: z.string().nullable().catch(null), system: z.string().nullable().catch(null) }))
+    .catch([]),
+});
+export type NotificationSettings = z.infer<typeof NotificationSettingsSchema>;
+export type NotificationChoices = Omit<NotificationSettings, "available" | "phones">;
+
 // ---------------------------------------------------------------------------
 // Tool-result image blocks
 // ---------------------------------------------------------------------------
@@ -2399,7 +2421,7 @@ export const toWorkflowRunStreamFrame = (raw: unknown) => {
 // Async sub-agent tasks (plan 41 §14) — every sub-agent runs as a background
 // task with its own lifecycle, outliving the run that started it. The bridge
 // sends these over REST (`GET …/tasks`, cancel, resume) and over two sockets:
-// the conversation channel (tree changes, runs the client did not start, the
+// the conversation channel (tree changes, every run that starts, the
 // composer queue) and one socket per task (that node's live AG-UI events).
 // Read leniently and in either casing — the bridge's DTOs mix snake_case and
 // camelCase — and `.transform`, so every output key stays required.
@@ -2822,6 +2844,28 @@ export const OnboardingLessonStateSchema = z.enum(["done", "skipped"]);
 export const UiLanguageStateSchema = z.object({
   uiLanguage: z.enum(["en", "el", "de", "es", "fr", "it", "pt"]).nullable().catch(null),
 });
+
+// GET/PUT /preferences/{user}/auto-archive: the months a chat may stay unused; 0 = never.
+export const AutoArchiveSchema = z.object({
+  autoArchiveMonths: z.union([z.literal(0), z.literal(1), z.literal(3), z.literal(6)]),
+});
+export type AutoArchiveMonths = z.infer<typeof AutoArchiveSchema>["autoArchiveMonths"];
+
+// GET /conversations/{user}/archived/months and /shares/months: the groups of
+// the Archived chats and Shared links pages ("2026-12", newest first).
+const MonthCountSchema = z.object({ month: z.string(), count: z.number() });
+export type MonthCount = z.infer<typeof MonthCountSchema>;
+export const ArchivedMonthsSchema = z.object({ total: z.number(), months: z.array(MonthCountSchema) });
+export type ArchivedMonths = z.infer<typeof ArchivedMonthsSchema>;
+export const ShareMonthsSchema = z.object({
+  activeTotal: z.number(),
+  endedTotal: z.number(),
+  active: z.array(MonthCountSchema),
+  ended: z.array(MonthCountSchema),
+});
+export type ShareMonths = z.infer<typeof ShareMonthsSchema>;
+/** The two tabs of the Shared links page. */
+export type ShareState = "active" | "ended";
 
 export const OnboardingStateSchema = z.object({
   lessons: z

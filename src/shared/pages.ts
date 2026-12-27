@@ -14,4 +14,7 @@ export type Legal = (typeof LEGAL)[number];
 export const openWorkflowRun = (workflowId: string, runId: string) =>
   openPage(`${readEnv().apiUrl}/workflows/${workflowId}/runs/${runId}`);
 
+/** How everything works, with examples. Also open to everyone. */
+export const openGuide = () => openPage(`${readEnv().apiUrl}/docs`);
+
 export const openLegal = (page: Legal) => openPage(`${readEnv().apiUrl}/${page}`);

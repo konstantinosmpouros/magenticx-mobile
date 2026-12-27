@@ -12,8 +12,9 @@ import { Choice } from "@/shared/ui/Choice";
 import { Face } from "@/shared/ui/Face";
 import { Txt } from "@/shared/ui/Txt";
 
+import { archiveList } from "../archive";
 import { useHeld } from "../held";
-import { links } from "../links";
+import { shares, startLinks } from "../links";
 import { notifications } from "../notifications";
 import { preferences } from "../preferences";
 import { providers } from "../providers";
@@ -36,7 +37,7 @@ export function Home({ account, go, onSignOut }: HomeProps) {
   const working = useHeld(providers).value?.filter(({ state }) => state === "active").length;
   /** Nothing to choose on a phone that cannot be told, or while the platform knows of none. */
   const told = Boolean(useHeld(notifications).value) && canBeTold();
-  const open = useHeld(links).value?.filter(({ status }) => status === "active").length;
+  const open = useHeld(shares).value?.activeTotal;
   const themes: { id: ThemeChoice; label: string }[] = [
     { id: "system", label: t("settings.themeSystem") },
     { id: "light", label: t("settings.themeLight") },
@@ -107,13 +108,19 @@ export function Home({ account, go, onSignOut }: HomeProps) {
             <Line
               icon="archive"
               label={t("settings.archive")}
-              onPress={() => go({ name: "archive" })}
+              onPress={() => {
+                archiveList.start();
+                go({ name: "archive" });
+              }}
             />
             <Line
               icon="link"
               label={t("settings.links.title")}
               now={open ? String(open) : undefined}
-              onPress={() => go({ name: "links" })}
+              onPress={() => {
+                startLinks();
+                go({ name: "links" });
+              }}
             />
             <Line
               icon="database"

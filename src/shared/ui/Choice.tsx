@@ -22,7 +22,7 @@ type ChoiceProps<T extends string> = {
   /** Said under the label, in place of the option's own name at the end. */
   line?: string;
   value: T;
-  options: readonly { id: T; label: string; line?: string }[];
+  options: readonly { id: T; label: string; line?: string; short?: string }[];
   onChange: (id: T) => void;
 };
 
@@ -43,7 +43,8 @@ export function Choice<T extends string>({
   const arrow = useAnimatedStyle(() => ({
     transform: [{ rotate: degrees(turned.get() * 180) }],
   }));
-  const now = options.find((option) => option.id === value)?.label;
+  const chosen = options.find((option) => option.id === value);
+  const now = chosen?.short ?? chosen?.label;
   return (
     <View>
       <Pressable

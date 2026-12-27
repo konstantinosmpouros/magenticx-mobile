@@ -6,6 +6,8 @@ import type { Agent } from "./agents";
 import type { CitationSource } from "./citations";
 import type { MessageOut } from "./messages";
 
+export type { ShareMonths, ShareState } from "../schemas";
+
 export type ConversationShareMode = "full" | "branch" | "message";
 
 export type ConversationShareResponse = {

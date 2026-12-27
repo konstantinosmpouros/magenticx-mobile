@@ -4,7 +4,8 @@ import { switchConnector } from "@/shared/servers";
 import { SessionAnswerSchema, useSession } from "@/shared/session";
 import {
   archive,
-  archivedAfter,
+  archivedIn,
+  archivedMonths,
   canUndo,
   compact,
   contextOf,
@@ -134,12 +135,14 @@ it("puts a conversation away and brings it back", async () => {
   platform.answers["/conversations/u1/archived"] = () => ({
     items: [summary("c1", { isArchived: true, archivedAt: NOW })],
   });
-  expect(await archivedAfter(0)).toEqual({
-    done: { rows: [{ id: "c1", title: "Title c1", at: new Date(NOW) }], more: false },
+  const months = { total: 1, months: [{ month: "2026-12", count: 1 }] };
+  platform.answers["/conversations/u1/archived/months"] = () => months;
+  expect(await archivedMonths("Tit")).toEqual({ done: months });
+  expect(asked("/conversations/u1/archived/months")[0].query).toBe("?q=Tit");
+  expect(await archivedIn({ month: "2026-12", query: "", page: 1, size: 20 })).toEqual({
+    done: [{ id: "c1", title: "Title c1", at: new Date(NOW) }],
   });
-
-  // Its pages begin at one.
-  expect(asked("/conversations/u1/archived")[0].query).toBe("?page=1&size=50");
+  expect(asked("/conversations/u1/archived")[0].query).toContain("month=2026-12");
 
   platform.answers["/conversations/u1/c1/unarchive"] = () => summary("c1");
   expect(await unarchive("c1")).toBeUndefined();

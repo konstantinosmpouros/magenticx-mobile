@@ -65,7 +65,26 @@
     "compacted": "As mensagens anteriores foram resumidas.",
     "compacting": "Resumindo as mensagens anteriores",
     "expired_one": "Esperou sua resposta por {{count}} minuto e fechou. Envie sua mensagem novamente.",
-    "expired_other": "Esperou sua resposta por {{count}} minutos e fechou. Envie sua mensagem novamente."
+    "expired_other": "Esperou sua resposta por {{count}} minutos e fechou. Envie sua mensagem novamente.",
+    "side": {
+      "answering": "Respondendo…",
+      "failed": "Não foi possível responder.",
+      "limit": "Muitas perguntas. Espere um minuto.",
+      "close": "Fechar a resposta",
+      "wordsOnly": "Uma pergunta à parte aceita apenas texto."
+    },
+    "recap": {
+      "title": "Onde paramos",
+      "close": "Fechar o resumo"
+    },
+    "ago": {
+      "days_one": "há {{count}} dia",
+      "days_other": "há {{count}} dias",
+      "months_one": "há {{count}} mês",
+      "months_other": "há {{count}} meses",
+      "years_one": "há {{count}} ano",
+      "years_other": "há {{count}} anos"
+    }
   },
   "attach": {
     "open": "Adicionar à sua mensagem",
@@ -83,10 +102,14 @@
     "research": "Pesquisa",
     "deep": "Pesquisa aprofundada",
     "workflow": "Fluxo de trabalho",
+    "side": "Pergunta à parte",
+    "sideShort": "À parte",
+    "sideLine": "Não entra na conversa",
     "leave": "Sair de: {{name}}",
     "ask": {
       "research": "O que ele deve pesquisar?",
-      "workflow": "O que o fluxo de trabalho deve fazer?"
+      "workflow": "O que o fluxo de trabalho deve fazer?",
+      "side": "O que você quer perguntar?"
     },
     "change": "Pedir alterações",
     "needsWeb": "Precisa de pesquisa na web. Conecte uma em Plugins, no magenticX pelo computador.",
@@ -222,6 +245,9 @@
   "settings": {
     "help": {
       "title": "Ajuda",
+      "guide": "Guia",
+      "how": "Como funciona o magenticX",
+      "howLine": "Todas as funções, com exemplos",
       "legal": "Jurídico",
       "termsLine": "Os termos de uso do magenticX",
       "privacyLine": "O que coletamos e como protegemos",
@@ -243,7 +269,22 @@
     "elsewhere": "O uso de tokens e seus próprios servidores ficam no magenticX pelo computador.",
     "archive": "Arquivadas",
     "archiveEmpty": "Você não arquivou nenhuma conversa.",
-    "archiveMore": "Mostrar mais",
+    "archiveSearch": "Buscar nas conversas arquivadas",
+    "autoArchive": {
+      "title": "Automático",
+      "note": "Conversas sem mensagens novas. Elas não são apagadas, você as encontra aqui.",
+      "never": "Nunca",
+      "after_one": "Após {{count}} mês",
+      "after_other": "Após {{count}} meses",
+      "months_one": "{{count}} mês",
+      "months_other": "{{count}} meses"
+    },
+    "months": {
+      "search": "Buscar",
+      "clear": "Limpar a busca",
+      "more": "Mostrar mais",
+      "none": "Nada com esse título."
+    },
     "browser": {
       "open": "Abrir o magenticX",
       "later": "Agora não"
@@ -324,8 +365,11 @@
       "title": "Links compartilhados",
       "note": "Qualquer pessoa com um link ativo pode ler a conversa sem entrar.",
       "empty": "Você não criou nenhum link. Crie um com Compartilhar em uma conversa.",
-      "active": "Ativos",
-      "over": "Não abrem mais",
+      "search": "Buscar nos links compartilhados",
+      "tab_active": "Ativos {{total}}",
+      "tab_ended": "Encerrados {{total}}",
+      "no_active": "Nenhum link está ativo.",
+      "no_ended": "Nenhum link foi encerrado.",
       "full": "A conversa inteira",
       "branch": "Até um ponto",
       "message": "Uma resposta",
