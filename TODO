@@ -18,8 +18,6 @@ App
 - Try files, research and background work on a real phone: the reading page with a long report, and handing a file to another app
 - Try the camera from the plus on a real phone
 - Open a long conversation at its end without drawing every message before it
-- Before the next push: `npm run core:sync` from the platform's real `main` once it has the nested conversations and `recap` on a message (the commit in `core.manifest.json` is a temporary one), then `npm run check`
-- Release the questions on the side only after the platform's release that has them (bridge 2.21.41, agents 1.24.32)
 - Settings, still to see on the emulator or a phone: choosing and cutting a photo, handing over an export, hearing a voice, and Help with the two links of the sign-in screen
 - Notifications, on a real phone: a tap on a question and on a schedule opens its conversation (an answer, an approval and a workflow do)
 - See on the emulator, light and dark, in English and Greek: where a conversation was left, the archive and the shared links by month, the guide in Help

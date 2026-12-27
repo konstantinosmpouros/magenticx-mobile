@@ -78,7 +78,7 @@
     "platejs",
     "shiki"
   ],
-  "commit": "f7556c4f063293741207f88bf7e28a6cd819e1a7",
+  "commit": "a174dec752516a0354715129e28ef8b50e87082d",
   "files": {
     "src/core/platform/features/chat/lib/agentCommandTurns.ts": "b7e8e1a9ba611cb4990f801bef0b75d241d8bd545fc19f9d51cb6dd3d026298a",
     "src/core/platform/features/chat/lib/answerSources.ts": "a1a8ace0d0066783a64fe094b0a4691544b3afcb636274e84f9a6e8cd614dab4",
