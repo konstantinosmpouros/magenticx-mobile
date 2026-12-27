@@ -178,6 +178,8 @@ export function demoPlatform(purpose: string): StandIn {
     const talk = talks.get(id);
     if (!talk) throw new ApiError(404);
     if (what === "tasks") return reply([]);
+    // Nobody asked for it, so it must not ask for an account.
+    if (what === "recap") return reply({ recap: null });
     // There is nothing to tell here: the line is open and silent.
     if (what === "events") return lineTo(options.signal).response;
     const body = (options.body ?? {}) as Record<string, unknown>;

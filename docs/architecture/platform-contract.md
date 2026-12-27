@@ -7,15 +7,18 @@ What the app uses of the platform, first checked against `magenticx` at `3bb7938
 | Reaching it | The app calls the same public address as the web, `https://agents.magenticx.com`. Checked on 2026-12-22 with an app's user agent: Cloudflare lets it through and the bridge answers in JSON. **Nothing new opens on the server** | Ready |
 | Calling the API | The bridge accepts `Authorization: Bearer`, and asks no CSRF token of a request with a bearer and no session cookie. The request budget is per person, read from the same header | Ready |
 | Conversations, agents | `/conversations/{user}`, `/pinned`, `/{conversation}`, `/catalog/agents` | In use |
-| Putting conversations in order | `/pin`, `/archive`, `/unarchive`, `/archived` (pages begin at 1), `/report`, and `/visibility`, which keeps a private one for good | In use |
+| Putting conversations in order | `/pin`, `/archive`, `/unarchive`, `/archived` (by `month` and `q`, pages begin at 1) and `/archived/months` for how many each month holds, `/report`, and `/visibility`, which keeps a private one for good | In use |
 | Sending a message | `POST /inference/runs/{user}/start` (`new`, `send`), files inside it as base64 | In use |
 | A message while an answer runs | The same start with `queue_if_busy`: 202 and the whole queue, up to five, without files. `GET /conversations/{user}/{conversation}/events` says what waits (`queue`), and of every answer that begins, whichever screen asked for it (`run_started`). `DELETE …/queued-messages/{id}` takes one back | In use |
-| Commands and research | `GET /commands/{user}/{agent}`, and `message.command` on the start. A follow-up to a research or a workflow goes to that answer's own agent | In use, without the actions of the web's screens |
+| Commands and research | `GET /commands/{user}/{agent}`, and `message.command` on the start. A follow-up to a research or a workflow goes to that answer's own agent | In use. Of the actions of the web's screens only `btw` |
+| A question on the side | `POST /conversations/{user}/{conversation}/side-question` with the question and the last message, also while an answer runs. It is kept nowhere | In use |
+| Where it was left | `POST …/recap` when the last message is a day old, `DELETE …/recap/{message}` when it is closed | In use |
 | How long the agent thinks | `GET /agents/{user}/{agent}/model` and `GET /providers/{user}/models` for the levels, `message.effort` on the start | In use. A spoken message always goes with `none` |
 | Connectors | `GET /plugins/{user}/mcp-servers`, `PATCH …/{server}` with `enabled` | On and off. Connecting a new one stays on the web |
 | How full the context is | Comes with every answer. `POST /conversations/{user}/{conversation}/compact`, and `/compact/undo` until the next message | In use |
 | Settings | `/preferences/{user}`, one document, written whole. `/providers/{user}`: list, on and off, check, and the search model | In use. Keys only change on the web |
-| Shared links | `GET /conversations/{user}/shares`, `DELETE …/{conversation}/share/{share}` | In use |
+| Archiving by itself | `GET` and `PUT /preferences/{user}/auto-archive`, in months | In use |
+| Shared links | `GET /conversations/{user}/shares/months`, `GET …/shares` by `state`, `month` and `q`, `DELETE …/{conversation}/share/{share}` | In use |
 | Account | `/auth/session`, `PATCH /account/{user}/profile`, `PUT` and `DELETE …/avatar`, `/auth/identities`, `GET /auth/sessions` and `DELETE …/{id}` (the devices; a platform without them shows only "Sign out everywhere"), `POST /auth/sessions/revoke-all`, `/export/{user}` | In use. Linking another way to sign in and deleting the account stay on the web |
 | Live answers | Server-sent events, resumable from the last event | In use, on the Android emulator. To be tried on real phones |
 | Stopping an answer | `POST /inference/runs/{user}/{run}/cancel` | In use |

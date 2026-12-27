@@ -6,26 +6,45 @@
 import { useRouter } from "expo-router";
 import { memo } from "react";
 import { useTranslation } from "react-i18next";
+import { StyleSheet, View } from "react-native";
 
 import type { CompanionState } from "@/core";
 import { useDraftFiles, type PickedFile } from "@/shared/attachments";
-import { useDraftCommand, type useAim } from "@/shared/commands";
+import { SIDE, useDraftCommand, type useAim } from "@/shared/commands";
 import { needsAccount } from "@/shared/demo";
 import { giveBack, useDock } from "@/shared/ui/dock";
+import { useCopy } from "@/shared/ui/markdown";
 import { toast } from "@/shared/ui/toast";
 import {
   contextOf,
   MOST_WAITING,
   useQueue,
   useWorkspace,
+  type Conversation,
   type QuestionRequest,
   type UserMessage,
   type WaitingWords as Words,
 } from "@/shared/workspace";
 
+import { ago } from "../ago";
+import { useRecap } from "../hooks/useRecap";
+import { useSideQuestion } from "../hooks/useSideQuestion";
+import { NoteCard, useNoteHeight } from "./NoteCard";
 import { waitingHeight, WaitingWords } from "./WaitingWords";
 
 const NO_WORDS: Words[] = [];
+/** Between a card and the words that wait under it. */
+const BETWEEN = 8;
+
+/** The last message on the screen that the platform knows. One on its way is not there yet. */
+function leafOf(conversation: Conversation | undefined) {
+  if (conversation?.state !== "ready") return;
+  const { messages, tree } = conversation;
+  for (let at = messages.length - 1; at >= 0; at -= 1) {
+    const known = tree.find(({ id }) => id === messages[at].id);
+    if (known) return known;
+  }
+}
 
 type ChatDockProps = Pick<ReturnType<typeof useAim>, "aim" | "direct"> & {
   conversationId: string;
@@ -68,6 +87,21 @@ export const ChatDock = memo(function ChatDock({
   });
   const queued = useQueue(({ queues }) => queues[conversationId] ?? NO_WORDS);
 
+  const leaf = useWorkspace((work) => leafOf(work.conversations[conversationId])?.id);
+  const leftAt = useWorkspace((work) => {
+    const known = leafOf(work.conversations[conversationId]);
+    return (known?.completedAt ?? known?.created_at)?.getTime() ?? 0;
+  });
+  const hidden = useWorkspace((work) => Boolean(work.conversations[conversationId]?.private));
+  const { side, ask, close: closeSide } = useSideQuestion(conversationId, leaf);
+  const { recap, close: closeRecap } = useRecap({
+    ...{ conversationId, leaf, leftAt },
+    quiet: answering || hidden,
+    replaced: side !== null,
+  });
+  const [noteHeight, setNeeded] = useNoteHeight();
+  const copy = useCopy();
+
   /** False when it has to stay where it is written. */
   const send = (text: string, files: PickedFile[]) => {
     if (needsAccount()) return false;
@@ -75,6 +109,16 @@ export const ChatDock = memo(function ChatDock({
       onEditing(null);
       edit(conversationId, editing.id, text);
     } else {
+      const { text: words, ...manner } = direct(text);
+      if (manner.command === SIDE) {
+        // It is not a message: nothing waits for it, and the conversation stays where it is.
+        if (!words || files.length > 0) {
+          toast(t(words ? "chat.side.wordsOnly" : "commands.ask.side"));
+          return false;
+        }
+        void ask(words);
+        return true;
+      }
       if (answering && files.length > 0) {
         useDraftFiles.getState().say("busy");
         return false;
@@ -83,7 +127,6 @@ export const ChatDock = memo(function ChatDock({
         toast(t("queue.full", { count: MOST_WAITING }));
         return false;
       }
-      const { text: words, ...manner } = direct(text);
       if (!sendTo(conversationId, words, files, manner)) return false;
     }
     onSent();
@@ -98,6 +141,43 @@ export const ChatDock = memo(function ChatDock({
     if (agentId !== undefined) choose(agentId);
     router.push(`/voice?conversation=${encodeURIComponent(conversationId)}`);
   };
+  const { answer, problem } = side ?? {};
+  const note = side ? (
+    <NoteCard
+      key="side"
+      title={side.question}
+      text={answer}
+      line={
+        problem
+          ? t(
+              problem === "offline" || problem === "provider"
+                ? `chat.problem.${problem}`
+                : problem === "limit"
+                  ? "chat.side.limit"
+                  : "chat.side.failed",
+            )
+          : answer === undefined
+            ? t("chat.side.answering")
+            : undefined
+      }
+      closeLabel={t("chat.side.close")}
+      onClose={closeSide}
+      onCopy={answer === undefined ? undefined : () => copy(answer)}
+      onAgain={problem ? () => void ask(side.question) : undefined}
+      onNeeds={setNeeded}
+    />
+  ) : recap ? (
+    <NoteCard
+      key="recap"
+      title={`${t("chat.recap.title")} · ${ago(recap.leftAt, t)}`}
+      text={recap.text}
+      closeLabel={t("chat.recap.close")}
+      onClose={closeRecap}
+      onNeeds={setNeeded}
+    />
+  ) : null;
+  const waits = queued.length > 0 ? waitingHeight(queued) : 0;
+  const asking = side !== null && answer === undefined && !problem;
   useDock({
     shape: "composer",
     composer:
@@ -125,21 +205,30 @@ export const ChatDock = memo(function ChatDock({
               ? { id: editing.id, text: editing.text, onCancel: () => onEditing(null) }
               : undefined,
           },
-    pet: { state: mood, label: t("voice.talk"), onPress: talk },
+    pet: { state: asking && !answering ? "thinking" : mood, label: t("voice.talk"), onPress: talk },
     above:
-      queued.length > 0
+      note || waits > 0
         ? {
-            height: waitingHeight(queued),
+            height: (note ? noteHeight : 0) + (note && waits > 0 ? BETWEEN : 0) + waits,
             content: (
-              <WaitingWords
-                conversationId={conversationId}
-                words={queued}
-                onBack={takeBack}
-                onNow={answering ? () => stop(conversationId) : undefined}
-              />
+              <View style={styles.above}>
+                {note ? <View style={{ height: noteHeight }}>{note}</View> : null}
+                {waits > 0 ? (
+                  <View style={{ height: waits }}>
+                    <WaitingWords
+                      conversationId={conversationId}
+                      words={queued}
+                      onBack={takeBack}
+                      onNow={answering ? () => stop(conversationId) : undefined}
+                    />
+                  </View>
+                ) : null}
+              </View>
             ),
           }
         : undefined,
   });
   return null;
 });
+
+const styles = StyleSheet.create({ above: { flex: 1, gap: BETWEEN } });
