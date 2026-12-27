@@ -279,18 +279,18 @@ it("looks for a title in every month", async () => {
   expect(await screen.findByText("Old one")).toBeTruthy();
   expect(screen.queryByText("New 0")).toBeNull();
   // What happens by itself is not something to find.
-  expect(screen.queryByText("By itself")).toBeNull();
+  expect(screen.queryByText("Automatically")).toBeNull();
 });
 
 it("changes when a conversation is put away by itself, and takes it back when refused", async () => {
   const path = "/preferences/u1/auto-archive";
   putAway();
-  await openAt("Archived", "By itself");
+  await openAt("Archived", "Automatically");
   await press("After 3 months", "radio");
   expect(asked(path, "PUT")[0].body).toEqual({ autoArchiveMonths: 3 });
   expect(await screen.findByText("3 months")).toBeTruthy();
   platform.answers[path] = ({ method }) => (method === "PUT" ? 500 : { autoArchiveMonths: 3 });
-  await press("By itself");
+  await press("Automatically");
   await press("Never", "radio");
   expect(await screen.findByText("3 months")).toBeTruthy();
 });

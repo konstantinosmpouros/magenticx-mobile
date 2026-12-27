@@ -27,7 +27,7 @@ export function Months<All, Row extends { id: string }>({
   group = "",
   draw,
 }: MonthsProps<All, Row>) {
-  const { query, turned } = list.use();
+  const { query, turned } = list.useNow();
   return months.map(({ month, count }, place) => (
     <Month
       key={`${query} ${keyOf(month, group)}`}
@@ -52,7 +52,7 @@ function Month<All, Row extends { id: string }>({
   const { colors } = useTheme();
   const day = useDay();
   const key = keyOf(month, group);
-  const brought = list.use((now) => now.brought[key]);
+  const brought = list.useNow((now) => now.brought[key]);
   const missing = open && !brought;
   useEffect(() => {
     if (missing) void list.bring(month, group);

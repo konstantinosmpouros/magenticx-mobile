@@ -21,7 +21,7 @@ export function Archive({ onOpen }: { onOpen: (id: string) => void }) {
   const { colors } = useTheme();
   const day = useDay();
   const said = useSaid();
-  const { query, state, months } = archiveList.use();
+  const { query, state, months } = archiveList.useNow();
   const takeOut = async (id: string) => {
     if (said(await giveBack(id))) toast(t("manage.unarchived"), true);
   };

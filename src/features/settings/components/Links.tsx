@@ -24,7 +24,7 @@ const STATES = ["active", "ended"] as const;
 export function Links({ go }: { go: Go }) {
   const { t } = useTranslation();
   const day = useDay();
-  const { query, state, months } = linkList.use();
+  const { query, state, months } = linkList.useNow();
   const front = useLinkState((now) => now.state);
   if (!months) return <NotHere state={state} onRetry={linkList.again} />;
   const total = { active: months.activeTotal, ended: months.endedTotal };

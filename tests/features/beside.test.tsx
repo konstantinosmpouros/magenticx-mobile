@@ -1,5 +1,5 @@
 /** What the agent says beside a conversation, over the bar: where it was left. */
-import { act, render, screen, userEvent } from "@testing-library/react-native";
+import { act, fireEvent, render, screen, userEvent } from "@testing-library/react-native";
 import { View } from "react-native";
 
 import { transformConversationDetail } from "@/core/platform/shared/lib/consts/transforms/conversation";
@@ -96,6 +96,23 @@ describe("where it was left", () => {
     expect(asked(`${RECAP}/m2`)[0].method).toBe("DELETE");
     await stay();
     expect(asked(RECAP)).toHaveLength(1);
+  });
+
+  it("gets the room its words need, though the phone measures all of it in one go", async () => {
+    platform.answers[RECAP] = () => ({ recap: "You were choosing panels." });
+    talk(["m1", "m2"], 3);
+    await show();
+    await stay();
+    const title = screen.getByText("Where we left off · 3 days ago");
+    const words = screen.getByText("You were choosing panels.");
+    const height = () => useDockStore.getState().config?.above?.height ?? 0;
+    const before = height();
+    await act(async () => {
+      void fireEvent(title, "layout", { nativeEvent: { layout: { height: 20 } } });
+      void fireEvent(words, "contentSizeChange", 300, 100);
+    });
+    expect(height()).toBeGreaterThan(before);
+    expect(height()).toBeGreaterThanOrEqual(120);
   });
 
   it.each([

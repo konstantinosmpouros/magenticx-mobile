@@ -260,7 +260,7 @@
     "archiveEmpty": "You have not archived a conversation.",
     "archiveSearch": "Search archived conversations",
     "autoArchive": {
-      "title": "By itself",
+      "title": "Automatically",
       "note": "Conversations with no new messages. They are not deleted, you find them here.",
       "never": "Never",
       "after_one": "After {{count}} month",

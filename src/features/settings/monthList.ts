@@ -44,13 +44,13 @@ export function monthList<Months, Row extends { id: string }>(ask: Asks<Months, 
   const fresh = (): MonthListState<Months, Row> => ({
     ...{ query: "", state: "loading", turned: {}, brought: {} },
   });
-  const use = create<MonthListState<Months, Row>>()(fresh);
+  const useNow = create<MonthListState<Months, Row>>()(fresh);
   /** An answer to an older question is not shown. */
   let question = 0;
   let typing: ReturnType<typeof setTimeout> | undefined;
 
   const put = (key: string, edit: Partial<Brought<Row>>) =>
-    use.setState(({ brought }) => {
+    useNow.setState(({ brought }) => {
       const now = brought[key] ?? { rows: [], state: "loading", more: false };
       return { brought: { ...brought, [key]: { ...now, ...edit } } };
     });
@@ -58,17 +58,18 @@ export function monthList<Months, Row extends { id: string }>(ask: Asks<Months, 
     const mine = (question += 1);
     const { done, problem } = await ask.months(query);
     if (mine !== question) return;
-    use.setState({
+    useNow.setState({
       ...{ ...fresh(), query, months: done },
       state: done ? "ready" : problem === "offline" ? "offline" : "failed",
     });
   };
   return {
-    use,
+    // Its whole name matters: called only `use`, the React Compiler would not take it for a hook.
+    useNow,
     /** From its beginning, as it is on the platform now. */
     start: () => {
       clearTimeout(typing);
-      use.setState(fresh(), true);
+      useNow.setState(fresh(), true);
       void look("");
     },
     /** Until the answer is here, the page stays as it was. */
@@ -77,15 +78,15 @@ export function monthList<Months, Row extends { id: string }>(ask: Asks<Months, 
       typing = setTimeout(() => void look(text.trim()), TYPING_MS);
     },
     again: () => {
-      use.setState({ state: "loading" });
-      void look(use.getState().query);
+      useNow.setState({ state: "loading" });
+      void look(useNow.getState().query);
     },
     turn: (key: string, open: boolean) =>
-      use.setState(({ turned }) => ({ turned: { ...turned, [key]: open } })),
+      useNow.setState(({ turned }) => ({ turned: { ...turned, [key]: open } })),
     /** The first rows of a month, or the ones after those that are here. */
     bring: async (month: string, group = "") => {
       const key = keyOf(month, group);
-      const { query, brought } = use.getState();
+      const { query, brought } = useNow.getState();
       const mine = question;
       const known = brought[key]?.rows ?? [];
       put(key, { state: "loading" });
@@ -102,7 +103,7 @@ export function monthList<Months, Row extends { id: string }>(ask: Asks<Months, 
     },
     /** One left its month. The numbers are asked again; `forget` are groups it may have gone to. */
     drop: async (id: string, forget?: string) => {
-      use.setState(({ brought }) => ({
+      useNow.setState(({ brought }) => ({
         brought: Object.fromEntries(
           Object.entries(brought)
             .filter(([key]) => forget === undefined || !key.startsWith(`${forget} `))
@@ -110,8 +111,8 @@ export function monthList<Months, Row extends { id: string }>(ask: Asks<Months, 
         ),
       }));
       const mine = question;
-      const { done } = await ask.months(use.getState().query);
-      if (done && mine === question) use.setState({ months: done });
+      const { done } = await ask.months(useNow.getState().query);
+      if (done && mine === question) useNow.setState({ months: done });
     },
   };
 }

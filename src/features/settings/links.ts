@@ -73,7 +73,7 @@ export function startLinks(): void {
 
 /** One that its list has brought. */
 export const useLink = (id: string): MadeLink | undefined =>
-  linkList.use(({ brought }) =>
+  linkList.useNow(({ brought }) =>
     Object.values(brought)
       .flatMap(({ rows }) => rows)
       .find((link) => link.id === id),

@@ -2,7 +2,7 @@
  * What the agent says beside the conversation, over the bar: where an old one was left. A long
  * note rolls inside it.
  */
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
 import Animated, { FadeIn, FadeOut } from "react-native-reanimated";
 import Svg, { Defs, LinearGradient, Rect, Stop } from "react-native-svg";
@@ -41,9 +41,10 @@ export function NoteCard({ title, text, closeLabel, onClose, onNeeds }: NoteCard
   const [head, setHead] = useState(0);
   const [body, setBody] = useState(0);
   const [room, setRoom] = useState(0);
-  const tell = (top: number, words: number) => {
-    if (top > 0 && words > 0) onNeeds(Math.ceil(TOP + top + GAP + words));
-  };
+  // Told once both are known: the phone measures them in one go, so neither handler sees the other's.
+  useEffect(() => {
+    if (head > 0 && body > 0) onNeeds(Math.ceil(TOP + head + GAP + body));
+  }, [head, body, onNeeds]);
   const rolls = room > 0 && body > room + 1;
   return (
     <Animated.View
@@ -51,13 +52,7 @@ export function NoteCard({ title, text, closeLabel, onClose, onNeeds }: NoteCard
       exiting={FadeOut.duration(80)}
       style={[styles.box, { backgroundColor: colors.soft }]}
     >
-      <View
-        style={styles.head}
-        onLayout={({ nativeEvent }) => {
-          setHead(nativeEvent.layout.height);
-          tell(nativeEvent.layout.height, body);
-        }}
-      >
+      <View style={styles.head} onLayout={({ nativeEvent }) => setHead(nativeEvent.layout.height)}>
         <Txt
           variant="small"
           color="muted"
@@ -73,10 +68,7 @@ export function NoteCard({ title, text, closeLabel, onClose, onNeeds }: NoteCard
         <ScrollView
           scrollEnabled={rolls}
           keyboardShouldPersistTaps="always"
-          onContentSizeChange={(_width, height) => {
-            setBody(height);
-            tell(head, height);
-          }}
+          onContentSizeChange={(_width, height) => setBody(height)}
         >
           <View accessibilityLiveRegion="polite" style={styles.words}>
             <Markdown text={text} />
