@@ -9,7 +9,7 @@ import { useWorkspace, type Manner } from "@/shared/workspace";
 
 import { useCommands } from "./catalogue";
 import { followUpOf } from "./followUp";
-import { RESEARCHES, WORKFLOW } from "./names";
+import { RESEARCHES, SIDE, WORKFLOW } from "./names";
 import { useDraftCommand } from "./useDraftCommand";
 import { aboutOf, lookOf, type CommandLook } from "./words";
 
@@ -35,7 +35,16 @@ export function useAim(conversationId?: string) {
     conversationId ? work.conversations[conversationId] : undefined,
   );
   const next = useWorkspace((work) => work.agent);
-  const commands = useCommands(conversation?.agent.id || next);
+  const listed = useCommands(conversation?.agent.id || next);
+  // On the side of what? There has to be a conversation, and the platform has to know it.
+  const known = Boolean(conversation?.tree.length);
+  const written = known ? listed : listed.filter(({ name }) => name !== SIDE);
+  // Beside one that is itself on the side it is shown with the reason why not.
+  const commands = written.map((command) =>
+    command.name === SIDE && conversation?.parentId
+      ? { ...command, available: false, unavailableReason: t("commands.alreadyAside") }
+      : command,
+  );
   const { chosen, left } = useDraftCommand();
   const follow = conversation ? followUpOf(conversation) : null;
   const going = follow && follow.messageId !== left ? follow : null;
@@ -46,14 +55,17 @@ export function useAim(conversationId?: string) {
     if (!chosen) return t(going?.made ? "commands.change" : "chat.message");
     if (name === WORKFLOW) return t("commands.ask.workflow");
     if (RESEARCHES.includes(name)) return t("commands.ask.research");
-    const listed = commands.find((item) => item.name === name);
-    return listed ? aboutOf(listed, t) : t("chat.message");
+    if (name === SIDE) return t("commands.ask.side");
+    const found = commands.find((item) => item.name === name);
+    return found ? aboutOf(found, t) : t("chat.message");
   };
   const leave = () =>
     useDraftCommand.setState(chosen ? { chosen: null } : { left: follow?.messageId ?? null });
   const aim: Aim | null = command
     ? { ...lookOf(command, t), command, placeholder: placeholder(command), leave }
     : null;
+  // Beside the plus there is less room than in the sheet.
+  if (aim && command === SIDE) aim.label = t("commands.sideShort");
 
   /** Choose a command for the next message, or leave it when it is the one that is on. */
   const toggle = ({ name, kind }: Pick<SlashCommand, "name" | "kind">) => {
@@ -68,7 +80,7 @@ export function useAim(conversationId?: string) {
   /** How these words go. */
   const direct = (text: string): { text: string } & Manner => {
     if (chosen) return { text, command: chosen.name };
-    const read = readCommand(text, commands);
+    const read = readCommand(text, written);
     return read.command || !going ? read : { text, to: going.agentId };
   };
   return { aim, commands, toggle, direct };

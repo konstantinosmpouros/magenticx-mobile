@@ -62,7 +62,7 @@ Packages for these are added with the feature that first needs them.
 | `memory.ts` | Which conversations stay on the phone: the last five used, and every one that still needs the person |
 | `messages.ts` | Turns the platform's messages into the ones the screens draw: one branch, the newest |
 | `waiting.ts` | What a paused answer needs from the person: a yes or no, or answers |
-| `manage.ts` | What can be done with a conversation besides talking: name, pin, archive, report, share, keep a private one |
+| `manage.ts` | What can be done with a conversation besides talking: name, pin, archive, report, share, keep a private one. What stands under it goes with it |
 | `effort.ts` | How long each agent thinks first: the levels of its model, and the one the person chose |
 | `context.ts` | How full the agent's context window is, and summarizing the older messages by hand |
 | `useWorkspace.ts` | The store the screens read, and what a person can do |

@@ -10,7 +10,7 @@ import { StyleSheet, View } from "react-native";
 
 import type { CompanionState } from "@/core";
 import { useDraftFiles, type PickedFile } from "@/shared/attachments";
-import { useDraftCommand, type useAim } from "@/shared/commands";
+import { SIDE, useDraftCommand, type useAim } from "@/shared/commands";
 import { needsAccount } from "@/shared/demo";
 import { giveBack, useDock } from "@/shared/ui/dock";
 import { toast } from "@/shared/ui/toast";
@@ -75,6 +75,7 @@ export const ChatDock = memo(function ChatDock({
   const router = useRouter();
   const stop = useWorkspace((work) => work.stop);
   const sendTo = useWorkspace((work) => work.send);
+  const aside = useWorkspace((work) => work.aside);
   const edit = useWorkspace((work) => work.edit);
   const choose = useWorkspace((work) => work.choose);
   const reply = useWorkspace((work) => work.answer);
@@ -90,12 +91,24 @@ export const ChatDock = memo(function ChatDock({
     const known = leafOf(work.conversations[conversationId]);
     return (known?.completedAt ?? known?.created_at)?.getTime() ?? 0;
   });
+  const written = useWorkspace((work) => leafOf(work.conversations[conversationId])?.recap ?? null);
   const hidden = useWorkspace((work) => Boolean(work.conversations[conversationId]?.private));
   const { recap, close: closeRecap } = useRecap({
-    ...{ conversationId, leaf, leftAt },
+    ...{ conversationId, leaf, leftAt, written },
     quiet: answering || hidden,
   });
   const [noteHeight, setNeeded] = useNoteHeight();
+  const under = useWorkspace((work) => Boolean(work.conversations[conversationId]?.parentId));
+
+  /** Asked in a conversation of its own, which opens over this one. Here nothing changes. */
+  const askAside = (text: string, files: PickedFile[]) => {
+    if (under || !text || !leaf) {
+      toast(t(under ? "commands.alreadyAside" : "commands.ask.side"));
+      return false;
+    }
+    router.push(`/chat/${encodeURIComponent(aside(conversationId, leaf, text, files))}`);
+    return true;
+  };
 
   /** False when it has to stay where it is written. */
   const send = (text: string, files: PickedFile[]) => {
@@ -104,6 +117,8 @@ export const ChatDock = memo(function ChatDock({
       onEditing(null);
       edit(conversationId, editing.id, text);
     } else {
+      const { text: words, ...manner } = direct(text);
+      if (manner.command === SIDE) return askAside(words, files);
       if (answering && files.length > 0) {
         useDraftFiles.getState().say("busy");
         return false;
@@ -112,7 +127,6 @@ export const ChatDock = memo(function ChatDock({
         toast(t("queue.full", { count: MOST_WAITING }));
         return false;
       }
-      const { text: words, ...manner } = direct(text);
       if (!sendTo(conversationId, words, files, manner)) return false;
     }
     onSent();
@@ -129,6 +143,7 @@ export const ChatDock = memo(function ChatDock({
   };
   const note = recap ? (
     <NoteCard
+      height={noteHeight}
       title={`${t("chat.recap.title")} · ${ago(recap.leftAt, t)}`}
       text={recap.text}
       closeLabel={t("chat.recap.close")}
@@ -137,6 +152,8 @@ export const ChatDock = memo(function ChatDock({
     />
   ) : null;
   const waits = queued.length > 0 ? waitingHeight(queued) : 0;
+  const said = note ? noteHeight : 0;
+  const over = said + (said > 0 && waits > 0 ? BETWEEN : 0) + waits;
   useDock({
     shape: "composer",
     composer:
@@ -168,10 +185,10 @@ export const ChatDock = memo(function ChatDock({
     above:
       note || waits > 0
         ? {
-            height: (note ? noteHeight : 0) + (note && waits > 0 ? BETWEEN : 0) + waits,
+            height: over,
             content: (
               <View style={styles.above}>
-                {note ? <View style={{ height: noteHeight }}>{note}</View> : null}
+                {note}
                 {waits > 0 ? (
                   <View style={{ height: waits }}>
                     <WaitingWords
@@ -190,4 +207,4 @@ export const ChatDock = memo(function ChatDock({
   return null;
 });
 
-const styles = StyleSheet.create({ above: { flex: 1, gap: BETWEEN } });
+const styles = StyleSheet.create({ above: { gap: BETWEEN } });

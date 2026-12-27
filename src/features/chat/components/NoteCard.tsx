@@ -1,10 +1,19 @@
 /**
  * What the agent says beside the conversation, over the bar: where an old one was left. A long
- * note rolls inside it.
+ * note rolls inside it. It comes up from behind the bar once it knows how tall it is, so it never
+ * grows before the eyes, and goes back there sooner than it came.
  */
 import { useEffect, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
-import Animated, { FadeIn, FadeOut } from "react-native-reanimated";
+import Animated, {
+  Easing,
+  FadeOutDown,
+  ReduceMotion,
+  useAnimatedStyle,
+  useSharedValue,
+  withDelay,
+  withTiming,
+} from "react-native-reanimated";
 import Svg, { Defs, LinearGradient, Rect, Stop } from "react-native-svg";
 
 import { radius } from "@/shared/theme/tokens";
@@ -17,18 +26,29 @@ const TOP = 14;
 const BOTTOM = 14;
 const GAP = 8;
 const FADE = 28;
-/** A line under the title: what it has before it was measured. */
+/** A line under the title. */
 const LEAST = 78;
 const MOST = 300;
+/** How far down it begins: behind the bar. */
+const RISE = 28;
+const COMES_MS = 280;
+/** The words make room first, or they would be seen through it. */
+const AFTER_MS = 100;
+const LEAVES = FadeOutDown.duration(180)
+  .easing(Easing.in(Easing.quad))
+  .reduceMotion(ReduceMotion.System);
 
-/** How tall a card is on this screen: as its words need, and never so tall that it hides the conversation. */
+/** How tall a card is on this screen: as its words need, and never so tall that it hides the conversation. Nothing until it is measured. */
 export function useNoteHeight(): [number, (needed: number) => void] {
   const { height } = useWindowDimensions();
-  const [needed, setNeeded] = useState(LEAST);
-  return [Math.max(LEAST, Math.min(needed, MOST, height * 0.36)), setNeeded];
+  const [needed, setNeeded] = useState(0);
+  const most = Math.max(LEAST, Math.min(needed, MOST, height * 0.36));
+  return [needed > 0 ? most : 0, setNeeded];
 }
 
 type NoteCardProps = {
+  /** From `useNoteHeight`. */
+  height: number;
   title: string;
   text: string;
   closeLabel: string;
@@ -36,7 +56,7 @@ type NoteCardProps = {
   onNeeds: (height: number) => void;
 };
 
-export function NoteCard({ title, text, closeLabel, onClose, onNeeds }: NoteCardProps) {
+export function NoteCard({ height, title, text, closeLabel, onClose, onNeeds }: NoteCardProps) {
   const { colors } = useTheme();
   const [head, setHead] = useState(0);
   const [body, setBody] = useState(0);
@@ -45,12 +65,27 @@ export function NoteCard({ title, text, closeLabel, onClose, onNeeds }: NoteCard
   useEffect(() => {
     if (head > 0 && body > 0) onNeeds(Math.ceil(TOP + head + GAP + body));
   }, [head, body, onNeeds]);
+  const placed = height > 0;
+  const shown = useSharedValue(0);
+  useEffect(() => {
+    if (!placed) return;
+    shown.set(
+      withDelay(
+        AFTER_MS,
+        withTiming(1, { duration: COMES_MS, easing: Easing.out(Easing.cubic) }),
+        ReduceMotion.System,
+      ),
+    );
+  }, [placed, shown]);
+  const rising = useAnimatedStyle(() => ({
+    opacity: shown.value,
+    transform: [{ translateY: (1 - shown.value) * RISE }],
+  }));
   const rolls = room > 0 && body > room + 1;
   return (
     <Animated.View
-      entering={FadeIn.duration(200)}
-      exiting={FadeOut.duration(80)}
-      style={[styles.box, { backgroundColor: colors.soft }]}
+      exiting={LEAVES}
+      style={[styles.box, { height: height || LEAST, backgroundColor: colors.soft }, rising]}
     >
       <View style={styles.head} onLayout={({ nativeEvent }) => setHead(nativeEvent.layout.height)}>
         <Txt
@@ -106,7 +141,7 @@ function Mark({ icon, label, onPress }: { icon: IconName; label: string; onPress
 }
 
 const styles = StyleSheet.create({
-  box: { flex: 1, borderRadius: radius.inner, overflow: "hidden", paddingTop: TOP },
+  box: { borderRadius: radius.inner, overflow: "hidden", paddingTop: TOP },
   head: { flexDirection: "row", alignItems: "flex-start", gap: 18, paddingHorizontal: 18 },
   title: { flex: 1 },
   room: { flex: 1, marginTop: GAP },

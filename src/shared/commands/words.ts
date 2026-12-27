@@ -4,15 +4,18 @@ import type { TFunction } from "i18next";
 import type { SlashCommand } from "@/core";
 import type { IconName } from "@/shared/ui/Icon";
 
-import { DEEP_RESEARCH, RESEARCH, WORKFLOW } from "./names";
+import { DEEP_RESEARCH, RESEARCH, SIDE, WORKFLOW } from "./names";
 
 /** The ones with a name and a mark of their own. Any other is called as it is written. */
-const NAMED: Record<string, { key: "research" | "deep" | "workflow"; icon: IconName } | undefined> =
-  {
-    [RESEARCH]: { key: "research", icon: "find" },
-    [DEEP_RESEARCH]: { key: "deep", icon: "telescope" },
-    [WORKFLOW]: { key: "workflow", icon: "workflow" },
-  };
+const NAMED: Record<
+  string,
+  { key: "research" | "deep" | "workflow" | "side"; icon: IconName } | undefined
+> = {
+  [RESEARCH]: { key: "research", icon: "find" },
+  [DEEP_RESEARCH]: { key: "deep", icon: "telescope" },
+  [WORKFLOW]: { key: "workflow", icon: "workflow" },
+  [SIDE]: { key: "side", icon: "commentReply" },
+};
 
 export type CommandLook = { icon?: IconName; label: string };
 

@@ -27,6 +27,8 @@ export type Preferences = {
   efforts: Record<string, EffortLevel>;
   avatar: string;
   avatarLooks: Record<string, AvatarLook>;
+  /** The conversations whose side ones are folded away in the list, by their ids. */
+  folded: string[];
   /** They were offered notifications. Once is enough: the settings have them too. */
   offeredNotifications: boolean;
 };
@@ -58,6 +60,7 @@ export const usePreferences = create<Store>()(
       efforts: {},
       avatar: "auri",
       avatarLooks: {},
+      folded: [],
       offeredNotifications: false,
       change: (next) => set(next),
     }),

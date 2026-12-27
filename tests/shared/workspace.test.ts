@@ -124,6 +124,7 @@ it("puts conversations under their day", () => {
   const at = (day: number, hour = 12) => new Date(2026, 11, day, hour).getTime();
   const row = (id: string, when: number, pinned = false) => ({
     ...{ id, title: id, agent: "Omni", at: when, pinned, unread: false, running: false },
+    began: when,
   });
   const all = [
     row("pin", at(1), true),
@@ -132,7 +133,10 @@ it("puts conversations under their day", () => {
     row("c", at(15)),
     row("d", at(14)),
   ];
-  const days = byDay(all, "", new Date(2026, 11, 22, 9)).map(({ day, data }) => [day, data[0].id]);
+  const days = byDay(all, "", [], new Date(2026, 11, 22, 9)).map(({ day, data }) => [
+    day,
+    data[0].item.id,
+  ]);
   expect(days).toEqual([
     ["pinned", "pin"],
     ["today", "a"],

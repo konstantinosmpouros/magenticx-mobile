@@ -50,6 +50,12 @@ const changeHere = (id: string, edit: Partial<Conversation>) =>
     return now ? { conversations: { ...work.conversations, [id]: { ...now, ...edit } } } : work;
   });
 
+/** It, and the ones that stand under it: they go where it goes. */
+const goesWith =
+  (id: string) =>
+  (item: { id: string; parentId?: string }): boolean =>
+    item.id === id || item.parentId === id;
+
 /** Shown at once, and taken back if the platform refuses. */
 async function changeAtOnce(
   id: string,
@@ -74,12 +80,18 @@ export const rename = (id: string, title: string) =>
 export async function remove(id: string): Promise<SendProblem | undefined> {
   const { problem } = await attempt((userId) => deleteConversation(userId, id));
   if (problem) return problem;
+  const goes = goesWith(id);
   useWorkspace.setState(({ recent, conversations, waiting }) => {
-    const { [id]: _gone, ...others } = conversations;
+    const gone = new Set([
+      id,
+      ...[...recent, ...Object.values(conversations)].filter(goes).map((item) => item.id),
+    ]);
     return {
-      recent: recent.filter((row) => row.id !== id),
-      waiting: waiting.filter((item) => item.conversationId !== id),
-      conversations: others,
+      recent: recent.filter((row) => !gone.has(row.id)),
+      waiting: waiting.filter((item) => !gone.has(item.conversationId)),
+      conversations: Object.fromEntries(
+        Object.entries(conversations).filter(([key]) => !gone.has(key)),
+      ),
     };
   });
 }
@@ -89,7 +101,8 @@ export async function archive(id: string): Promise<SendProblem | undefined> {
   const { problem } = await attempt((userId) => archiveConversation(userId, id));
   if (problem) return problem;
   changeHere(id, { archived: true });
-  useWorkspace.setState(({ recent }) => ({ recent: recent.filter((row) => row.id !== id) }));
+  const goes = goesWith(id);
+  useWorkspace.setState(({ recent }) => ({ recent: recent.filter((row) => !goes(row)) }));
 }
 
 /** Back into the list. */
@@ -98,6 +111,8 @@ export async function unarchive(id: string): Promise<SendProblem | undefined> {
   if (!done) return problem;
   changeHere(id, { archived: false });
   useWorkspace.getState().list(done);
+  // What comes back with it: the ones under it, or the one it stands under.
+  void useWorkspace.getState().reload();
 }
 
 export type Archived = { id: string; title: string; at: Date | null };
@@ -122,7 +137,12 @@ export async function keepPrivate(id: string): Promise<SendProblem | undefined> 
   const { done, problem } = await attempt((userId) => saveConversation(userId, id));
   if (!done) return problem;
   changeHere(id, { private: false, title: done.title });
-  useWorkspace.getState().list(done);
+  // The ones under it are kept with it.
+  const { conversations, list, reload } = useWorkspace.getState();
+  for (const { id: under, parentId } of Object.values(conversations))
+    if (parentId === id) changeHere(under, { private: false });
+  list(done);
+  void reload();
 }
 
 /** Tell the people of the platform that something is wrong with a conversation, or with one answer. */

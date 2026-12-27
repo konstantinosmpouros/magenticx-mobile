@@ -22,13 +22,19 @@ const APP = [["@/app/*"], "Routes are the top layer: nothing imports them."];
 const FEATURES = [["@/features/*"], "`shared` and `core` never know a feature."];
 const SHARED = [["@/shared/*"], "`core` never knows the app's own code."];
 
+/** Newer than the phone's JavaScript engine: they work in the tests, and stop the app. */
+const TOO_NEW = ["toSorted", "toReversed", "toSpliced"].map((property) => ({
+  property,
+  message: "Hermes does not have it. Copy the list first: `[...list].sort()`.",
+}));
+
 module.exports = defineConfig([
   {
     ignores: ["dist/**", ".expo/**", "src/core/platform/**", "tests/core/platform/**"],
   },
   expo,
   prettier,
-  { rules: { "no-console": "error" } },
+  { rules: { "no-console": "error", "no-restricted-properties": ["error", ...TOO_NEW] } },
   { files: ["scripts/**"], rules: { "no-console": "off" } },
   {
     files: ["jest.setup.js"],

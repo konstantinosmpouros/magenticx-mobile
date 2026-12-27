@@ -38,6 +38,7 @@ const talk = (id: string, ask: string, timeline: ReturnType<typeof fold>): Conve
 
 const row = (id: string, title: string, more: Partial<ConversationSummary> = {}) => ({
   ...{ id, title, agent: "Omni", at: Date.now(), pinned: false, unread: false, running: false },
+  began: 0,
   ...more,
 });
 

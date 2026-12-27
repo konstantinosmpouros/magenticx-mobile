@@ -50,6 +50,8 @@
     "send": "Send",
     "empty": "What do you need?",
     "missing": "This conversation is not here any more.",
+    "parent": "Main conversation",
+    "backTo": "Back to “{{title}}”",
     "thinking": "Thinking",
     "message": "Message",
     "stop": "Stop",
@@ -95,10 +97,15 @@
     "research": "Research",
     "deep": "Deep research",
     "workflow": "Workflow",
+    "side": "Ask on the side",
+    "sideShort": "On the side",
+    "sideLine": "In a small conversation of its own",
+    "alreadyAside": "You are already on the side. Just write your question here.",
     "leave": "Leave: {{name}}",
     "ask": {
       "research": "What should it look into?",
-      "workflow": "What should the workflow do?"
+      "workflow": "What should the workflow do?",
+      "side": "What do you want to ask?"
     },
     "change": "Ask for changes",
     "needsWeb": "It needs web search. Connect one under Plugins, in magenticX on your computer.",
@@ -191,6 +198,9 @@
     "none": "No conversation matches.",
     "unread": "new message",
     "running": "working",
+    "aside": "on the side",
+    "showAside": "Show what was asked on the side of “{{title}}”",
+    "hideAside": "Hide what was asked on the side of “{{title}}”",
     "today": "Today",
     "yesterday": "Yesterday",
     "week": "Previous 7 days",
@@ -523,6 +533,7 @@
     "delete": "Delete",
     "deleteTitle": "Delete conversation?",
     "deleteBody": "“{{title}}” will be deleted for good, on your computer too.",
+    "deleteAside": "The ones asked on its side go with it.",
     "keep": "Keep it",
     "deleted": "Deleted",
     "problem": {

@@ -5,6 +5,8 @@ import { create } from "zustand";
 import { getAgentCommands, type SlashCommand } from "@/core";
 import { useSession } from "@/shared/session";
 
+import { SIDE } from "./names";
+
 /** They change with the person's settings on the web, so seldom. */
 const FRESH_MS = 60_000;
 
@@ -22,8 +24,11 @@ async function bring(userId: string, agentId: string): Promise<void> {
   useCatalogue.setState(({ lists }) => ({
     lists: {
       ...lists,
-      // The actions of the web's own screens have their own places here.
-      [key]: { at: Date.now(), commands: commands.filter(({ kind }) => kind !== "action") },
+      [key]: {
+        at: Date.now(),
+        // The other actions of the web's own screens have their own places here.
+        commands: commands.filter(({ name, kind }) => kind !== "action" || name === SIDE),
+      },
     },
   }));
 }

@@ -69,7 +69,7 @@ export type DockConfig = {
   };
   /** One line above the dock. */
   hint?: string;
-  /** What stands over the text field, as wide as it, and how much room it takes. */
+  /** What stands over the text field, as wide as it, and how much room it takes: none until it is measured. */
   above?: { content: ReactElement; height: number };
 };
 

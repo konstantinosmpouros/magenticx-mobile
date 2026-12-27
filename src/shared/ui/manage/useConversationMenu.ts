@@ -1,6 +1,5 @@
 /** What can be done with a conversation: the same from its own top and from the list. */
 import * as Haptics from "expo-haptics";
-import { useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
 import type { ViewInstance } from "react-native";
 
@@ -16,6 +15,8 @@ import {
   type SendProblem,
 } from "@/shared/workspace";
 
+import { useWayOut } from "./useWays";
+
 type Extra = {
   /** Only inside the conversation. */
   onFind?: () => void;
@@ -23,7 +24,7 @@ type Extra = {
 
 export function useConversationMenu() {
   const { t } = useTranslation();
-  const leave = useLeave();
+  const wayOut = useWayOut();
   return (touched: ViewInstance | null, conversationId: string, { onFind }: Extra = {}) => {
     const { recent, conversations } = useWorkspace.getState();
     const row = recent.find(({ id }) => id === conversationId);
@@ -31,6 +32,8 @@ export function useConversationMenu() {
     if (!row && !opened?.saved) return;
     const { openSheet } = usePanels.getState();
     const pinned = row?.pinned === true;
+    /** It stands under another, and is pinned and kept with that one. */
+    const under = Boolean(row?.parentId ?? opened?.parentId);
     /** Does it, and says how it went. */
     const run = async (work: Promise<SendProblem | undefined>, done: string) => {
       const problem = await work;
@@ -49,11 +52,15 @@ export function useConversationMenu() {
     // It is in no list, so there is nothing to put in order: only to keep it.
     if (opened?.private)
       return openMenu(touched, [
-        {
-          icon: "save",
-          label: t("private.keep"),
-          onPress: () => void run(keepPrivate(conversationId), t("private.kept")),
-        },
+        ...(under
+          ? []
+          : [
+              {
+                icon: "save",
+                label: t("private.keep"),
+                onPress: () => void run(keepPrivate(conversationId), t("private.kept")),
+              } as const,
+            ]),
         ...find,
       ]);
     if (opened?.archived)
@@ -67,12 +74,19 @@ export function useConversationMenu() {
         bin,
       ]);
     openMenu(touched, [
-      {
-        icon: pinned ? "unpin" : "pin",
-        label: t(pinned ? "manage.unpin" : "manage.pin"),
-        onPress: () =>
-          void run(pin(conversationId, !pinned), t(pinned ? "manage.unpinned" : "manage.pinned")),
-      },
+      ...(under
+        ? []
+        : [
+            {
+              icon: pinned ? "unpin" : "pin",
+              label: t(pinned ? "manage.unpin" : "manage.pin"),
+              onPress: () =>
+                void run(
+                  pin(conversationId, !pinned),
+                  t(pinned ? "manage.unpinned" : "manage.pinned"),
+                ),
+            } as const,
+          ]),
       {
         icon: "pen",
         label: t("manage.rename"),
@@ -87,10 +101,10 @@ export function useConversationMenu() {
       {
         icon: "archive",
         label: t("manage.archive"),
-        onPress: () =>
-          void run(archive(conversationId), t("manage.archived")).then(
-            (done) => done && leave(conversationId),
-          ),
+        onPress: () => {
+          const leave = wayOut(conversationId);
+          void run(archive(conversationId), t("manage.archived")).then((done) => done && leave());
+        },
       },
       // Once is enough.
       ...(row?.reported
@@ -104,14 +118,6 @@ export function useConversationMenu() {
           ]),
       bin,
     ]);
-  };
-}
-
-/** Back to home, if the conversation on the screen is the one that is not there any more. */
-export function useLeave() {
-  const router = useRouter();
-  return (conversationId: string) => {
-    if (useWorkspace.getState().front === conversationId) router.dismissTo("/");
   };
 }
 

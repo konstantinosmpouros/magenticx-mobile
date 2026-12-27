@@ -60,7 +60,7 @@ import {
   type PetSpot,
 } from "./geometry";
 import { sizeAt } from "./play";
-import { ABOVE_GAP, useDockGrowth } from "./useDockGrowth";
+import { ABOVE_GAP, useDockAbove, useDockGrowth } from "./useDockGrowth";
 import { useIntro } from "./useIntro";
 import { usePlay } from "./usePlay";
 import { useBar } from "./writing";
@@ -75,6 +75,9 @@ const EASE = Easing.bezier(0.22, 1, 0.36, 1);
 /** On the way in: it lets go softly, like something that falls, and lands without a stop. */
 const SWEEP = Easing.bezier(0.45, 0.05, 0.15, 1);
 const FADE_HEIGHT = 56;
+/** The page makes room for what comes over the bar as softly as that comes, and takes it back sooner. */
+const ROOM_IN = 220;
+const ROOM_OUT = 180;
 /** Room for the one line above the dock, so the page has faded out before it. */
 export const HINT_HEIGHT = 72;
 
@@ -188,7 +191,7 @@ function DockView({ config }: { config: DockConfig }) {
   const over = shape === "write" && config.shape === "field" ? undefined : config.above;
   const { frame, target, width, height } = useFrame(
     ...([shape, config.pet.spot, bar.text, stand] as const),
-    over ? over.height + ABOVE_GAP : 0,
+    over && over.height > 0 ? over.height + ABOVE_GAP : 0,
   );
   const playing = config.shape === "play";
   const { pose, mood, poke } = usePlay(playing);
@@ -206,8 +209,25 @@ function DockView({ config }: { config: DockConfig }) {
   const lifted = useAnimatedStyle(() => ({
     transform: [{ translateY: -taken.value }],
   }));
+  const files = useFilesHeight();
+  const growth = useDockGrowth();
+  const beside = useDockAbove();
+  const lift = composer ? beside : 0;
+  const room = useSharedValue(lift);
+  useEffect(() => {
+    room.set(
+      withTiming(lift, {
+        duration: lift > room.get() ? ROOM_IN : ROOM_OUT,
+        easing: Easing.out(Easing.quad),
+        reduceMotion: ReduceMotion.System,
+      }),
+    );
+  }, [lift, room]);
   // The page's fade belongs to the dock: it leaves as the magnet opens and lets the pet out.
-  const faded = useAnimatedStyle(() => ({ opacity: Math.max(0, frame.value.page * 2 - 1) }));
+  const faded = useAnimatedStyle(() => ({
+    opacity: Math.max(0, frame.value.page * 2 - 1),
+    transform: [{ translateY: -room.value }],
+  }));
   /** 1 the pet has turned into the button that sends, or that ends a dictation. */
   const button = writing && (bar.dictating || bar.ready);
   const turned = useSharedValue(0);
@@ -269,19 +289,19 @@ function DockView({ config }: { config: DockConfig }) {
   const away = config.shape === "away";
   const free = target.open === 1 && target.hidden === 0 && !writing && haloShare(target) === 0;
   // Where the page starts to fade, a line higher when a hint sits above the dock.
-  const files = useFilesHeight();
-  const growth = useDockGrowth();
   const above = composer ? growth : 0;
   // The strip of the screen the magnet is drawn in, with room for the tallest text.
   const reachUp = DOCK_CLEARANCE - 2 + (writes ? growthFor(TEXT_MOST) : 0);
   const strip = reachUp + CAPTION + 12;
   const floor = target.bottom - DOCK_CLEARANCE - (config.hint ? HINT_HEIGHT : 0) - above;
+  /** Before what stands over the bar has lifted it (`room`). */
+  const ground = floor + lift;
 
   return (
     <Animated.View pointerEvents="box-none" style={[StyleSheet.absoluteFill, lifted]}>
       <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, faded]}>
         {/* The page fades out before it reaches the dock. */}
-        <Svg width={width} height={FADE_HEIGHT} style={[styles.band, { top: floor }]}>
+        <Svg width={width} height={FADE_HEIGHT} style={[styles.band, { top: ground }]}>
           <Defs>
             <LinearGradient id="floor" x1="0" y1="0" x2="0" y2="1">
               <Stop offset="0" stopColor={colors.background} stopOpacity={0} />
@@ -294,7 +314,7 @@ function DockView({ config }: { config: DockConfig }) {
         <View
           style={[
             styles.band,
-            { top: floor + FADE_HEIGHT - 0.5, width, height, backgroundColor: colors.background },
+            { top: ground + FADE_HEIGHT - 0.5, width, height, backgroundColor: colors.background },
           ]}
         />
       </Animated.View>
@@ -384,14 +404,16 @@ function DockView({ config }: { config: DockConfig }) {
       {composer ? (
         <>
           {over ? (
+            // Cut off where the bar begins: what comes and goes here does it from behind the bar.
             <View
+              pointerEvents="box-none"
               style={[
                 styles.over,
                 {
                   left: target.left,
                   width: target.right - target.left,
                   top: rects.left.top - files - ABOVE_GAP - over.height,
-                  height: over.height,
+                  height: over.height + ABOVE_GAP,
                 },
               ]}
             >
@@ -440,6 +462,11 @@ const styles = StyleSheet.create({
   },
   above: { zIndex: 1 },
   band: { position: "absolute", left: 0 },
-  over: { position: "absolute" },
+  over: {
+    position: "absolute",
+    justifyContent: "flex-end",
+    paddingBottom: ABOVE_GAP,
+    overflow: "hidden",
+  },
   hint: { position: "absolute", left: 0, right: 0, alignItems: "center" },
 });

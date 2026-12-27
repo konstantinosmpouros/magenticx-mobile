@@ -16,9 +16,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAim } from "@/shared/commands";
 import { spacing } from "@/shared/theme/tokens";
 import { useTheme } from "@/shared/theme/useTheme";
-import { useDockGrowth } from "@/shared/ui/dock";
 import { LoadState } from "@/shared/ui/LoadState";
-import { useDockSpace } from "@/shared/ui/Screen";
 import { Finding } from "@/shared/ui/Found";
 import { Txt } from "@/shared/ui/Txt";
 import { ApprovalCard, QuestionCard } from "@/shared/ui/waiting";
@@ -28,6 +26,7 @@ import { useWorkspace, type ChatMessage, type UserMessage } from "@/shared/works
 import { jobOf } from "../answer";
 import { useAnswerMood } from "../hooks/useAnswerMood";
 import { useConversation } from "../hooks/useConversation";
+import { ROLL_MS, useDockRoom } from "../hooks/useDockRoom";
 import { useFind } from "../hooks/useFind";
 import { ServerNames, useServers } from "../hooks/useServers";
 import { Sources, useSources } from "../hooks/useSources";
@@ -58,7 +57,6 @@ export function ChatScreen({ conversationId: opened }: ChatScreenProps) {
   const { colors } = useTheme();
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const paddingBottom = useDockSpace(useDockGrowth());
   const conversationId = useWorkspace((work) => work.renamed[opened] ?? opened);
   const focused = useIsFocused();
   const conversation = useConversation(conversationId, focused);
@@ -134,14 +132,17 @@ export function ChatScreen({ conversationId: opened }: ChatScreenProps) {
   const answer = last?.role === "assistant" && last.running ? last : undefined;
   const job = answer && jobOf(answer.timeline);
   const talking = Boolean(answer) || (last?.role === "user" && last.sending === true);
+  const room = useDockRoom({ list, following, talking });
 
   const toEnd = () => {
     following.current = true;
   };
   const follow = () => {
     if (messages.length === 0) return;
+    const rolls = !talking && room.isRolling();
     const go = () => {
       if (!following.current) return;
+      if (!talking && room.isRolling()) return room.roll();
       // A conversation opens at its end. Only what is said now moves there before the eyes.
       // The list's own way to the end forgets the room left for the dock, and stops behind it.
       list.current?.getNativeScrollRef()?.scrollToEnd({ animated: talking });
@@ -149,7 +150,7 @@ export function ChatScreen({ conversationId: opened }: ChatScreenProps) {
     go();
     // Asked while it still grows, the list may stop where the end was.
     clearTimeout(settling.current);
-    settling.current = setTimeout(go, NEAR_MS);
+    settling.current = setTimeout(go, rolls ? ROLL_MS : NEAR_MS);
   };
 
   const state = conversation?.state ?? "loading";
@@ -187,11 +188,17 @@ export function ChatScreen({ conversationId: opened }: ChatScreenProps) {
                     list.current?.scrollToIndex({ index, viewPosition: 0, viewOffset: 12 });
                   }, NEAR_MS);
                 }}
-                contentContainerStyle={[styles.content, { paddingBottom }]}
+                contentContainerStyle={[styles.content, { paddingBottom: room.paddingBottom }]}
                 keyboardShouldPersistTaps="handled"
                 keyboardDismissMode="interactive"
-                onContentSizeChange={follow}
-                onLayout={follow}
+                onContentSizeChange={(_width, height) => {
+                  room.measureContent(height);
+                  follow();
+                }}
+                onLayout={({ nativeEvent }) => {
+                  room.measureList(nativeEvent.layout.height);
+                  follow();
+                }}
                 onScroll={({ nativeEvent }) => {
                   // The list also moves by itself as it grows: only a hand leaves the end.
                   if (isAtEnd(nativeEvent)) following.current = true;

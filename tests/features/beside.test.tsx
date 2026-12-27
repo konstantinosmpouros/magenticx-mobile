@@ -23,7 +23,12 @@ const RECAP = "/conversations/u1/c1/recap";
 const asked = (path: string) => platform.calls.filter((call) => call.path === path);
 
 /** A conversation whose last answer is this old. */
-function talk(ids: string[], daysOld = 0, more: Partial<Conversation> = {}) {
+function talk(
+  ids: string[],
+  daysOld = 0,
+  more: Partial<Conversation> = {},
+  recap: string | null | undefined = undefined,
+) {
   const at = new Date(Date.now() - daysOld * DAY).toISOString();
   const agent = { id: "a1", name: "Omni", description: "", icon: "bot", isActive: true };
   const detail = transformConversationDetail({
@@ -31,6 +36,7 @@ function talk(ids: string[], daysOld = 0, more: Partial<Conversation> = {}) {
     messages: ids.map((id, index) => ({
       ...{ id, sender: "ai", content: id, attachments: [], rawEvents: [] },
       ...{ created_at: at, updated_at: at, parentMessageId: ids[index - 1] },
+      ...{ recap: index === ids.length - 1 ? recap : null },
     })),
   });
   const conversation: Conversation = {
@@ -41,7 +47,7 @@ function talk(ids: string[], daysOld = 0, more: Partial<Conversation> = {}) {
     })),
     ...more,
   };
-  useWorkspace.setState({ conversations: { c1: conversation } });
+  useWorkspace.setState({ conversations: { c1: conversation }, recaps: {} });
 }
 
 /** What the dock was told to draw over its bar. */
@@ -98,6 +104,43 @@ describe("where it was left", () => {
     expect(asked(RECAP)).toHaveLength(1);
   });
 
+  it("shows without asking when it was written before, and stays closed once closed", async () => {
+    platform.answers[`${RECAP}/m2`] = () => ({});
+    talk(["m1", "m2"], 40, {}, "You were choosing panels.");
+    const first = await show();
+    await act(async () => jest.advanceTimersByTimeAsync(400));
+    expect(screen.getByText("You were choosing panels.")).toBeTruthy();
+    const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+    await user.press(screen.getByRole("button", { name: "Close the summary" }));
+    expect(asked(`${RECAP}/m2`)[0].method).toBe("DELETE");
+    // Opened again from what this phone still has, where it is not closed yet.
+    await first.unmount();
+    await show();
+    await stay();
+    expect(screen.queryByText("You were choosing panels.")).toBeNull();
+    expect(asked(RECAP)).toHaveLength(0);
+  });
+
+  it("is asked for once, also when the conversation is opened again", async () => {
+    platform.answers[RECAP] = () => ({ recap: "You were choosing panels." });
+    talk(["m1", "m2"], 3);
+    const first = await show();
+    await stay();
+    await first.unmount();
+    await show();
+    await stay();
+    expect(screen.getByText("You were choosing panels.")).toBeTruthy();
+    expect(asked(RECAP)).toHaveLength(1);
+  });
+
+  it("says nothing and asks nothing when it was closed on another device", async () => {
+    talk(["m1", "m2"], 3, {}, "");
+    await show();
+    await stay();
+    expect(screen.queryByTestId("over")).toBeNull();
+    expect(asked(RECAP)).toHaveLength(0);
+  });
+
   it("gets the room its words need, though the phone measures all of it in one go", async () => {
     platform.answers[RECAP] = () => ({ recap: "You were choosing panels." });
     talk(["m1", "m2"], 3);
@@ -106,12 +149,12 @@ describe("where it was left", () => {
     const title = screen.getByText("Where we left off · 3 days ago");
     const words = screen.getByText("You were choosing panels.");
     const height = () => useDockStore.getState().config?.above?.height ?? 0;
-    const before = height();
+    // Nothing moves for it until it knows how tall it is.
+    expect(height()).toBe(0);
     await act(async () => {
       void fireEvent(title, "layout", { nativeEvent: { layout: { height: 20 } } });
       void fireEvent(words, "contentSizeChange", 300, 100);
     });
-    expect(height()).toBeGreaterThan(before);
     expect(height()).toBeGreaterThanOrEqual(120);
   });
 

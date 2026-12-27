@@ -228,6 +228,9 @@ it("answers a question in the person's own words, from the bar of its conversati
 it("finds a past conversation whatever the capitals, and opens it on top of home", async () => {
   await render(<ConversationsPanel />);
   expect(screen.getByRole("button", { name: /Solar panels.*working/ })).toBeTruthy();
+  // While the panel is away, nothing written elsewhere ends up in its search.
+  expect(screen.getByLabelText("Search conversations").props.editable).toBe(false);
+  await act(async () => usePanels.getState().openMenu());
   await fireEvent.changeText(screen.getByLabelText("Search conversations"), "NOVEMBER");
   expect(screen.queryByRole("button", { name: /Morning brief/ })).toBeNull();
   await fireEvent.press(screen.getByRole("button", { name: /November invoices/ }));

@@ -54,6 +54,10 @@ export type ConversationSummary = {
   running: boolean;
   /** The person reported it, so there is nothing more to report. */
   reported?: boolean;
+  /** When it began, in ms. */
+  began: number;
+  /** The conversation it was asked beside, and stands under. Only one level deep. */
+  parentId?: string;
 };
 
 export type AgentSummary = { id: string; name: string; purpose: string };
@@ -109,6 +113,10 @@ export type Conversation = {
   private?: boolean;
   /** Put away: it is in the archive, not in the list. */
   archived?: boolean;
+  /** The conversation it was asked beside. Its agent knows that one, which never sees this. */
+  parentId?: string;
+  /** Up to which message of that one. Only until the platform has it. */
+  askedAt?: string;
   agent: { id: string; name: string };
   state: Loading | "missing";
   /** The platform knows it. A new one is only here until its first message arrives there. */

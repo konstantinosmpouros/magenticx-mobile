@@ -53,7 +53,7 @@ A screen says what the dock shows with `useDock(...)`. The dock is drawn once, a
 | --- | --- |
 | Sign-in | The pet at play on the two ways in. The magnet closes around it on the way home. The providers' marks keep their own colours, as their brand rules ask |
 | Home | A new conversation, in the pattern people know from chat apps: the field is ready, says who it is written to, and changes it once it is open |
-| Chat | Your message in a bubble, the answer as a page. What the agent did is one quiet line that opens. The top is the one people know from chat apps: the past conversations, the title, a new one, and three dots. **It is a place beside home, not a page under it**, so there is no way back in it |
+| Chat | Your message in a bubble, the answer as a page. What the agent did is one quiet line that opens. The top is the one people know from chat apps: the past conversations, the title, a new one, and three dots. **It is a place beside home, not a page under it**, so there is no way back in it. Only one asked on the side has one: over its title, small and grey, the name of its conversation behind an arrow up and to the left |
 | Approval | Exactly what will be sent. **Yes takes a press and hold**, so a slip cannot approve. The hold runs its full time with reduced motion too. A screen reader's double tap counts as deliberate |
 | Voice | The agent's name in the same place as home, what it is doing, the words, and the pet below |
 | Avatar | The same as voice, with a living character, one of 24 small furry ones. Its name is the title and opens who it is and what it wears. It turns with a finger, and a touch interrupts the answer |
@@ -66,7 +66,7 @@ A screen says what the dock shows with `useDock(...)`. The dock is drawn once, a
 
 | Panel | From | Holds |
 | --- | --- | --- |
-| Conversations | Left, the app slides aside | Search, a new conversation, past ones by day. At the bottom the person, with their photo or their initials, who opens the settings. Three dots: still working. One dot: a message not seen yet |
+| Conversations | Left, the app slides aside | Search, a new conversation, past ones by day. At the bottom the person, with their photo or their initials, who opens the settings. Three dots: still working. One dot: a message not seen yet. What was asked on the side hangs under its conversation on a thin line, the oldest first, and an arrow at the end of that row folds it away; then the row says what is new in them too |
 | Agents, characters, files to add, notifications, settings | Below, where the thumb is | One component (`shared/ui/panels/Sheet`), closed by a pull, the cross, a tap outside or Android's back |
 
 - **The characters' sheet does not darken the screen**: the character steps back above it, to be seen while it changes. The 24 are two rows that slide sideways, so the sheet stays low.
@@ -90,7 +90,8 @@ A screen says what the dock shows with `useDock(...)`. The dock is drawn once, a
 | The dots of a conversation, or its line in the list, held | Pin, rename, share, find in it, delete. Delete asks once more |
 
 - **What is written while an answer is being written waits**, in a quiet box over the bar: it stands still while the answer grows. Each one can be taken back into the bar, and all of them can be sent now, which stops the answer. The button that stops and the one that sends stand side by side.
-- **What is said beside the conversation is a card over the bar**, not a message: where an old conversation was left. Closed with its ✕, gone when the conversation goes on. It grows with its words up to about a third of the screen, then rolls and fades at its end.
+- **A question on the side opens a small conversation of its own** and changes nothing in the other, whose answer goes on. It is the first command in the sheet of the plus, or `/btw` in the text; the chip beside the plus says "On the side". Android's back returns to the conversation it was asked in.
+- **What is said beside the conversation is a card over the bar**, not a message: where an old conversation was left. Closed with its ✕, gone when the conversation goes on. It is as tall as its words, up to about a third of the screen, then it rolls and fades at its end. It comes up softly from behind the bar and the words make room for it (0.28 s), and it goes back sooner (0.18 s). One written before shows as soon as the conversation is there. While a new one is written nothing shows, because there may be none. With reduced motion it is simply there.
 - **A long list folds into months.** The newest is open, the others are one line with their count. The page rolls as one, never a list inside it.
 - **Editing happens in the bar**, with the old words in it and a cross that leaves everything as it was. The draft that was there waits and comes back.
 - **Nothing said before is lost**: a message edited, or an answer given again, keeps its earlier versions behind `‹ 1/2 ›`.

@@ -44,6 +44,8 @@ type Outgoing = {
   command?: string;
   /** Where it goes: after this message of this conversation. A new conversation has neither. */
   after?: { conversationId: string; messageId: string };
+  /** A new conversation beside this one, whose agent knows it up to this message. */
+  beside?: { conversationId: string; messageId: string };
   /** The message it takes the place of. Its files stay with it. */
   edits?: { conversationId: string; messageId: string };
 };
@@ -54,7 +56,7 @@ type Outgoing = {
  */
 export async function sendMessage(
   userId: string,
-  { agentId, text, files, spoken, effort, hidden, command, after, edits }: Outgoing,
+  { agentId, text, files, spoken, effort, hidden, command, after, beside, edits }: Outgoing,
 ): Promise<InferenceStartOutcome> {
   const attachments = await Promise.all(
     (edits ? [] : files).map(async ({ uri, name, mime }) => ({
@@ -73,7 +75,7 @@ export async function sendMessage(
         }
       : after
         ? { mode: "send", conversationId: after.conversationId, parentMessageId: after.messageId }
-        : { mode: "new", isPrivate: hidden === true }),
+        : { mode: "new", isPrivate: hidden === true, nestedIn: beside }),
     agentId,
     message: {
       ...{ sender: "user", content: text, attachments, parentMessageId: after?.messageId },

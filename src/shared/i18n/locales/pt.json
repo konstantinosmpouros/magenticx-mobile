@@ -50,6 +50,8 @@
     "send": "Enviar",
     "empty": "Do que você precisa?",
     "missing": "Esta conversa não está mais aqui.",
+    "parent": "Conversa principal",
+    "backTo": "Voltar para “{{title}}”",
     "thinking": "Pensando",
     "message": "Mensagem",
     "stop": "Parar",
@@ -95,10 +97,15 @@
     "research": "Pesquisa",
     "deep": "Pesquisa aprofundada",
     "workflow": "Fluxo de trabalho",
+    "side": "Pergunta à parte",
+    "sideShort": "À parte",
+    "sideLine": "Em uma pequena conversa própria",
+    "alreadyAside": "Você já está à parte. Escreva sua pergunta aqui.",
     "leave": "Sair de: {{name}}",
     "ask": {
       "research": "O que ele deve pesquisar?",
-      "workflow": "O que o fluxo de trabalho deve fazer?"
+      "workflow": "O que o fluxo de trabalho deve fazer?",
+      "side": "O que você quer perguntar?"
     },
     "change": "Pedir alterações",
     "needsWeb": "Precisa de pesquisa na web. Conecte uma em Plugins, no magenticX pelo computador.",
@@ -191,6 +198,9 @@
     "none": "Nenhuma conversa corresponde.",
     "unread": "nova mensagem",
     "running": "trabalhando",
+    "aside": "à parte",
+    "showAside": "Mostrar as perguntas à parte de “{{title}}”",
+    "hideAside": "Ocultar as perguntas à parte de “{{title}}”",
     "today": "Hoje",
     "yesterday": "Ontem",
     "week": "Últimos 7 dias",
@@ -523,6 +533,7 @@
     "delete": "Excluir",
     "deleteTitle": "Excluir a conversa?",
     "deleteBody": "“{{title}}” será excluída para sempre, também no seu computador.",
+    "deleteAside": "As perguntas feitas à parte vão junto.",
     "keep": "Manter",
     "deleted": "Excluída",
     "problem": {

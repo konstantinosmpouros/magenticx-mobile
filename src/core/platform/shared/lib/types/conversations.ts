@@ -16,6 +16,8 @@ export type ConversationSummary = {
   agent: Agent;
   forkedParentId?: string | null;
   forkedMessageId?: string | null;
+  /** The conversation this one is nested under (`/btw`); null for one of its own. */
+  nestedParentId?: string | null;
   title?: string;
   isPrivate: boolean;
   isArchived?: boolean;
@@ -42,6 +44,8 @@ export type ConversationDetail = {
   agent: Agent;
   forkedParentId?: string | null;
   forkedMessageId?: string | null;
+  /** The conversation this one is nested under (`/btw`); null for one of its own. */
+  nestedParentId?: string | null;
   title?: string;
   isPrivate: boolean;
   isArchived?: boolean;

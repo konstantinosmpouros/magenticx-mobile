@@ -50,6 +50,8 @@
     "send": "Senden",
     "empty": "Was brauchst du?",
     "missing": "Diese Unterhaltung gibt es nicht mehr.",
+    "parent": "Hauptunterhaltung",
+    "backTo": "Zurück zu „{{title}}“",
     "thinking": "Denkt nach",
     "message": "Nachricht",
     "stop": "Stoppen",
@@ -95,10 +97,15 @@
     "research": "Recherche",
     "deep": "Tiefenrecherche",
     "workflow": "Workflow",
+    "side": "Nebenbei fragen",
+    "sideShort": "Nebenbei",
+    "sideLine": "In einer eigenen kleinen Unterhaltung",
+    "alreadyAside": "Du fragst schon nebenbei. Schreib deine Frage einfach hier.",
     "leave": "Beenden: {{name}}",
     "ask": {
       "research": "Was soll recherchiert werden?",
-      "workflow": "Was soll der Workflow tun?"
+      "workflow": "Was soll der Workflow tun?",
+      "side": "Was möchtest du fragen?"
     },
     "change": "Änderungen anfordern",
     "needsWeb": "Dafür ist eine Websuche nötig. Verbinde eine unter Plugins, am Computer in magenticX.",
@@ -191,6 +198,9 @@
     "none": "Keine passende Unterhaltung.",
     "unread": "neue Nachricht",
     "running": "arbeitet",
+    "aside": "nebenbei",
+    "showAside": "Nebenbei Gefragtes zu „{{title}}“ anzeigen",
+    "hideAside": "Nebenbei Gefragtes zu „{{title}}“ ausblenden",
     "today": "Heute",
     "yesterday": "Gestern",
     "week": "Letzte 7 Tage",
@@ -523,6 +533,7 @@
     "delete": "Löschen",
     "deleteTitle": "Unterhaltung löschen?",
     "deleteBody": "„{{title}}“ wird endgültig gelöscht, auch auf deinem Computer.",
+    "deleteAside": "Was nebenbei gefragt wurde, wird mit gelöscht.",
     "keep": "Behalten",
     "deleted": "Gelöscht",
     "problem": {

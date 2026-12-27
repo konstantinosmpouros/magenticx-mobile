@@ -2,6 +2,7 @@
 export {
   transformConversationDetail,
   transformConversationSummary,
+  transformSidebarRows,
 } from "../platform/shared/lib/consts/transforms/conversation";
 export { transformAgent } from "../platform/shared/lib/consts/transforms/agent";
 export { transformInferenceRun } from "../platform/shared/lib/consts/transforms/inference";

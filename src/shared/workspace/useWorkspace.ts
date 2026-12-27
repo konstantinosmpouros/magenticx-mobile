@@ -123,11 +123,15 @@ type Work = {
   front: string | null;
   /** The id the platform gave to a conversation that began here under another. */
   renamed: Record<string, string>;
+  /** Where a conversation was left, by its last message, as written or closed on this phone. Empty: closed. */
+  recaps: Record<string, string>;
 };
 
 type Workspace = Work & {
   /** Ask for the lists, again when they are already here. */
   load: () => Promise<void>;
+  /** Ask for them now, however young they are: something changed that only the platform knows whole. */
+  reload: () => Promise<void>;
   loadMore: () => Promise<void>;
   /** Forget everything: somebody else may sign in. */
   forget: () => void;
@@ -153,8 +157,15 @@ type Workspace = Work & {
   hide: (hidden: boolean) => void;
   /** The person has seen what is in it. */
   read: (conversationId: string) => void;
+  /** Remember what was written about where a conversation was left. Nothing: the person closed it. */
+  keepRecap: (messageId: string, text: string) => void;
   /** Start a conversation with the chosen agent and return its id. */
   begin: (text: string, files?: PickedFile[], manner?: Manner) => string;
+  /**
+   * Ask something beside a conversation, in a new one that stands under it. Its agent knows the
+   * other up to this message, also half written. Nothing changes there. Returns the new id.
+   */
+  aside: (parentId: string, messageId: string, text: string, files?: PickedFile[]) => string;
   /**
    * Say something in a conversation. While an answer is being written there it waits (queue.ts).
    * False when it cannot be said yet: what was said before is still on its way.
@@ -186,6 +197,7 @@ const NOTHING: Work = {
   hidden: false,
   front: null,
   renamed: {},
+  recaps: {},
 };
 
 type Live = {
@@ -239,16 +251,28 @@ const unlisted = ({ isPrivate, isArchived }: Pick<PlatformSummary, "isPrivate" |
   Boolean(isPrivate || isArchived);
 const sameRow = (before: ConversationSummary, now: ConversationSummary) =>
   (Object.keys(now) as (keyof ConversationSummary)[]).every((key) => before[key] === now[key]);
+/** The ones a part of the list is counted by. Those under another come with it, on top. */
+const counted = (rows: ConversationSummary[]) =>
+  rows.filter(({ pinned, parentId }) => !pinned && !parentId);
 /** The first part of the list is whole: there may be more after it. */
-const isFull = (first: ConversationSummary[]) =>
-  first.filter(({ pinned }) => !pinned).length === PAGE;
+const isFull = (first: ConversationSummary[]) => counted(first).length === PAGE;
 /** The rows brought before that come after this first part. One that belongs in it and is not there is gone. */
 const olderThan = (first: ConversationSummary[], before: ConversationSummary[]) => {
+  if (!isFull(first)) return [];
   const here = new Set(first.map(({ id }) => id));
-  const last = Math.min(...first.filter(({ pinned }) => !pinned).map(({ at }) => at));
-  return isFull(first)
-    ? before.filter(({ id, pinned, at }) => !pinned && at <= last && !here.has(id))
-    : [];
+  const known = new Set(before.map(({ id }) => id));
+  const last = Math.min(...counted(first).map(({ at }) => at));
+  const older = new Set(
+    counted(before)
+      .filter(({ id, at }) => at <= last && !here.has(id))
+      .map(({ id }) => id),
+  );
+  // One under another stays and goes with it. It also stays while the other was never brought.
+  const stays = ({ id, parentId }: ConversationSummary) =>
+    parentId
+      ? !here.has(id) && !here.has(parentId) && (older.has(parentId) || !known.has(parentId))
+      : older.has(id);
+  return before.filter(stays);
 };
 const stateAfter = (error: unknown): Loading =>
   error instanceof OfflineError ? "offline" : "failed";
@@ -303,7 +327,8 @@ export const useWorkspace = create<Workspace>()((set, get) => {
 
   /** The list's row for what the platform says. Whether it was read is known only here. */
   const rowOf = (
-    summary: Omit<PlatformSummary, "created_at" | "updated_at"> & { updated_at: string | Date },
+    summary: Omit<PlatformSummary, "created_at" | "updated_at"> &
+      Record<"created_at" | "updated_at", string | Date>,
     unread?: boolean,
   ): ConversationSummary => {
     const before = get().recent.find(({ id }) => id === summary.id);
@@ -318,12 +343,25 @@ export const useWorkspace = create<Workspace>()((set, get) => {
       unread: unread ?? (before ? before.unread || (before.running && !running) : false),
       running,
       reported: Boolean(summary.isReported),
+      began: new Date(summary.created_at).getTime() || 0,
+      parentId: summary.nestedParentId ?? undefined,
     };
     // A row that says the same is the same one, so it is not drawn again.
     return before && sameRow(before, row) ? before : row;
   };
-  const place = (row: ConversationSummary) =>
-    set(({ recent }) => ({ recent: [row, ...recent.filter(({ id }) => id !== row.id)] }));
+  /** At the top of the list. What is said under another conversation brings that one up with it. */
+  const place = (row: ConversationSummary) => {
+    const parent = get().recent.find(({ id }) => id === row.parentId);
+    set(({ recent }) => ({
+      recent: [
+        ...(parent ? [{ ...parent, at: Math.max(parent.at, row.at) }] : []),
+        row,
+        ...recent.filter(({ id }) => id !== row.id && id !== parent?.id),
+      ],
+    }));
+    // Older than the part of the list that is here, until now.
+    if (row.parentId && !parent) void get().reload();
+  };
 
   const changeWaiting = (id: string, edit: Partial<WaitingItem>) =>
     set(({ waiting }) => ({
@@ -515,6 +553,7 @@ export const useWorkspace = create<Workspace>()((set, get) => {
       const conversation: Conversation = {
         ...{ id, saved: true, state: "ready", tree, mode: detail.approvalMode ?? undefined },
         ...{ title: detail.title, private: detail.isPrivate, archived: detail.isArchived },
+        parentId: detail.nestedParentId ?? undefined,
         messages: [
           ...messages,
           ...before.messages.filter((item) => item.id !== message?.id && unsent(item)),
@@ -543,11 +582,13 @@ export const useWorkspace = create<Workspace>()((set, get) => {
       const last = before.messages.findLast((item) => !unsent(item));
       const effort = message.spoken ? undefined : await effortFor(userId(), agentId);
       const said = timesHeard(conversationId);
+      const { parentId, askedAt } = before;
       const outcome = await sendMessage(userId(), {
         ...{ agentId, text, command, effort, hidden: before.private },
         files: message.files ?? [],
         spoken: message.spoken,
         after: before.saved && last ? { conversationId, messageId: last.id } : undefined,
+        beside: parentId && askedAt ? { conversationId: parentId, messageId: askedAt } : undefined,
         edits: message.edits ? { conversationId, messageId: message.edits } : undefined,
       });
       if (mine !== person) return;
@@ -618,6 +659,10 @@ export const useWorkspace = create<Workspace>()((set, get) => {
         if (mine === person && get().state !== "ready") set({ state: stateAfter(error) });
       }
     },
+    reload: () => {
+      listed = 0;
+      return get().load();
+    },
     look: async () => {
       const mine = person;
       void lookAtTasks().catch(() => undefined);
@@ -641,10 +686,8 @@ export const useWorkspace = create<Workspace>()((set, get) => {
           else follow(conversationId, id);
         // It began on another device after the list was brought.
         const { recent } = get();
-        if (found.some((run) => !recent.some(({ id }) => id === run.conversationId))) {
-          listed = 0;
-          await get().load();
-        }
+        if (found.some((run) => !recent.some(({ id }) => id === run.conversationId)))
+          await get().reload();
       } catch {
         // It looks again in a while.
       }
@@ -665,7 +708,7 @@ export const useWorkspace = create<Workspace>()((set, get) => {
               ...recent,
               ...rows.filter(({ id }) => !known.has(id)).map((row) => rowOf(row)),
             ],
-            more: rows.length === PAGE,
+            more: rows.filter(({ nestedParentId }) => !nestedParentId).length === PAGE,
           };
         });
       } catch {
@@ -724,6 +767,7 @@ export const useWorkspace = create<Workspace>()((set, get) => {
           tree,
           state: "ready",
           ...{ title: detail.title, private: detail.isPrivate, archived: detail.isArchived },
+          parentId: detail.nestedParentId ?? undefined,
           agent: { id: agent.id, name: agent.name },
           mode: detail.approvalMode ?? undefined,
           messages: [...lineFrom(now, tree, leaf).map(withLive), ...now.messages.filter(unsent)],
@@ -797,6 +841,8 @@ export const useWorkspace = create<Workspace>()((set, get) => {
           ? { recent: recent.map((item) => (item.id === id ? { ...item, unread: false } : item)) }
           : work;
       }),
+    keepRecap: (messageId, text) =>
+      set(({ recaps }) => ({ recaps: { ...recaps, [messageId]: text } })),
     decide: async (id, decisions) => {
       const item = get().waiting.find((waiting) => waiting.id === id);
       if (item?.kind !== "approval" || item.sending) return false;
@@ -837,6 +883,19 @@ export const useWorkspace = create<Workspace>()((set, get) => {
         },
       }));
       get().send(id, text, files, manner);
+      return id;
+    },
+    aside: (parentId, askedAt, text, files) => {
+      const id = nextId();
+      set(({ conversations }) => {
+        const { agent, private: hidden } = conversations[parentId];
+        const beside: Conversation = {
+          ...{ id, messages: [], tree: [], saved: false, state: "ready" },
+          ...{ agent, private: hidden, parentId, askedAt },
+        };
+        return { conversations: { ...conversations, [id]: beside } };
+      });
+      get().send(id, text, files);
       return id;
     },
     send: (conversationId, text, files = [], manner = {}) => {

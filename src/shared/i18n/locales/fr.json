@@ -50,6 +50,8 @@
     "send": "Envoyer",
     "empty": "De quoi avez-vous besoin ?",
     "missing": "Cette conversation n’existe plus.",
+    "parent": "Conversation principale",
+    "backTo": "Retour à « {{title}} »",
     "thinking": "Réflexion",
     "message": "Message",
     "stop": "Arrêter",
@@ -95,10 +97,15 @@
     "research": "Recherche",
     "deep": "Recherche approfondie",
     "workflow": "Workflow",
+    "side": "Question à part",
+    "sideShort": "À part",
+    "sideLine": "Dans une petite conversation à elle",
+    "alreadyAside": "Tu es déjà à part. Écris simplement ta question ici.",
     "leave": "Quitter : {{name}}",
     "ask": {
       "research": "Que faut-il rechercher ?",
-      "workflow": "Que doit faire le workflow ?"
+      "workflow": "Que doit faire le workflow ?",
+      "side": "Que veux-tu demander ?"
     },
     "change": "Demander des modifications",
     "needsWeb": "La recherche web est requise. Connectez-en une dans Plugins, dans magenticX sur votre ordinateur.",
@@ -191,6 +198,9 @@
     "none": "Aucune conversation trouvée.",
     "unread": "nouveau message",
     "running": "en cours",
+    "aside": "à part",
+    "showAside": "Afficher les questions à part de « {{title}} »",
+    "hideAside": "Masquer les questions à part de « {{title}} »",
     "today": "Aujourd’hui",
     "yesterday": "Hier",
     "week": "7 derniers jours",
@@ -523,6 +533,7 @@
     "delete": "Supprimer",
     "deleteTitle": "Supprimer la conversation ?",
     "deleteBody": "« {{title}} » sera définitivement supprimée, sur votre ordinateur aussi.",
+    "deleteAside": "Les questions posées à part partent avec elle.",
     "keep": "Conserver",
     "deleted": "Supprimée",
     "problem": {

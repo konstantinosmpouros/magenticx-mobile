@@ -18,10 +18,12 @@ import { useTheme } from "@/shared/theme/useTheme";
 import { Face } from "@/shared/ui/Face";
 import { Icon } from "@/shared/ui/Icon";
 import { LoadState } from "@/shared/ui/LoadState";
+import { useOpen } from "@/shared/ui/manage";
 import { usePanels } from "@/shared/ui/panels";
 import { Txt } from "@/shared/ui/Txt";
 import { useWorkspace } from "@/shared/workspace";
 
+import { turnFold, useFolded } from "../hooks/useFolded";
 import { byDay } from "../search";
 import { ConversationRow } from "./ConversationRow";
 
@@ -31,6 +33,8 @@ export function ConversationsPanel() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const recent = useWorkspace((work) => work.recent);
+  const folded = useFolded();
+  const goTo = useOpen();
   const state = useWorkspace((work) => work.state);
   const more = useWorkspace((work) => work.more);
   const load = useWorkspace((work) => work.load);
@@ -57,11 +61,9 @@ export function ConversationsPanel() {
     setQuery("");
     closeAll();
   };
-  // A conversation lies on home, so back from it never walks through the ones read before.
   const open = (id: string) => {
     leave();
-    router.dismissTo("/");
-    router.push(`/chat/${id}`);
+    goTo(id);
   };
 
   return (
@@ -70,6 +72,8 @@ export function ConversationsPanel() {
         <Icon name="find" color={colors.muted} />
         <TextInput
           accessibilityLabel={t("chats.search")}
+          // Android gives the cursor of a field that goes away to the next one it finds, also a hidden one.
+          editable={opened}
           placeholder={t("chats.search")}
           placeholderTextColor={colors.muted}
           selectionColor={colors.muted}
@@ -98,10 +102,15 @@ export function ConversationsPanel() {
       </Pressable>
       <SectionList
         style={styles.list}
-        sections={byDay(recent, query)}
-        keyExtractor={(item) => item.id}
-        renderItem={({ item }) => (
-          <ConversationRow item={item} moves={opened && item.running} onOpen={open} />
+        sections={byDay(recent, query, folded)}
+        keyExtractor={({ item }) => item.id}
+        renderItem={({ item: line }) => (
+          <ConversationRow
+            {...line}
+            moves={opened && line.running}
+            onOpen={open}
+            onFold={turnFold}
+          />
         )}
         renderSectionHeader={({ section }) => (
           <Txt variant="small" color="muted" accessibilityRole="header" style={styles.day}>
