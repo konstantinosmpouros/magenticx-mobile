@@ -21,7 +21,6 @@ const LIST = [
   command("deep-research", "agent", { available: false, unavailableCode: "web_search" }),
   command("explain", "prompt"),
   command("my-way", "prompt", { source: "skill" }),
-  command("btw", "action", { argumentHint: "[your question]" }),
   command("compact", "action"),
 ];
 const message = (id: string, sender: string, more = {}) => ({
@@ -63,9 +62,9 @@ beforeEach(async () => {
   useWorkspace.setState({ agent: "a1" });
 });
 
-const aimed = async (id?: string, offered = 4) => {
+const aimed = async (id?: string) => {
   const { result } = await renderHook(() => useAim(id));
-  await waitFor(() => expect(result.current.commands).toHaveLength(offered));
+  await waitFor(() => expect(result.current.commands).toHaveLength(4));
   return result;
 };
 
@@ -98,7 +97,7 @@ it("reads a command that was written, and only one the agent has", async () => {
 
 it("goes on with the research of the last answer, until the person leaves it", async () => {
   researched();
-  const now = await aimed("c1", 5);
+  const now = await aimed("c1");
   expect(now.current.aim).toMatchObject({
     ...{ command: "research", placeholder: "Ask for changes" },
   });
@@ -109,17 +108,4 @@ it("goes on with the research of the last answer, until the person leaves it", a
   // Chosen again, it is the same research and not a new one.
   await act(async () => now.current.toggle({ name: "research", kind: "agent" }));
   expect(now.current.direct("Shorter")).toEqual({ text: "Shorter", to: "deep" });
-});
-
-it("asks on the side only where there is a conversation", async () => {
-  const home = await aimed();
-  expect(home.current.commands.map(({ name }) => name)).not.toContain("btw");
-  expect(home.current.direct("/btw why")).toEqual({ text: "/btw why" });
-
-  researched();
-  const now = await aimed("c1", 5);
-  expect(now.current.direct("/btw why")).toEqual({ text: "why", command: "btw" });
-  await act(async () => now.current.toggle({ name: "btw", kind: "action" }));
-  expect(now.current.aim).toMatchObject({ label: "On the side", icon: "commentReply" });
-  expect(now.current.direct("why")).toEqual({ text: "why", command: "btw" });
 });

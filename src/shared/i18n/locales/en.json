@@ -66,13 +66,6 @@
     "compacting": "Summarizing earlier messages",
     "expired_one": "It waited {{count}} minute for your answer and closed. Send your message again.",
     "expired_other": "It waited {{count}} minutes for your answer and closed. Send your message again.",
-    "side": {
-      "answering": "Answering…",
-      "failed": "It could not answer.",
-      "limit": "Too many questions. Wait a minute.",
-      "close": "Close the answer",
-      "wordsOnly": "A question on the side takes only words."
-    },
     "recap": {
       "title": "Where we left off",
       "close": "Close the summary"
@@ -102,14 +95,10 @@
     "research": "Research",
     "deep": "Deep research",
     "workflow": "Workflow",
-    "side": "Ask on the side",
-    "sideShort": "On the side",
-    "sideLine": "It stays out of the conversation",
     "leave": "Leave: {{name}}",
     "ask": {
       "research": "What should it look into?",
-      "workflow": "What should the workflow do?",
-      "side": "What do you want to ask?"
+      "workflow": "What should the workflow do?"
     },
     "change": "Ask for changes",
     "needsWeb": "It needs web search. Connect one under Plugins, in magenticX on your computer.",

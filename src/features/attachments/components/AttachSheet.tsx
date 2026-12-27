@@ -8,7 +8,7 @@ import { Pressable, StyleSheet, View } from "react-native";
 
 import { APPROVAL_MODES, filterCommands, type ApprovalMode, type SlashCommand } from "@/core";
 import { useDraftFiles } from "@/shared/attachments";
-import { aboutOf, lookOf, refusalOf, RESEARCHES, SIDE, useAim } from "@/shared/commands";
+import { aboutOf, lookOf, refusalOf, RESEARCHES, useAim } from "@/shared/commands";
 import { radius } from "@/shared/theme/tokens";
 import { useTheme } from "@/shared/theme/useTheme";
 import { Choice } from "@/shared/ui/Choice";
@@ -106,12 +106,11 @@ function AttachPages({ listing, onPage, onDone }: AttachPagesProps) {
     onDone();
   };
 
-  /** The ones with a place of their own, each with its line under it. */
-  const first = [SIDE, ...RESEARCHES].flatMap(
+  const researches = RESEARCHES.flatMap(
     (name) => commands.find((item) => item.name === name) ?? [],
   );
   const others = filterCommands(
-    commands.filter((command) => !first.includes(command)),
+    commands.filter(({ name }) => !RESEARCHES.includes(name)),
     "",
   );
   if (listing)
@@ -138,17 +137,11 @@ function AttachPages({ listing, onPage, onDone }: AttachPagesProps) {
       {commands.length > 0 ? (
         <>
           <View style={[styles.line, { backgroundColor: colors.line }]} />
-          {first.map((command) => (
+          {researches.map((command) => (
             <Line
               key={command.name}
               {...lookOf(command.name, t)}
-              line={
-                command.available
-                  ? command.name === SIDE
-                    ? t("commands.sideLine")
-                    : undefined
-                  : refusalOf(command, t)
-              }
+              line={command.available ? undefined : refusalOf(command, t)}
               off={!command.available}
               on={aim?.command === command.name}
               onPress={() => take(command)}

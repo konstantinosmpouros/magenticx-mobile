@@ -66,13 +66,6 @@
     "compacting": "Fasst ältere Nachrichten zusammen",
     "expired_one": "Hat {{count}} Minute auf deine Antwort gewartet und wurde geschlossen. Sende deine Nachricht erneut.",
     "expired_other": "Hat {{count}} Minuten auf deine Antwort gewartet und wurde geschlossen. Sende deine Nachricht erneut.",
-    "side": {
-      "answering": "Antwortet…",
-      "failed": "Eine Antwort war nicht möglich.",
-      "limit": "Zu viele Fragen. Warte eine Minute.",
-      "close": "Antwort schließen",
-      "wordsOnly": "Eine Frage nebenbei nimmt nur Text."
-    },
     "recap": {
       "title": "Wo wir stehen geblieben sind",
       "close": "Zusammenfassung schließen"
@@ -102,14 +95,10 @@
     "research": "Recherche",
     "deep": "Tiefenrecherche",
     "workflow": "Workflow",
-    "side": "Nebenbei fragen",
-    "sideShort": "Nebenbei",
-    "sideLine": "Bleibt außerhalb der Unterhaltung",
     "leave": "Beenden: {{name}}",
     "ask": {
       "research": "Was soll recherchiert werden?",
-      "workflow": "Was soll der Workflow tun?",
-      "side": "Was möchtest du fragen?"
+      "workflow": "Was soll der Workflow tun?"
     },
     "change": "Änderungen anfordern",
     "needsWeb": "Dafür ist eine Websuche nötig. Verbinde eine unter Plugins, am Computer in magenticX.",

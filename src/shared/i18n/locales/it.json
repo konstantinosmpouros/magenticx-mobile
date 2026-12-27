@@ -66,13 +66,6 @@
     "compacting": "Riassunto dei messaggi precedenti",
     "expired_one": "L'agente ha atteso la tua risposta per {{count}} minuto e si è fermato. Invia di nuovo il messaggio.",
     "expired_other": "L'agente ha atteso la tua risposta per {{count}} minuti e si è fermato. Invia di nuovo il messaggio.",
-    "side": {
-      "answering": "Sta rispondendo…",
-      "failed": "Non è riuscito a rispondere.",
-      "limit": "Troppe domande. Aspetta un minuto.",
-      "close": "Chiudi la risposta",
-      "wordsOnly": "Una domanda a parte accetta solo testo."
-    },
     "recap": {
       "title": "Dove eravamo rimasti",
       "close": "Chiudi il riepilogo"
@@ -102,14 +95,10 @@
     "research": "Ricerca",
     "deep": "Ricerca approfondita",
     "workflow": "Workflow",
-    "side": "Domanda a parte",
-    "sideShort": "A parte",
-    "sideLine": "Non entra nella conversazione",
     "leave": "Esci: {{name}}",
     "ask": {
       "research": "Cosa deve ricercare?",
-      "workflow": "Cosa deve fare il workflow?",
-      "side": "Cosa vuoi chiedere?"
+      "workflow": "Cosa deve fare il workflow?"
     },
     "change": "Chiedi modifiche",
     "needsWeb": "Serve la ricerca web. Connettine una in Plugin, in magenticX sul computer.",

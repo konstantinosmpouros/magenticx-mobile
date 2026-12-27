@@ -66,13 +66,6 @@
     "compacting": "Resumindo as mensagens anteriores",
     "expired_one": "Esperou sua resposta por {{count}} minuto e fechou. Envie sua mensagem novamente.",
     "expired_other": "Esperou sua resposta por {{count}} minutos e fechou. Envie sua mensagem novamente.",
-    "side": {
-      "answering": "Respondendo…",
-      "failed": "Não foi possível responder.",
-      "limit": "Muitas perguntas. Espere um minuto.",
-      "close": "Fechar a resposta",
-      "wordsOnly": "Uma pergunta à parte aceita apenas texto."
-    },
     "recap": {
       "title": "Onde paramos",
       "close": "Fechar o resumo"
@@ -102,14 +95,10 @@
     "research": "Pesquisa",
     "deep": "Pesquisa aprofundada",
     "workflow": "Fluxo de trabalho",
-    "side": "Pergunta à parte",
-    "sideShort": "À parte",
-    "sideLine": "Não entra na conversa",
     "leave": "Sair de: {{name}}",
     "ask": {
       "research": "O que ele deve pesquisar?",
-      "workflow": "O que o fluxo de trabalho deve fazer?",
-      "side": "O que você quer perguntar?"
+      "workflow": "O que o fluxo de trabalho deve fazer?"
     },
     "change": "Pedir alterações",
     "needsWeb": "Precisa de pesquisa na web. Conecte uma em Plugins, no magenticX pelo computador.",

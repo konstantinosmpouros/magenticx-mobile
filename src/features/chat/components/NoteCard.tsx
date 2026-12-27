@@ -1,9 +1,8 @@
 /**
- * What the agent says beside the conversation, over the bar: the answer to a question on the
- * side, or where an old conversation was left. A long one rolls inside it.
+ * What the agent says beside the conversation, over the bar: where an old one was left. A long
+ * note rolls inside it.
  */
 import { useState } from "react";
-import { useTranslation } from "react-i18next";
 import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
 import Animated, { FadeIn, FadeOut } from "react-native-reanimated";
 import Svg, { Defs, LinearGradient, Rect, Stop } from "react-native-svg";
@@ -31,28 +30,13 @@ export function useNoteHeight(): [number, (needed: number) => void] {
 
 type NoteCardProps = {
   title: string;
-  /** What it says. Without it there is only the line. */
-  text?: string;
-  /** Said quietly in place of the text: it is being written, or why it is not. */
-  line?: string;
+  text: string;
   closeLabel: string;
   onClose: () => void;
-  onCopy?: () => void;
-  onAgain?: () => void;
   onNeeds: (height: number) => void;
 };
 
-export function NoteCard({
-  title,
-  text,
-  line,
-  closeLabel,
-  onClose,
-  onCopy,
-  onAgain,
-  onNeeds,
-}: NoteCardProps) {
-  const { t } = useTranslation();
+export function NoteCard({ title, text, closeLabel, onClose, onNeeds }: NoteCardProps) {
   const { colors } = useTheme();
   const [head, setHead] = useState(0);
   const [body, setBody] = useState(0);
@@ -83,7 +67,6 @@ export function NoteCard({
         >
           {title}
         </Txt>
-        {onCopy ? <Mark icon="copy" label={t("actions.copy")} onPress={onCopy} /> : null}
         <Mark icon="close" label={closeLabel} onPress={onClose} />
       </View>
       <View style={styles.room} onLayout={(event) => setRoom(event.nativeEvent.layout.height)}>
@@ -96,24 +79,7 @@ export function NoteCard({
           }}
         >
           <View accessibilityLiveRegion="polite" style={styles.words}>
-            {text === undefined ? null : <Markdown text={text} />}
-            {line === undefined ? null : (
-              <View style={styles.line}>
-                <Txt color="muted" style={styles.said}>
-                  {line}
-                </Txt>
-                {onAgain ? (
-                  <Pressable
-                    accessibilityRole="button"
-                    onPress={onAgain}
-                    hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
-                    style={({ pressed }) => ({ opacity: pressed ? 0.5 : 1 })}
-                  >
-                    <Txt variant="label">{t("load.again")}</Txt>
-                  </Pressable>
-                ) : null}
-              </View>
-            )}
+            <Markdown text={text} />
           </View>
         </ScrollView>
         {rolls ? (
@@ -153,7 +119,5 @@ const styles = StyleSheet.create({
   title: { flex: 1 },
   room: { flex: 1, marginTop: GAP },
   words: { paddingHorizontal: 18, paddingBottom: BOTTOM },
-  line: { flexDirection: "row", alignItems: "center", gap: 12 },
-  said: { flex: 1 },
   fade: { position: "absolute", left: 0, right: 0, bottom: 0 },
 });

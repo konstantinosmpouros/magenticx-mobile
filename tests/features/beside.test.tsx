@@ -1,4 +1,4 @@
-/** What the agent says beside a conversation, over the bar: a question on the side, and where it was left. */
+/** What the agent says beside a conversation, over the bar: where it was left. */
 import { act, render, screen, userEvent } from "@testing-library/react-native";
 import { View } from "react-native";
 
@@ -10,7 +10,7 @@ import { SessionAnswerSchema, useSession } from "@/shared/session";
 import { useDockStore } from "@/shared/ui/dock/dockStore";
 import { useWorkspace, type Conversation } from "@/shared/workspace";
 
-import { answer, platform, Refusal } from "../platform";
+import { answer, platform } from "../platform";
 
 jest.mock("expo-secure-store", () => jest.requireActual("../platform").secureStore);
 jest.mock("expo-router", () => ({
@@ -19,7 +19,6 @@ jest.mock("expo-router", () => ({
 }));
 
 const DAY = 24 * 60 * 60 * 1000;
-const SIDE = "/conversations/u1/c1/side-question";
 const RECAP = "/conversations/u1/c1/recap";
 const asked = (path: string) => platform.calls.filter((call) => call.path === path);
 
@@ -50,19 +49,17 @@ function Over() {
   const above = useDockStore(({ config }) => config?.above);
   return above ? <View testID="over">{above.content}</View> : null;
 }
-const show = (answering = false) =>
+const show = () =>
   render(
     <>
       <ChatDock
         conversationId="c1"
         agentId="a1"
-        answering={answering}
+        answering={false}
         question={undefined}
         mood="idle"
         aim={null}
-        direct={(text) =>
-          text.startsWith("/btw") ? { text: text.slice(4).trim(), command: "btw" } : { text }
-        }
+        direct={(text) => ({ text })}
         editing={null}
         onEditing={jest.fn()}
         onSent={jest.fn()}
@@ -70,48 +67,12 @@ const show = (answering = false) =>
       <Over />
     </>,
   );
-const say = (text: string) =>
-  act(async () => useDockStore.getState().config?.composer?.onSend(text, []));
-
 beforeAll(() => startI18n());
 beforeEach(async () => {
-  platform.reset({ [SIDE]: () => ({ answer: "Because of the tilt." }) });
+  platform.reset({});
   await useSession.getState().admit(SessionAnswerSchema.parse(answer("1")), "microsoft");
   useSession.getState().open();
   talk(["m1", "m2"]);
-});
-
-it("answers a question on the side, and leaves the conversation as it is", async () => {
-  // Also while an answer is being written.
-  await show(true);
-  await say("/btw Why south?");
-  expect(asked(SIDE)[0].body).toEqual({ leafMessageId: "m2", question: "Why south?" });
-  expect(await screen.findByText("Because of the tilt.")).toBeTruthy();
-  expect(screen.getByText("Why south?")).toBeTruthy();
-  expect(useWorkspace.getState().conversations.c1.messages).toHaveLength(2);
-  expect(asked("/inference/runs/u1/start")).toHaveLength(0);
-
-  // It was read: it goes when the conversation goes on.
-  await act(async () => talk(["m1", "m2", "m3"]));
-  expect(screen.queryByTestId("over")).toBeNull();
-});
-
-it("says why it could not answer, and tries again", async () => {
-  platform.answers[SIDE] = () => new Refusal(429, "rate_limited");
-  await show();
-  await say("/btw Why?");
-  expect(await screen.findByText("Too many questions. Wait a minute.")).toBeTruthy();
-  platform.answers[SIDE] = () => ({ answer: "Now I can." });
-  await userEvent.press(screen.getByRole("button", { name: "Try again" }));
-  expect(await screen.findByText("Now I can.")).toBeTruthy();
-  await userEvent.press(screen.getByRole("button", { name: "Close the answer" }));
-  expect(screen.queryByTestId("over")).toBeNull();
-});
-
-it("does not send a question on the side without its words", async () => {
-  await show();
-  await say("/btw");
-  expect(asked(SIDE)).toHaveLength(0);
 });
 
 describe("where it was left", () => {
@@ -145,17 +106,6 @@ describe("where it was left", () => {
     await show();
     await stay();
     expect(asked(RECAP)).toHaveLength(0);
-  });
-
-  it("gives way to a question on the side", async () => {
-    platform.answers[RECAP] = () => ({ recap: "You were choosing panels." });
-    talk(["m1", "m2"], 3);
-    await show();
-    await stay();
-    await say("/btw Why south?");
-    await stay();
-    expect(screen.getByText("Because of the tilt.")).toBeTruthy();
-    expect(screen.queryByText("You were choosing panels.")).toBeNull();
   });
 });
 

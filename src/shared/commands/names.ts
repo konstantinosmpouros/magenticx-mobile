@@ -5,7 +5,4 @@ export const RESEARCH = researchCommandSpec("research").command;
 export const DEEP_RESEARCH = researchCommandSpec("deep").command;
 export const WORKFLOW = WORKFLOW_COMMAND_SPEC.command;
 
-/** A quick question beside the conversation. It is asked at once and is never a message. */
-export const SIDE = "btw";
-
 export const RESEARCHES: string[] = [RESEARCH, DEEP_RESEARCH];

@@ -76,7 +76,6 @@ export {
 } from "./platform/shared/lib/api/paths";
 export {
   archiveConversation,
-  askSideQuestion,
   closeRecap,
   compactConversation,
   deleteConversation,

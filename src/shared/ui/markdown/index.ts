@@ -11,4 +11,3 @@ export {
 export { isWeb, openLink } from "./link";
 export { Markdown } from "./Markdown";
 export { Table, tableOf } from "./Table";
-export { useCopy } from "./useCopy";

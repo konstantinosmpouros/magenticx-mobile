@@ -90,7 +90,7 @@ A screen says what the dock shows with `useDock(...)`. The dock is drawn once, a
 | The dots of a conversation, or its line in the list, held | Pin, rename, share, find in it, delete. Delete asks once more |
 
 - **What is written while an answer is being written waits**, in a quiet box over the bar: it stands still while the answer grows. Each one can be taken back into the bar, and all of them can be sent now, which stops the answer. The button that stops and the one that sends stand side by side.
-- **What is said beside the conversation is a card over the bar**, not a message: the answer to a question on the side, or where an old conversation was left. One at a time, closed with its ✕, gone when the conversation goes on. It grows with its words up to about a third of the screen, then rolls and fades at its end.
+- **What is said beside the conversation is a card over the bar**, not a message: where an old conversation was left. Closed with its ✕, gone when the conversation goes on. It grows with its words up to about a third of the screen, then rolls and fades at its end.
 - **A long list folds into months.** The newest is open, the others are one line with their count. The page rolls as one, never a list inside it.
 - **Editing happens in the bar**, with the old words in it and a cross that leaves everything as it was. The draft that was there waits and comes back.
 - **Nothing said before is lost**: a message edited, or an answer given again, keeps its earlier versions behind `‹ 1/2 ›`.

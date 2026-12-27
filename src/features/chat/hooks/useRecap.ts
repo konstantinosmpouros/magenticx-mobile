@@ -21,19 +21,16 @@ type RecapOptions = {
   leftAt: number;
   /** Not now, and not here: an answer is being written, or the conversation is private. */
   quiet: boolean;
-  /** Something else speaks over the bar: it gives way for good. */
-  replaced: boolean;
 };
 
-export function useRecap({ conversationId, leaf, leftAt, quiet, replaced }: RecapOptions) {
+export function useRecap({ conversationId, leaf, leftAt, quiet }: RecapOptions) {
   const [recap, setRecap] = useState<Recap | null>(null);
   /** The version it opened on. Looking through the others asks nothing. */
   const [first, setFirst] = useState(leaf);
   const [gone, setGone] = useState(false);
   // Adjusted while rendering: these are remembered from the moment they are seen.
   if (first === undefined && leaf !== undefined) setFirst(leaf);
-  if (!gone && (replaced || (leaf !== undefined && first !== undefined && leaf !== first)))
-    setGone(true);
+  if (!gone && leaf !== undefined && first !== undefined && leaf !== first) setGone(true);
 
   const wanted = !gone && !quiet && recap === null ? leaf : undefined;
   useEffect(() => {
