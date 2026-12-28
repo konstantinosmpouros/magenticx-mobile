@@ -17,6 +17,7 @@ import {
   getLastApprovalMode,
   getSidebarConversations,
   isAskUserAnswered,
+  isActiveRun,
   isDecisionInFlight,
   markDecisionSent,
   mergeRunEvent,
@@ -613,12 +614,48 @@ export const useWorkspace = create<Workspace>()((set, get) => {
     }
   };
 
+  /** An agent put its hand to the person's conversations: the list and the open titles follow at once. */
+  const moved = (changed: PlatformSummary[], run: InferenceRun | null) => {
+    const gone = new Set(changed.filter(({ isArchived }) => isArchived).map(({ id }) => id));
+    set(({ recent }) => ({
+      // The ones under it go where it goes.
+      recent: recent.filter(({ id, parentId }) => !gone.has(id) && !gone.has(parentId ?? "")),
+    }));
+    let unknown = false;
+    for (const summary of changed) {
+      const { id, title, isArchived } = summary;
+      change(id, (now) => ({ ...now, title: title ?? now.title, archived: isArchived }));
+      if (unlisted(summary)) continue;
+      const { recent } = get();
+      const before = recent.find((row) => row.id === id);
+      // Whether its answer is on its way is known better here.
+      const row = {
+        ...rowOf(summary),
+        running: before?.running ?? (run?.conversationId === id && isActiveRun(run)),
+      };
+      if (before) set({ recent: recent.map((other) => (other.id === id ? row : other)) });
+      else if (recent.some((other) => other.id === row.parentId)) place(row);
+      else unknown = true;
+    }
+    // On a part of the list that is not here, or back from the archive.
+    if (unknown) void get().reload();
+    if (run && isActiveRun(run) && beside(get().front).length < LISTEN_BESIDE)
+      follow(run.conversationId, run.id);
+  };
+
   tellAboutTasks({
     changed: waitTasks,
+    moved,
     missed: (conversationId) => void catchUp(conversationId),
     // Its message is new too, so the conversation is read. One asked for here brings itself.
     began: ({ id, conversationId }) => {
       if (!isDrawn(conversationId, id)) void catchUp(conversationId);
+      // What an agent began elsewhere may have ended without a word here, and be what it goes on with.
+      const heard = new Set([...live.values()].map((entry) => entry.conversationId));
+      if (
+        get().recent.some((row) => row.running && row.id !== conversationId && !heard.has(row.id))
+      )
+        void get().reload();
     },
   });
 

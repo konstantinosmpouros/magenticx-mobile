@@ -20,7 +20,7 @@ import {
   toConversationChannelFrame,
   toTaskSocketFrame,
 } from "../schemas";
-import { transformInferenceRun } from "@/core/adapters/consts";
+import { transformConversationSummary, transformInferenceRun } from "@/core/adapters/consts";
 import { toResumeWireBody, type ResumeInferenceRunBody } from "./inference";
 import { CONVERSATIONS_BASE_PATH, TASKS_BASE_PATH } from "./paths";
 import { runReconnectingStream } from "@/core/adapters/stream";
@@ -122,6 +122,14 @@ export function connectConversationChannel(
             type: "run_started",
             run: transformInferenceRun(frame.run),
             fromQueue: frame.fromQueue,
+          });
+          return;
+        }
+        if (frame.type === "conversations") {
+          onFrame({
+            type: "conversations",
+            conversations: frame.conversations.map(transformConversationSummary),
+            run: frame.run ? transformInferenceRun(frame.run) : null,
           });
           return;
         }

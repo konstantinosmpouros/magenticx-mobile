@@ -12,6 +12,8 @@ import {
   mcpFailure,
   parseCommentListing,
   parseCommentToolResult,
+  parseConversationChange,
+  parseConversationList,
   parseGrep,
   parsePastChats,
   parsePathList,
@@ -32,7 +34,16 @@ import { Command } from "./Command";
 import { Change, Files, FileText, NotChanged, Searched, SkillParts } from "./files";
 import { Pictures, uriOf } from "./Pictures";
 import { Request, Result } from "./Result";
-import { Comment, Comments, NotCommented, PastChats, TaskAnswer, TaskList } from "./words";
+import {
+  Comment,
+  Comments,
+  ConversationList,
+  ConversationsChanged,
+  NotCommented,
+  PastChats,
+  TaskAnswer,
+  TaskList,
+} from "./words";
 
 /** A failure a line cannot hold. */
 const LONG_FAILURE = 120;
@@ -78,6 +89,20 @@ export function toolPage(tool: TimelineToolExecution): ReactNode {
       const hits = parsePastChats(result);
       return hits?.length ? <PastChats hits={hits} /> : null;
     }
+    case "rename_conversations":
+    case "pin_conversations":
+    case "archive_conversations": {
+      const change = parseConversationChange(result);
+      if (!change) return null;
+      const { done, skipped } = change;
+      // The step names a single one itself.
+      const said = skipped.length === 0 && done.length < 2 && !done[0]?.was;
+      return said ? null : <ConversationsChanged {...change} />;
+    }
+    case "list_conversations": {
+      const rows = parseConversationList(result)?.rows;
+      return rows?.length ? <ConversationList rows={rows} /> : null;
+    }
     case "remember": {
       const kept = undoDoubleEscaping(text("content") || text("summary"));
       return kept ? <Markdown text={kept} /> : null;
@@ -109,6 +134,7 @@ export function toolPage(tool: TimelineToolExecution): ReactNode {
       return outcome?.ok === false ? <Quiet>{outcome.reason}</Quiet> : null;
     }
     case "forget":
+    case "start_conversation":
     case "cancel_async_task":
       return null;
     default:

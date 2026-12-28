@@ -19,7 +19,7 @@ import { Txt } from "@/shared/ui/Txt";
 import { useTasks } from "@/shared/workspace";
 
 import { drawnBlocks, workLine } from "../answer";
-import { useHeard } from "../hooks/useHeard";
+import { useEnded, useHeard } from "../hooks/useHeard";
 import { ServerNames } from "../hooks/useServers";
 import { Sources } from "../hooks/useSources";
 import { usePlace } from "../look";
@@ -29,6 +29,7 @@ import { FileCard } from "./FileCard";
 import { HelperCard, TaskCard, titled } from "./HelperCard";
 import { ResearchCard } from "./ResearchCard";
 import { sourceChip } from "./SourceChip";
+import { EndedRow, StartedRow } from "./StartedRow";
 import { Steps } from "./Steps";
 import { Received, Talk } from "./TalkRow";
 import { webPicture } from "./WebPicture";
@@ -47,11 +48,13 @@ export function AnswerBlocks({ timeline, running }: AnswerBlocksProps) {
     groupHasRunningTask(trees[conversationId]?.tasks, messageId ? [messageId] : []),
   );
   const serverOf = use(ServerNames);
+  const ended = useEnded(conversationId, messageId);
   const blocks = [...useHeard(conversationId, messageId), ...drawnBlocks(timeline, running)];
   const split = running || waits ? null : splitWorkedBlocks(blocks, true);
   const shown = split ? split.final.map((index) => blocks[index]) : blocks;
   return (
     <>
+      {ended ? <EndedRow {...ended} /> : null}
       {split ? <WorkLine label={workLine(timeline, t, serverOf)} /> : null}
       <Blocks blocks={shown} timeline={timeline} running={running} />
     </>
@@ -144,6 +147,8 @@ function BlockView({ block, after, timeline, running, steps = false }: BlockView
       return <Received {...block} />;
     case "agent_talk":
       return <Talk tool={block.tool} />;
+    case "started_conversation":
+      return <StartedRow tool={block.tool} />;
   }
 }
 

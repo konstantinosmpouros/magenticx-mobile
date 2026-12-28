@@ -57,13 +57,17 @@ describe("the words of the platform's logic", () => {
       ...["forget", "search_past_conversations", "workflow_open", "create_skill", "server/tool"],
       ...["start_async_task", "update_async_task", "cancel_async_task", "own_tool"],
       ...["message_agent", "check_session", "web_search", "render_chart", "write_todos"],
+      ...["start_conversation", "list_conversations", "rename_conversations"],
+      ...["pin_conversations", "archive_conversations"],
     ];
     const requests = names.flatMap((name) => [
       { name, args },
       { name, args: {} },
     ]);
     const said = JSON.stringify(presentInterrupt({ value: { action_requests: requests } }));
-    expect(said).not.toMatch(/approvalSummary|toolTitle|toolMeta|lib\.tools/);
+    expect(said).not.toMatch(
+      /approvalSummary|toolTitle|toolMeta|lib\.tools|conversationTools|conversationRow/,
+    );
   });
 });
 

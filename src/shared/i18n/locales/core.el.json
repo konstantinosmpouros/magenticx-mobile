@@ -186,7 +186,9 @@
       "searchPast": "Δεν έγινε αναζήτηση στις παλιές συνομιλίες",
       "failed": "{{title}}: αποτυχία",
       "messageAgent": "Δεν ήταν δυνατή η αποστολή του μηνύματος",
-      "checkSession": "Δεν ήταν δυνατός ο έλεγχος του session"
+      "checkSession": "Δεν ήταν δυνατός ο έλεγχος του session",
+      "startConversation": "Δεν ήταν δυνατή η έναρξη της συνομιλίας",
+      "changeConversations": "Δεν ήταν δυνατή η αλλαγή των συνομιλιών"
     },
     "timedOut": "έληξε ο χρόνος",
     "phrase": {
@@ -222,6 +224,7 @@
   "lib": {
     "tools": {
       "add_comment": "Προσθήκη σχολίου",
+      "archive_conversations": "Αρχειοθέτηση συνομιλιών",
       "ask_user": "Ερώτηση προς εσένα",
       "cancel_async_task": "Διακοπή εργασίας στο παρασκήνιο",
       "check_async_task": "Έλεγχος εργασίας στο παρασκήνιο",
@@ -239,11 +242,14 @@
       "grep": "Αναζήτηση στα αρχεία",
       "list_async_tasks": "Λίστα εργασιών παρασκηνίου",
       "list_comments": "Ανάγνωση των σχολίων",
+      "list_conversations": "Ματιά στις συνομιλίες σου",
       "ls": "Λίστα ενός φακέλου",
       "message_agent": "Μήνυμα σε sub-agent",
+      "pin_conversations": "Καρφίτσωμα συνομιλιών",
       "present_artifact": "Παρουσίαση αρχείου",
       "read_file": "Ανάγνωση αρχείου",
       "remember": "Αποθήκευση μνήμης",
+      "rename_conversations": "Μετονομασία συνομιλιών",
       "render_chart": "Σχεδίαση γραφήματος",
       "reply_to_comment": "Απάντηση σε σχόλιο",
       "research_clarify": "Διευκρινίσεις για την έρευνα",
@@ -253,6 +259,7 @@
       "review_suggestions": "Έλεγχος των προτάσεών σου",
       "search_past_conversations": "Αναζήτηση στις προηγούμενες συνομιλίες",
       "start_async_task": "Εκκίνηση εργασίας στο παρασκήνιο",
+      "start_conversation": "Έναρξη συνομιλίας",
       "task": "Ανάθεση σε sub-agent",
       "update_async_task": "Ενημέρωση εργασίας στο παρασκήνιο",
       "view_image": "Προβολή εικόνας",
@@ -346,6 +353,47 @@
     "chart_other": "σχεδίασε {{count}} γραφήματα",
     "tools_one": "χρησιμοποίησε {{count}} εργαλείο",
     "tools_other": "χρησιμοποίησε {{count}} εργαλεία",
-    "named": "χρησιμοποίησε {{names}}"
+    "named": "χρησιμοποίησε {{names}}",
+    "conversation_one": "ξεκίνησε {{count}} συνομιλία",
+    "conversation_other": "ξεκίνησε {{count}} συνομιλίες",
+    "tidy_one": "τακτοποίησε {{count}} συνομιλία",
+    "tidy_other": "τακτοποίησε {{count}} συνομιλίες"
+  },
+  "conversationRow": {
+    "untitled": "Νέα συνομιλία"
+  },
+  "conversationTools": {
+    "start": "Νέα συνομιλία",
+    "opensUnder": "Ανοίγει κάτω από αυτήν",
+    "list": "Ματιά στις συνομιλίες σου",
+    "listArchived": "Ματιά στις αρχειοθετημένες συνομιλίες σου",
+    "listFor": "Αναζήτηση στις συνομιλίες σου για",
+    "quoted": "«{{title}}»",
+    "skipped": "Έμειναν όπως ήταν",
+    "doneOf": "{{done}} από {{total}}",
+    "status": {
+      "working": "Δουλεύει",
+      "waiting": "Σε περιμένει",
+      "finished": "Ολοκληρώθηκε"
+    },
+    "one": {
+      "rename": "Μετονομασία",
+      "pin": "Καρφίτσωμα",
+      "unpin": "Ξεκαρφίτσωμα",
+      "archive": "Αρχειοθέτηση",
+      "unarchive": "Επαναφορά"
+    },
+    "many": {
+      "rename_one": "Μετονομασία {{count}} συνομιλίας",
+      "rename_other": "Μετονομασία {{count}} συνομιλιών",
+      "pin_one": "Καρφίτσωμα {{count}} συνομιλίας",
+      "pin_other": "Καρφίτσωμα {{count}} συνομιλιών",
+      "unpin_one": "Ξεκαρφίτσωμα {{count}} συνομιλίας",
+      "unpin_other": "Ξεκαρφίτσωμα {{count}} συνομιλιών",
+      "archive_one": "Αρχειοθέτηση {{count}} συνομιλίας",
+      "archive_other": "Αρχειοθέτηση {{count}} συνομιλιών",
+      "unarchive_one": "Επαναφορά {{count}} συνομιλίας",
+      "unarchive_other": "Επαναφορά {{count}} συνομιλιών"
+    }
   }
 }

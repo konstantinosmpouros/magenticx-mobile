@@ -186,7 +186,9 @@
       "searchPast": "Couldn't search past chats",
       "failed": "{{title}} failed",
       "messageAgent": "Couldn't send the message",
-      "checkSession": "Couldn't look into the session"
+      "checkSession": "Couldn't look into the session",
+      "startConversation": "Couldn't start the conversation",
+      "changeConversations": "Couldn't change the conversations"
     },
     "timedOut": "timed out",
     "phrase": {
@@ -222,6 +224,7 @@
   "lib": {
     "tools": {
       "add_comment": "Added a comment",
+      "archive_conversations": "Archive conversations",
       "ask_user": "Ask you a question",
       "cancel_async_task": "Stop a background task",
       "check_async_task": "Check a background task",
@@ -239,11 +242,14 @@
       "grep": "Search the files",
       "list_async_tasks": "List background tasks",
       "list_comments": "Read the comments",
+      "list_conversations": "Look at your conversations",
       "ls": "List a folder",
       "message_agent": "Message a sub-agent",
+      "pin_conversations": "Pin conversations",
       "present_artifact": "Show a file",
       "read_file": "Read a file",
       "remember": "Save a memory",
+      "rename_conversations": "Rename conversations",
       "render_chart": "Draw a chart",
       "reply_to_comment": "Replied to a comment",
       "research_clarify": "Ask about the research",
@@ -253,6 +259,7 @@
       "review_suggestions": "Reviewed your suggestions",
       "search_past_conversations": "Search past chats",
       "start_async_task": "Start a background task",
+      "start_conversation": "Start a conversation",
       "task": "Hand off to a sub-agent",
       "update_async_task": "Update a background task",
       "view_image": "View image",
@@ -346,6 +353,47 @@
     "chart_other": "drew {{count}} charts",
     "tools_one": "used {{count}} tool",
     "tools_other": "used {{count}} tools",
-    "named": "used {{names}}"
+    "named": "used {{names}}",
+    "conversation_one": "started {{count}} conversation",
+    "conversation_other": "started {{count}} conversations",
+    "tidy_one": "tidied {{count}} conversation",
+    "tidy_other": "tidied {{count}} conversations"
+  },
+  "conversationRow": {
+    "untitled": "New conversation"
+  },
+  "conversationTools": {
+    "start": "New conversation",
+    "opensUnder": "Opens under this one",
+    "list": "Look at your conversations",
+    "listArchived": "Look at your archived conversations",
+    "listFor": "Search your conversations for",
+    "quoted": "“{{title}}”",
+    "skipped": "Left as they were",
+    "doneOf": "{{done}} of {{total}}",
+    "status": {
+      "working": "Working",
+      "waiting": "Waiting for you",
+      "finished": "Finished"
+    },
+    "one": {
+      "rename": "Rename",
+      "pin": "Pin",
+      "unpin": "Unpin",
+      "archive": "Archive",
+      "unarchive": "Unarchive"
+    },
+    "many": {
+      "rename_one": "Rename {{count}} conversation",
+      "rename_other": "Rename {{count}} conversations",
+      "pin_one": "Pin {{count}} conversation",
+      "pin_other": "Pin {{count}} conversations",
+      "unpin_one": "Unpin {{count}} conversation",
+      "unpin_other": "Unpin {{count}} conversations",
+      "archive_one": "Archive {{count}} conversation",
+      "archive_other": "Archive {{count}} conversations",
+      "unarchive_one": "Unarchive {{count}} conversation",
+      "unarchive_other": "Unarchive {{count}} conversations"
+    }
   }
 }

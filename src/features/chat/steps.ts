@@ -14,11 +14,13 @@ import {
   isMcpTool,
   isPartialSuccess,
   knownToolTitle,
+  LIST_CONVERSATIONS_TOOL,
   mcpFailure,
   mcpToolTitle,
   ownFailureSentence,
   parseCommentListing,
   parseCommentToolResult,
+  parseConversationList,
   parseEvictedToolResult,
   parseTaskCheck,
   parseTaskList,
@@ -85,7 +87,7 @@ function timeOf({ startedAt, endedAt }: TimelineToolExecution): string | null {
 
 /** Our own tools, whose answers have a form we know. */
 const OWN =
-  /^(ls|glob|grep|read_file|write_file|edit_file|execute|remember|forget|search_past_conversations|view_image|create_skill|(start|check|list|update|cancel)_async_tasks?|(add|list|reply_to)_comments?|resolve_comment|review_suggestions|message_agent|check_session)$/;
+  /^(ls|glob|grep|read_file|write_file|edit_file|execute|remember|forget|search_past_conversations|view_image|create_skill|(start|check|list|update|cancel)_async_tasks?|(add|list|reply_to)_comments?|resolve_comment|review_suggestions|message_agent|check_session|(start|list|rename|pin|archive)_conversations?)$/;
 export const isOwnTool = (name: string): boolean => !isMcpTool(name) && OWN.test(name);
 
 export type ToolArgs = Record<string, unknown>;
@@ -149,6 +151,8 @@ function saidByOwn({ name, result = "" }: TimelineToolExecution, t: TFunction): 
     }
     case "list_async_tasks":
       return parseTaskList(result)?.length === 0 ? { note: t("steps.none") } : null;
+    case LIST_CONVERSATIONS_TOOL:
+      return parseConversationList(result)?.total === 0 ? { note: t("steps.nothing") } : null;
     case "list_comments": {
       const count = parseCommentListing(result)?.threads.length;
       if (count === undefined) return null;

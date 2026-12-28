@@ -56,6 +56,7 @@ export type {
   TimelineToolExecution,
   UserPreferences,
   WorkflowBuildBlock,
+  TaskNotice,
 } from "./platform/shared/lib/types";
 
 export { carryRequestsWith, requestJson, requestVoid, type PlatformRequest } from "./adapters/http";
@@ -212,6 +213,17 @@ export {
   type SessionLook,
 } from "./platform/features/chat/lib/agentTalk";
 export {
+  isConversationChange,
+  LIST_CONVERSATIONS_TOOL,
+  namedConversations,
+  parseConversationChange,
+  parseConversationList,
+  parseStartedConversation,
+  START_CONVERSATION_TOOL,
+  type ConversationChange,
+  type ListedConversation,
+} from "./platform/features/chat/lib/conversationTools";
+export {
   markerIds,
   splitAnswerSources,
   type AnswerSources,
@@ -315,7 +327,7 @@ export {
   settleDecisionsForRun,
   type DecisionsInFlight,
 } from "./platform/features/inference/decisionsInFlight";
-export { isAskUserAnswered } from "./platform/features/inference/hitl";
+export { hitlActionRequests, isAskUserAnswered } from "./platform/features/inference/hitl";
 export { isActiveRun, mergeRunEvent } from "./platform/features/inference/runState";
 export { settledTimeline } from "./platform/features/inference/settledTimeline";
 export {

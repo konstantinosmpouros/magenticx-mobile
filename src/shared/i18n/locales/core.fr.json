@@ -186,7 +186,9 @@
       "searchPast": "Impossible de rechercher dans les anciens chats",
       "failed": "Échec : {{title}}",
       "messageAgent": "Impossible d’envoyer le message",
-      "checkSession": "Impossible de consulter la session"
+      "checkSession": "Impossible de consulter la session",
+      "startConversation": "Impossible de lancer la conversation",
+      "changeConversations": "Impossible de modifier les conversations"
     },
     "timedOut": "délai dépassé",
     "phrase": {
@@ -222,6 +224,7 @@
   "lib": {
     "tools": {
       "add_comment": "A ajouté un commentaire",
+      "archive_conversations": "Archiver des conversations",
       "ask_user": "Vous poser une question",
       "cancel_async_task": "Arrêter une tâche en arrière-plan",
       "check_async_task": "Vérifier une tâche en arrière-plan",
@@ -239,11 +242,14 @@
       "grep": "Rechercher dans les fichiers",
       "list_async_tasks": "Lister les tâches en arrière-plan",
       "list_comments": "Lire les commentaires",
+      "list_conversations": "Regarder vos conversations",
       "ls": "Lister un dossier",
       "message_agent": "Message à un sous-agent",
+      "pin_conversations": "Épingler des conversations",
       "present_artifact": "Présenter un fichier",
       "read_file": "Lire un fichier",
       "remember": "Enregistrer un souvenir",
+      "rename_conversations": "Renommer des conversations",
       "render_chart": "Tracer un graphique",
       "reply_to_comment": "A répondu à un commentaire",
       "research_clarify": "Préciser la recherche",
@@ -253,6 +259,7 @@
       "review_suggestions": "A examiné vos suggestions",
       "search_past_conversations": "Rechercher dans les conversations passées",
       "start_async_task": "Lancer une tâche en arrière-plan",
+      "start_conversation": "Lancer une conversation",
       "task": "Déléguer à un sous-agent",
       "update_async_task": "Mettre à jour une tâche en arrière-plan",
       "view_image": "Afficher l’image",
@@ -346,6 +353,47 @@
     "chart_other": "a tracé {{count}} graphiques",
     "tools_one": "a utilisé {{count}} outil",
     "tools_other": "a utilisé {{count}} outils",
-    "named": "a utilisé {{names}}"
+    "named": "a utilisé {{names}}",
+    "conversation_one": "a lancé {{count}} conversation",
+    "conversation_other": "a lancé {{count}} conversations",
+    "tidy_one": "a rangé {{count}} conversation",
+    "tidy_other": "a rangé {{count}} conversations"
+  },
+  "conversationRow": {
+    "untitled": "Nouvelle conversation"
+  },
+  "conversationTools": {
+    "start": "Nouvelle conversation",
+    "opensUnder": "S’ouvre sous celle-ci",
+    "list": "Regarder vos conversations",
+    "listArchived": "Regarder vos conversations archivées",
+    "listFor": "Rechercher dans vos conversations",
+    "quoted": "« {{title}} »",
+    "skipped": "Laissées telles quelles",
+    "doneOf": "{{done}} sur {{total}}",
+    "status": {
+      "working": "En cours",
+      "waiting": "Vous attend",
+      "finished": "Terminée"
+    },
+    "one": {
+      "rename": "Renommer",
+      "pin": "Épingler",
+      "unpin": "Désépingler",
+      "archive": "Archiver",
+      "unarchive": "Désarchiver"
+    },
+    "many": {
+      "rename_one": "Renommer {{count}} conversation",
+      "rename_other": "Renommer {{count}} conversations",
+      "pin_one": "Épingler {{count}} conversation",
+      "pin_other": "Épingler {{count}} conversations",
+      "unpin_one": "Désépingler {{count}} conversation",
+      "unpin_other": "Désépingler {{count}} conversations",
+      "archive_one": "Archiver {{count}} conversation",
+      "archive_other": "Archiver {{count}} conversations",
+      "unarchive_one": "Désarchiver {{count}} conversation",
+      "unarchive_other": "Désarchiver {{count}} conversations"
+    }
   }
 }

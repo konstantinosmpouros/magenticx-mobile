@@ -186,7 +186,9 @@
       "searchPast": "Impossibile cercare nelle chat passate",
       "failed": "{{title}} non riuscito",
       "messageAgent": "Impossibile inviare il messaggio",
-      "checkSession": "Impossibile controllare la sessione"
+      "checkSession": "Impossibile controllare la sessione",
+      "startConversation": "Impossibile avviare la conversazione",
+      "changeConversations": "Impossibile modificare le conversazioni"
     },
     "timedOut": "tempo scaduto",
     "phrase": {
@@ -222,6 +224,7 @@
   "lib": {
     "tools": {
       "add_comment": "Ha aggiunto un commento",
+      "archive_conversations": "Archivia conversazioni",
       "ask_user": "Ti fa una domanda",
       "cancel_async_task": "Ferma un'attività in background",
       "check_async_task": "Controlla un'attività in background",
@@ -239,11 +242,14 @@
       "grep": "Cerca nei file",
       "list_async_tasks": "Elenca le attività in background",
       "list_comments": "Leggi i commenti",
+      "list_conversations": "Guarda le tue conversazioni",
       "ls": "Elenca una cartella",
       "message_agent": "Messaggio a un sotto-agente",
+      "pin_conversations": "Fissa conversazioni",
       "present_artifact": "Mostra un file",
       "read_file": "Leggi un file",
       "remember": "Salva un ricordo",
+      "rename_conversations": "Rinomina conversazioni",
       "render_chart": "Disegna un grafico",
       "reply_to_comment": "Ha risposto a un commento",
       "research_clarify": "Chiarisci la ricerca",
@@ -253,6 +259,7 @@
       "review_suggestions": "Ha rivisto i tuoi suggerimenti",
       "search_past_conversations": "Cerca nelle chat passate",
       "start_async_task": "Avvia un'attività in background",
+      "start_conversation": "Avvia una conversazione",
       "task": "Affida a un sotto-agente",
       "update_async_task": "Aggiorna un'attività in background",
       "view_image": "Visualizza immagine",
@@ -346,6 +353,47 @@
     "chart_other": "ha disegnato {{count}} grafici",
     "tools_one": "ha usato {{count}} strumento",
     "tools_other": "ha usato {{count}} strumenti",
-    "named": "ha usato {{names}}"
+    "named": "ha usato {{names}}",
+    "conversation_one": "ha avviato {{count}} conversazione",
+    "conversation_other": "ha avviato {{count}} conversazioni",
+    "tidy_one": "ha riordinato {{count}} conversazione",
+    "tidy_other": "ha riordinato {{count}} conversazioni"
+  },
+  "conversationRow": {
+    "untitled": "Nuova conversazione"
+  },
+  "conversationTools": {
+    "start": "Nuova conversazione",
+    "opensUnder": "Si apre sotto questa",
+    "list": "Guarda le tue conversazioni",
+    "listArchived": "Guarda le tue conversazioni archiviate",
+    "listFor": "Cerca nelle tue conversazioni",
+    "quoted": "“{{title}}”",
+    "skipped": "Lasciate com'erano",
+    "doneOf": "{{done}} di {{total}}",
+    "status": {
+      "working": "Al lavoro",
+      "waiting": "Ti aspetta",
+      "finished": "Terminata"
+    },
+    "one": {
+      "rename": "Rinomina",
+      "pin": "Fissa",
+      "unpin": "Sblocca",
+      "archive": "Archivia",
+      "unarchive": "Ripristina"
+    },
+    "many": {
+      "rename_one": "Rinomina {{count}} conversazione",
+      "rename_other": "Rinomina {{count}} conversazioni",
+      "pin_one": "Fissa {{count}} conversazione",
+      "pin_other": "Fissa {{count}} conversazioni",
+      "unpin_one": "Sblocca {{count}} conversazione",
+      "unpin_other": "Sblocca {{count}} conversazioni",
+      "archive_one": "Archivia {{count}} conversazione",
+      "archive_other": "Archivia {{count}} conversazioni",
+      "unarchive_one": "Ripristina {{count}} conversazione",
+      "unarchive_other": "Ripristina {{count}} conversazioni"
+    }
   }
 }

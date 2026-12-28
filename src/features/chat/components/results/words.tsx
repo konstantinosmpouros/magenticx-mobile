@@ -10,6 +10,8 @@ import {
   parseTaskList,
   taskErrorWords,
   undoDoubleEscaping,
+  type ConversationChange,
+  type ListedConversation,
 } from "@/core";
 import { spacing } from "@/shared/theme/tokens";
 import { useTheme } from "@/shared/theme/useTheme";
@@ -18,7 +20,7 @@ import { Markdown } from "@/shared/ui/markdown";
 import { Txt } from "@/shared/ui/Txt";
 
 import { titled } from "../HelperCard";
-import { Fold, isLong, Line, Lines, Trouble } from "./bits";
+import { Fold, isLong, Line, Lines, Quiet, Trouble } from "./bits";
 
 /** Words, and over them the passage they are about. */
 export function Comment({ about, text }: { about?: string; text: string }) {
@@ -73,6 +75,40 @@ export function PastChats({ hits }: { hits: NonNullable<ReturnType<typeof parseP
     </Lines>
   );
 }
+
+/** The conversations an agent changed, and the ones it left alone, with the reason. */
+export function ConversationsChanged({ done, skipped }: ConversationChange) {
+  const { t } = useTranslation("chat");
+  return (
+    <>
+      {done.length ? (
+        <Lines>
+          {done.map(({ id, title, was }) => (
+            <Line key={id} named title={title} text={was} />
+          ))}
+        </Lines>
+      ) : null}
+      {skipped.length ? (
+        <View>
+          <Quiet>{t("conversationTools.skipped")}</Quiet>
+          <Lines>
+            {skipped.map(({ id, title, reason }) => (
+              <Line key={id} title={title} text={reason} />
+            ))}
+          </Lines>
+        </View>
+      ) : null}
+    </>
+  );
+}
+
+export const ConversationList = ({ rows }: { rows: ListedConversation[] }) => (
+  <Lines>
+    {rows.map(({ id, title, lastUsed }) => (
+      <Line key={id} title={title} end={lastUsed ? formatDate(lastUsed) : undefined} />
+    ))}
+  </Lines>
+);
 
 type Check = NonNullable<ReturnType<typeof parseTaskCheck>>;
 const STATUS_ICON: Partial<Record<Check["status"], IconName>> = {

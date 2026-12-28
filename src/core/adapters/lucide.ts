@@ -2,6 +2,8 @@
 export type LucideIcon = string;
 
 export const Activity = "activity" as const;
+export const Archive = "archive" as const;
+export const ArchiveRestore = "unarchive" as const;
 export const BookOpen = "read" as const;
 export const Bot = "bot" as const;
 export const Boxes = "boxes" as const;
@@ -27,9 +29,12 @@ export const ListTodo = "todo" as const;
 export const MessageCircleQuestion = "question" as const;
 export const MessageSquarePlus = "commentAdd" as const;
 export const MessageSquareReply = "commentReply" as const;
+export const MessageSquareText = "chatText" as const;
 export const MessagesSquare = "comments" as const;
 export const NotebookPen = "notebook" as const;
 export const Pencil = "pen" as const;
+export const Pin = "pin" as const;
+export const PinOff = "unpin" as const;
 export const Presentation = "slides" as const;
 export const ScanSearch = "scan" as const;
 export const Search = "find" as const;

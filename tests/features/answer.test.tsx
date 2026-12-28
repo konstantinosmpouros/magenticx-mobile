@@ -17,8 +17,9 @@ import { useTasks, useWorkspace, type AgentMessage } from "@/shared/workspace";
 
 import { showSample } from "../sample";
 
+const mockRouter = { push: jest.fn(), dismissTo: jest.fn() };
 jest.mock("expo-router", () => ({
-  useRouter: () => ({ push: jest.fn() }),
+  useRouter: () => mockRouter,
   useIsFocused: () => true,
 }));
 const mockLoad = jest.fn();
@@ -255,6 +256,80 @@ it("begins with the message that woke the agent up, and never takes it for an en
   await show([say("July is hot.")], { running: true });
   expect(screen.getByLabelText("Received message from Researcher, June or July?")).toBeTruthy();
   expect(screen.queryByText(/^Researcher: /)).toBeNull();
+});
+
+/** A conversation the agent began, as the list has it. */
+const began = (more: object) =>
+  useWorkspace.setState(({ recent }) => ({
+    recent: [
+      { ...recent[0], id: "rome", title: "Rome in July", running: false, ...more },
+      ...recent.filter(({ id }) => id !== "rome"),
+    ],
+  }));
+const START = call(
+  "start_conversation",
+  { title: "Rome", message: "Plan it." },
+  JSON.stringify({ status: "started", conversation_id: "rome", title: "Rome" }),
+);
+
+it("keeps a conversation it began in view, says where it stands, and opens it", async () => {
+  began({ running: true });
+  await show([...START, say("It is on its way.")]);
+  expect(screen.getByText("It is on its way.")).toBeTruthy();
+  const row = () => screen.getByLabelText(/^New conversation, Rome in July/);
+  expect(row()).toHaveAccessibleName("New conversation, Rome in July, Working");
+  await act(async () =>
+    useWorkspace.setState({ waiting: [{ id: "w", conversationId: "rome" } as never] }),
+  );
+  expect(row()).toHaveAccessibleName("New conversation, Rome in July, Waiting for you");
+  await act(async () => {
+    useWorkspace.setState({ waiting: [] });
+    began({});
+  });
+  expect(row()).toHaveAccessibleName("New conversation, Rome in July, Finished");
+  await fireEvent.press(row());
+  expect(mockRouter.push).toHaveBeenCalledWith("/chat/rome");
+  // Put away, or deleted: nobody knows where it stands.
+  await act(async () => useWorkspace.setState({ recent: [] }));
+  expect(screen.getByLabelText("New conversation, Rome")).toBeTruthy();
+});
+
+it("goes on under the end of a conversation it had begun", async () => {
+  began({});
+  const notice = { taskId: "rome", name: "Rome", status: "success", durationMs: null };
+  const tree = [
+    { id: "n1", kind: "task_notification", taskNotice: { ...notice, conversationId: "rome" } },
+    { id: "bill-answer", parentMessageId: "n1" },
+  ];
+  useWorkspace.setState(({ conversations }) => ({
+    conversations: { bill: { ...conversations.bill, tree: tree as never } },
+  }));
+  await show([say("July is hot.")]);
+  await fireEvent.press(screen.getByLabelText("Rome in July, Finished"));
+  expect(mockRouter.push).toHaveBeenCalledWith("/chat/rome");
+});
+
+it("says which conversations it tidied, and which it left alone", async () => {
+  const conversations = [
+    { id: "a", title: "Old", new_title: "New" },
+    { id: "b", title: "Other", new_title: "Another" },
+  ];
+  await show([
+    ...call(
+      "rename_conversations",
+      { conversations },
+      JSON.stringify({
+        status: "done",
+        done: [{ id: "a", title: "New", was: "Old" }],
+        skipped: [{ id: "b", title: "Other", reason: "it has another title now" }],
+      }),
+    ),
+    say("Done."),
+  ]);
+  await fireEvent.press(screen.getByText(/Tidied 1 conversation$/));
+  await fireEvent.press(screen.getByLabelText("Rename 2 conversations, 1 of 2"));
+  for (const words of ["New", "Old", "Left as they were", "it has another title now"])
+    expect(screen.getByText(words)).toBeTruthy();
 });
 
 it("tells the end only of a sub-agent the agent itself started", async () => {

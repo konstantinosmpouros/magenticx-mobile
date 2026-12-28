@@ -2664,6 +2664,7 @@ export const toTaskNotice = (raw: unknown) => {
   const taskId = wfString(atField(record, "task_id", "taskId"));
   if (!taskId) return null;
   const duration = atField(record, "duration_ms", "durationMs");
+  const conversationId = wfString(atField(record, "conversation_id", "conversationId"));
   return {
     taskId,
     name: wfString(record.name, "sub-agent") || "sub-agent",
@@ -2671,14 +2672,16 @@ export const toTaskNotice = (raw: unknown) => {
     durationMs: typeof duration === "number" && duration >= 0 ? duration : null,
     // What the sub-agent wrote, when a message woke the orchestrator (`running`: it works on).
     ...(wfString(record.text) ? { text: wfString(record.text) } : {}),
+    // A conversation the agent had started finished: `name` is its title.
+    ...(conversationId ? { conversationId } : {}),
   };
 };
 export type TaskNotice = NonNullable<ReturnType<typeof toTaskNotice>>;
 
 /**
  * One frame of the conversation channel, or null for anything unrecognised.
- * A `run_started` run stays a raw record here: it is a `RunOut`, mapped by the
- * same transform as every other run (in the api layer — this module imports
+ * Runs and conversation rows stay raw records here, mapped by the same
+ * transforms as every other one (in the api layer — this module imports
  * nothing app-level).
  */
 export const toConversationChannelFrame = (raw: unknown) => {
@@ -2705,6 +2708,16 @@ export const toConversationChannelFrame = (raw: unknown) => {
     return {
       type: "queue" as const,
       queuedMessages: toQueuedMessages(atField(frame, "queued_messages", "queuedMessages")),
+    };
+  }
+  if (frame.type === "conversations") {
+    const rows = wfRecords(frame.conversations).filter((row) => typeof row.id === "string" && row.id);
+    if (!rows.length) return null;
+    const run = wfRecord(frame.run);
+    return {
+      type: "conversations" as const,
+      conversations: rows,
+      run: typeof run.id === "string" && run.id ? run : null,
     };
   }
   return null;

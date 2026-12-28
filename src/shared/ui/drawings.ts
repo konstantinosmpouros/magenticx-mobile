@@ -41,6 +41,9 @@ export const DRAWINGS = {
   },
   chart: { d: "M3 3v16a2 2 0 0 0 2 2h16M18 17V9M13 17V5M8 17v-3" },
   chat: { d: "M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" },
+  chatText: {
+    d: "M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2zM13 8H7M17 12H7",
+  },
   check: { d: "M20 6 9 17l-5-5" },
   checks: { d: "M3 17l2 2 4-4M3 7l2 2 4-4M13 6h8M13 12h8M13 18h8" },
   chevron: { d: "M6 9l6 6 6-6" },

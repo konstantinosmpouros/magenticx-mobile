@@ -23,6 +23,7 @@ import {
   resumeAsyncTask,
   STOP_GRACE_MS,
   type AsyncTaskTreeState,
+  type ConversationSummary,
   type InferenceRun,
   type ResumeInferenceRunBody,
 } from "@/core";
@@ -48,11 +49,13 @@ type Told = {
   changed: (conversationId: string) => void;
   /** An answer began: somebody asked here or elsewhere, a task came back, or what waited was sent. */
   began: (run: InferenceRun) => void;
+  /** An agent began a conversation (`run`: its first answer), or renamed, pinned or archived some. */
+  moved: (changed: ConversationSummary[], run: InferenceRun | null) => void;
   /** Nobody listened to this conversation for a while. */
   missed: (conversationId: string) => void;
 };
 const nobody = () => undefined;
-let told: Told = { changed: nobody, began: nobody, missed: nobody };
+let told: Told = { changed: nobody, began: nobody, moved: nobody, missed: nobody };
 export const tellAboutTasks = (next: Told): void => {
   told = next;
 };
@@ -146,6 +149,7 @@ export function watchTasks(conversationId: string): () => void {
         change(conversationId, (tree) => applyTaskFrame(tree, frame.task, frame.event, Date.now()));
       if (frame.type === "queue") hearQueue(conversationId, frame.queuedMessages);
       if (frame.type === "run_started") told.began(frame.run);
+      if (frame.type === "conversations") told.moved(frame.conversations, frame.run);
     },
     { signal: end.signal, onOpen: opened },
   ).catch(() => undefined);

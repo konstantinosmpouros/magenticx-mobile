@@ -211,3 +211,47 @@ it("does not show the person's own message twice while it leaves", async () => {
   const mine = work().conversations.c1.messages.filter(({ role }) => role === "user");
   expect(mine).toHaveLength(2);
 });
+
+describe("what an agent does with the conversations", () => {
+  const tell = async (conversations: object[], started: object | null = null) => {
+    channel.say("message", { type: "conversations", conversations, run: started });
+    await wait();
+  };
+  const row = (id: string) => work().recent.find((item) => item.id === id);
+  const ROME = { ...SUMMARY, id: "n1", title: "Rome", nestedParentId: "c1" };
+
+  it("shows one it began at once, and follows its answer to the end", async () => {
+    let rome = new LiveAnswer();
+    platform.answers[`${RUNS}/r1/events`] = () => (rome = new LiveAnswer());
+    const first = { ...run("r1"), conversationId: "n1" };
+    await tell([ROME], first);
+    expect(row("n1")).toMatchObject({ title: "Rome", parentId: "c1", running: true });
+    rome.say("terminal", {
+      ...{ type: "terminal", run: { ...first, status: "completed" } },
+      summary: { ...ROME, isUnread: true },
+    });
+    await wait();
+    expect(row("n1")).toMatchObject({ running: false, unread: true });
+  });
+
+  it("renames and pins, also the one on the screen, and does not forget what is running", async () => {
+    await tell([ROME], { ...run("r1"), conversationId: "n1" });
+    await tell([
+      { ...SUMMARY, title: "Electricity", isPinned: true },
+      { ...ROME, title: "Rome in July" },
+    ]);
+    expect(row("c1")).toMatchObject({ title: "Electricity", pinned: true });
+    expect(work().conversations.c1.title).toBe("Electricity");
+    expect(row("n1")).toMatchObject({ title: "Rome in July", running: true });
+  });
+
+  it("puts one away with those under it, and asks for one it does not know", async () => {
+    await tell([ROME]);
+    await tell([{ ...SUMMARY, isArchived: true }]);
+    expect(work().recent).toEqual([]);
+    const lists = () => platform.calls.filter(({ path }) => path === "/conversations/u1").length;
+    const before = lists();
+    await tell([{ ...SUMMARY, id: "c9" }]);
+    expect(lists()).toBe(before + 1);
+  });
+});
