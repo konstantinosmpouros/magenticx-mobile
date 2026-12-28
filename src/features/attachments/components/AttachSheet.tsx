@@ -11,7 +11,6 @@ import { useDraftFiles } from "@/shared/attachments";
 import { aboutOf, lookOf, refusalOf, RESEARCHES, SIDE, useAim } from "@/shared/commands";
 import { radius } from "@/shared/theme/tokens";
 import { useTheme } from "@/shared/theme/useTheme";
-import { Choice } from "@/shared/ui/Choice";
 import { Icon, type IconName } from "@/shared/ui/Icon";
 import { Sheet, usePanels } from "@/shared/ui/panels";
 import { toast } from "@/shared/ui/toast";
@@ -37,7 +36,7 @@ const MODE_ICONS: Record<ApprovalMode, IconName> = {
 const SHEET_GONE_MS = 480;
 
 /** What opens over its first page. */
-type Page = "commands" | "connectors";
+type Page = "commands" | "connectors" | "effort" | "freedom";
 
 export function AttachSheet() {
   const { t } = useTranslation();
@@ -62,19 +61,19 @@ export function AttachSheet() {
       {page === "connectors" ? (
         <Connectors />
       ) : (
-        <AttachPages listing={page === "commands"} onPage={setPage} onDone={close} />
+        <AttachPages page={page} onPage={setPage} onDone={close} />
       )}
     </Sheet>
   );
 }
 
 type AttachPagesProps = {
-  listing: boolean;
-  onPage: (page: Page) => void;
+  page: Exclude<Page, "connectors"> | null;
+  onPage: (page: Page | null) => void;
   onDone: () => void;
 };
 
-function AttachPages({ listing, onPage, onDone }: AttachPagesProps) {
+function AttachPages({ page, onPage, onDone }: AttachPagesProps) {
   const { t } = useTranslation();
   const { colors } = useTheme();
   const add = useDraftFiles((draft) => draft.add);
@@ -114,7 +113,7 @@ function AttachPages({ listing, onPage, onDone }: AttachPagesProps) {
     commands.filter((command) => !first.includes(command)),
     "",
   );
-  if (listing)
+  if (page === "commands")
     return others.map((command) => (
       <Line
         key={command.name}
@@ -123,6 +122,34 @@ function AttachPages({ listing, onPage, onDone }: AttachPagesProps) {
         off={!command.available}
         on={aim?.command === command.name}
         onPress={() => take(command)}
+      />
+    ));
+  // One is chosen, and the first page says which.
+  if (page === "effort")
+    return levels.map((id) => (
+      <Line
+        key={id}
+        label={t(`effort.${id}`)}
+        line={t(`effort.${id}_line`)}
+        on={id === level}
+        onPress={() => {
+          think(id);
+          onPage(null);
+        }}
+      />
+    ));
+  if (page === "freedom")
+    return APPROVAL_MODES.map((id) => (
+      <Line
+        key={id}
+        icon={MODE_ICONS[id]}
+        label={t(`freedom.${id}`)}
+        line={t(`freedom.${id}_line`)}
+        on={id === mode}
+        onPress={() => {
+          onPage(null);
+          void allow(id, front).then((done) => done || toast(t("manage.problem.failed")));
+        }}
       />
     ));
   return (
@@ -171,34 +198,22 @@ function AttachPages({ listing, onPage, onDone }: AttachPagesProps) {
         further
         onPress={() => onPage("connectors")}
       />
-      <View style={styles.mode}>
-        {level ? (
-          <Choice
-            icon="memory"
-            label={t("effort.title")}
-            value={level}
-            options={levels.map((id) => ({
-              id,
-              label: t(`effort.${id}`),
-              line: t(`effort.${id}_line`),
-            }))}
-            onChange={think}
-          />
-        ) : null}
-        <Choice
-          icon={MODE_ICONS[mode]}
-          label={t("freedom.title")}
-          value={mode}
-          options={APPROVAL_MODES.map((id) => ({
-            id,
-            label: t(`freedom.${id}`),
-            line: t(`freedom.${id}_line`),
-          }))}
-          onChange={(next) =>
-            void allow(next, front).then((done) => done || toast(t("manage.problem.failed")))
-          }
+      {level ? (
+        <Line
+          icon="memory"
+          label={t("effort.title")}
+          now={t(`effort.${level}`)}
+          further
+          onPress={() => onPage("effort")}
         />
-      </View>
+      ) : null}
+      <Line
+        icon={MODE_ICONS[mode]}
+        label={t("freedom.title")}
+        now={t(`freedom.${mode}`)}
+        further
+        onPress={() => onPage("freedom")}
+      />
     </>
   );
 }
@@ -211,18 +226,21 @@ type LineProps = {
   off?: boolean;
   /** It is the one chosen, or not. Left out where a touch only does something. */
   on?: boolean;
+  /** How it stands now, before the arrow. */
+  now?: string;
   /** It opens a page. */
   further?: boolean;
   onPress: () => void;
 };
 
-function Line({ icon, label, line, off = false, on, further = false, onPress }: LineProps) {
+function Line({ icon, label, line, off = false, on, now, further = false, onPress }: LineProps) {
   const { colors } = useTheme();
   const ink = off ? "muted" : "ink";
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityState={{ disabled: off, selected: on }}
+      accessibilityValue={now ? { text: now } : undefined}
       disabled={off}
       onPress={onPress}
       style={({ pressed }) => [styles.row, { backgroundColor: pressed ? colors.soft : undefined }]}
@@ -238,6 +256,11 @@ function Line({ icon, label, line, off = false, on, further = false, onPress }: 
           </Txt>
         ) : null}
       </View>
+      {now ? (
+        <Txt color="muted" numberOfLines={1} style={styles.now}>
+          {now}
+        </Txt>
+      ) : null}
       {on ? <Icon name="check" size={18} color={colors.ink} /> : null}
       {further ? <Icon name="next" size={18} color={colors.muted} /> : null}
     </Pressable>
@@ -246,7 +269,6 @@ function Line({ icon, label, line, off = false, on, further = false, onPress }: 
 
 const styles = StyleSheet.create({
   line: { height: StyleSheet.hairlineWidth, marginVertical: 8, marginHorizontal: 12 },
-  mode: { marginHorizontal: 12 },
   row: {
     flexDirection: "row",
     alignItems: "center",
@@ -256,4 +278,5 @@ const styles = StyleSheet.create({
     borderRadius: radius.inner,
   },
   words: { flex: 1 },
+  now: { flexShrink: 1, maxWidth: "60%", textAlign: "right" },
 });

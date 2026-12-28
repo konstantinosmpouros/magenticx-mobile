@@ -10,6 +10,7 @@ import { useDraftFiles } from "@/shared/attachments";
 import { Dock } from "@/shared/ui/dock";
 import { useDockStore } from "@/shared/ui/dock/dockStore";
 import { usePanels } from "@/shared/ui/panels";
+import { useWorkspace } from "@/shared/workspace";
 
 jest.mock("expo-document-picker", () => ({ getDocumentAsync: jest.fn() }));
 jest.mock("expo-image-picker", () => ({
@@ -119,4 +120,18 @@ it("shows a sent file in its message", async () => {
     />,
   );
   expect(screen.getByText("offer.pdf")).toBeTruthy();
+});
+
+it("opens how freely the agent works on a page of its own, and comes back with the choice", async () => {
+  const allow = jest.fn(async () => true);
+  useWorkspace.setState({ front: null, mode: "ask_changes", allow });
+  await act(async () => usePanels.getState().openSheet("attach"));
+  await render(<AttachSheet />);
+
+  await fireEvent.press(screen.getByText("Approvals"));
+  expect(screen.queryByText("Photos")).toBeNull();
+  await fireEvent.press(screen.getByText("Autopilot"));
+  await act(async () => jest.advanceTimersByTimeAsync(600));
+  expect(screen.getByText("Photos")).toBeTruthy();
+  expect(allow).toHaveBeenCalledWith("autopilot", undefined);
 });

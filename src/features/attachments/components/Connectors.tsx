@@ -1,4 +1,4 @@
-/** The person's own services: which of them the agents may use. */
+/** The person's connectors: which of them the agents may use. */
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 
@@ -17,15 +17,18 @@ export function Connectors() {
   };
   return (
     <View style={styles.page}>
-      {connectors.map(({ id, name, logoHost, enabled }) => (
-        <Toggle
-          key={id}
-          icon={logoHost ? <SiteMark url={`https://${logoHost}`} /> : "plug"}
-          label={name}
-          on={enabled}
-          onChange={(on) => void change(id, on)}
-        />
-      ))}
+      {connectors.map(({ id, name, logoHost, url, enabled }) => {
+        const site = logoHost ? `https://${logoHost}` : url;
+        return (
+          <Toggle
+            key={id}
+            icon={site ? <SiteMark whole url={site} size={26} /> : "plug"}
+            label={name}
+            on={enabled}
+            onChange={(on) => void change(id, on)}
+          />
+        );
+      })}
       <Txt variant="small" color="muted" style={styles.note}>
         {t(connectors.length > 0 ? "connectors.line" : "connectors.none")}
       </Txt>

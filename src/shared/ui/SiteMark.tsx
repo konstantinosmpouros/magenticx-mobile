@@ -8,7 +8,14 @@ import { colors as palette } from "@/shared/theme/tokens";
 import { useTheme } from "@/shared/theme/useTheme";
 import { Txt } from "@/shared/ui/Txt";
 
-export function SiteMark({ url, size = 24 }: { url: string; size?: number }) {
+type SiteMarkProps = {
+  url: string;
+  size?: number;
+  /** All of it, on a tile of its own. In a circle a logo that reaches its corners loses them. */
+  whole?: boolean;
+};
+
+export function SiteMark({ url, size = 24, whole = false }: SiteMarkProps) {
   const { colors } = useTheme();
   const userId = useSession((session) => session.user?.id);
   const site = citationHostname(url);
@@ -17,7 +24,18 @@ export function SiteMark({ url, size = 24 }: { url: string; size?: number }) {
       ? `${FAVICONS_BASE_PATH}/${encodeURIComponent(userId)}?host=${encodeURIComponent(site)}&v=2`
       : null,
   );
-  const round = { width: size, height: size, borderRadius: size / 2 };
+  const round = { width: size, height: size, borderRadius: whole ? size / 4 : size / 2 };
+  const inside = size * 0.8;
+  if (picture && whole)
+    return (
+      <View style={[styles.letter, round, styles.picture]}>
+        <Image
+          source={{ uri: picture }}
+          resizeMode="contain"
+          style={{ width: inside, height: inside }}
+        />
+      </View>
+    );
   return picture ? (
     // On white in both themes: most of them are drawn for it.
     <Image source={{ uri: picture }} style={[round, styles.picture]} />
