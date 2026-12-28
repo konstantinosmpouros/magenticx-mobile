@@ -2428,6 +2428,7 @@ export const ASYNC_TASK_STATUSES = [
   "pending",
   "running",
   "waiting_children",
+  "waiting_parent",
   "waiting",
   "success",
   "error",
@@ -2668,6 +2669,8 @@ export const toTaskNotice = (raw: unknown) => {
     name: wfString(record.name, "sub-agent") || "sub-agent",
     status: wfOneOf(ASYNC_TASK_STATUSES, record.status, "success"),
     durationMs: typeof duration === "number" && duration >= 0 ? duration : null,
+    // What the sub-agent wrote, when a message woke the orchestrator (`running`: it works on).
+    ...(wfString(record.text) ? { text: wfString(record.text) } : {}),
   };
 };
 export type TaskNotice = NonNullable<ReturnType<typeof toTaskNotice>>;

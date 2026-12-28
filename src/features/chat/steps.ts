@@ -13,6 +13,7 @@ import {
   humanReason,
   isMcpTool,
   isPartialSuccess,
+  knownToolTitle,
   mcpFailure,
   mcpToolTitle,
   ownFailureSentence,
@@ -28,11 +29,11 @@ import {
   streamingToolTitle,
   taskErrorWords,
   thoughtTitle,
-  titleFromArgs,
   toolIconFor,
   toolMeta,
   toolTitle,
   withoutThoughtTitle,
+  type McpToolOriginOf,
   type ThinkingBlockItem,
   type TimelineBlock,
   type TimelineHitlApproval,
@@ -61,7 +62,7 @@ export type Step = {
 };
 
 /** The server a tool is from, when the person has it. */
-export type ServerOf = (tool: string) => { serverName: string; tool: string } | null;
+export type ServerOf = McpToolOriginOf;
 
 type Around = { going: boolean; t: TFunction; serverOf: ServerOf };
 
@@ -70,7 +71,7 @@ export type ThinkingBlock = Extract<TimelineBlock, { kind: "thinking" }>;
 const joined = (parts: (string | null | undefined)[]): string | undefined =>
   parts.filter(Boolean).join(", ") || undefined;
 
-const drawn = (name: string | undefined): IconName | null =>
+export const drawn = (name: string | undefined): IconName | null =>
   name !== undefined && name in DRAWINGS ? (name as IconName) : null;
 
 /** What the agents service writes for a call that was cut off before it ended: words for the agent. */
@@ -84,7 +85,7 @@ function timeOf({ startedAt, endedAt }: TimelineToolExecution): string | null {
 
 /** Our own tools, whose answers have a form we know. */
 const OWN =
-  /^(ls|glob|grep|read_file|write_file|edit_file|execute|remember|forget|search_past_conversations|view_image|create_skill|(start|check|list|update|cancel)_async_tasks?|(add|list|reply_to)_comments?|resolve_comment|review_suggestions)$/;
+  /^(ls|glob|grep|read_file|write_file|edit_file|execute|remember|forget|search_past_conversations|view_image|create_skill|(start|check|list|update|cancel)_async_tasks?|(add|list|reply_to)_comments?|resolve_comment|review_suggestions|message_agent|check_session)$/;
 export const isOwnTool = (name: string): boolean => !isMcpTool(name) && OWN.test(name);
 
 export type ToolArgs = Record<string, unknown>;
@@ -169,7 +170,7 @@ function toolStep(tool: TimelineToolExecution, { going, t, serverOf }: Around): 
   const server = theirs?.server;
   const named = own
     ? toolTitle(tool.name, parsed)
-    : ((server ? null : titleFromArgs(tool.name, parsed)) ?? theirs?.title ?? tool.name);
+    : ((server ? null : knownToolTitle(tool.name, parsed)) ?? theirs?.title ?? tool.name);
   const title =
     (tool.state === "input-streaming" && typeof parsed === "string"
       ? streamingToolTitle(tool.name, tool.argsText)
@@ -181,9 +182,7 @@ function toolStep(tool: TimelineToolExecution, { going, t, serverOf }: Around): 
         : named === tool.name
           ? humaniseName(named)
           : named);
-  const mark =
-    drawn(toolIconFor(tool.name, args)) ??
-    (server ? "mcp" : tool.name === "web_search" ? "find" : "tool");
+  const mark = (server ? "mcp" : drawn(toolIconFor(tool.name, args))) ?? "tool";
   const step: Step = { id: tool.id, icon: mark, title, server };
 
   if (tool.approval?.status === "rejected")

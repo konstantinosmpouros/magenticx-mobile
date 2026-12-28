@@ -18,17 +18,19 @@ import { DrawPicture, DrawSource, Markdown } from "@/shared/ui/markdown";
 import { Txt } from "@/shared/ui/Txt";
 import { useTasks } from "@/shared/workspace";
 
-import { drawnBlocks, workedLine } from "../answer";
+import { drawnBlocks, workLine } from "../answer";
+import { useHeard } from "../hooks/useHeard";
+import { ServerNames } from "../hooks/useServers";
 import { Sources } from "../hooks/useSources";
 import { usePlace } from "../look";
 import { cited } from "../sources";
-import { Asked } from "./Asked";
 import { ChartBlockView } from "./ChartBlockView";
 import { FileCard } from "./FileCard";
 import { HelperCard, TaskCard, titled } from "./HelperCard";
 import { ResearchCard } from "./ResearchCard";
 import { sourceChip } from "./SourceChip";
 import { Steps } from "./Steps";
+import { Received, Talk } from "./TalkRow";
 import { webPicture } from "./WebPicture";
 import { WorkBlock } from "./WorkBlock";
 import { WorkLine } from "./WorkLine";
@@ -44,12 +46,13 @@ export function AnswerBlocks({ timeline, running }: AnswerBlocksProps) {
   const waits = useTasks(({ trees }) =>
     groupHasRunningTask(trees[conversationId]?.tasks, messageId ? [messageId] : []),
   );
-  const blocks = drawnBlocks(timeline, running);
+  const serverOf = use(ServerNames);
+  const blocks = [...useHeard(conversationId, messageId), ...drawnBlocks(timeline, running)];
   const split = running || waits ? null : splitWorkedBlocks(blocks, true);
   const shown = split ? split.final.map((index) => blocks[index]) : blocks;
   return (
     <>
-      {split ? <WorkLine label={workedLine(timeline, t)} /> : null}
+      {split ? <WorkLine label={workLine(timeline, t, serverOf)} /> : null}
       <Blocks blocks={shown} timeline={timeline} running={running} />
     </>
   );
@@ -125,13 +128,7 @@ function BlockView({ block, after, timeline, running, steps = false }: BlockView
     case "task_ref":
       return <TaskCard taskId={block.taskId} name={block.name} about={block.description} />;
     case "task_settled":
-      return isTaskSettled(block.status) ? (
-        <Quiet
-          text={`${titled(block.name)}: ${t(
-            `helper.${block.status === "success" ? "done" : block.status === "error" ? "failed" : "cancelled"}`,
-          )}`}
-        />
-      ) : null;
+      return <Ended block={block} />;
     case "compaction":
       return <Quiet text={t(block.status === "done" ? "chat.compacted" : "chat.compacting")} />;
     case "user_interjection":
@@ -141,9 +138,24 @@ function BlockView({ block, after, timeline, running, steps = false }: BlockView
         </View>
       );
     case "task_input":
-      // Said by the agent it works for, not by the person.
-      return <Asked again text={block.text} />;
+      // Said by the agent it works for, not by the person: it had finished, and went on with this.
+      return <Received sender="parent" text={block.text} />;
+    case "agent_message":
+      return <Received {...block} />;
+    case "agent_talk":
+      return <Talk tool={block.tool} />;
   }
+}
+
+/** Work in the background came to its end. One that another sub-agent started is that one's concern: its card says it. */
+function Ended({ block }: { block: Extract<TimelineBlock, { kind: "task_settled" }> }) {
+  const { t } = useTranslation();
+  const { conversationId } = usePlace();
+  const deeper = useTasks(({ trees }) => trees[conversationId]?.tasks[block.taskId]?.parentTaskId);
+  if (deeper || !isTaskSettled(block.status)) return null;
+  const how =
+    block.status === "success" ? "done" : block.status === "error" ? "failed" : "cancelled";
+  return <Quiet text={`${titled(block.name)}: ${t(`helper.${how}`)}`} />;
 }
 
 /** Something that happened on the way, which asks for nothing. */

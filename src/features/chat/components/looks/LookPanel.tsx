@@ -148,7 +148,12 @@ export function LookPanel({ looks, conversationId, messages }: LookPanelProps) {
     }
   };
   return (
-    <AnswerPlace value={{ conversationId, messageId, made: message?.made ?? NONE, look }}>
+    <AnswerPlace
+      value={{
+        ...{ conversationId, messageId, made: message?.made ?? NONE, look },
+        owner: current.kind === "task" ? current.id : undefined,
+      }}
+    >
       {content()}
     </AnswerPlace>
   );

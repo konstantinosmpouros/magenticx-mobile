@@ -600,15 +600,35 @@
   },
   "helper": {
     "asked": "Die Aufgabe",
-    "askedAgain": "Danach kam dazu",
     "pending": "Startet",
     "running": "Arbeitet",
     "awaiting_approval": "Braucht deine Freigabe",
     "waiting_children": "Seine eigenen Subagents arbeiten",
+    "waiting_parent": "Wartet auf Antwort",
     "stopping": "Wird gestoppt",
     "done": "Fertig",
     "failed": "Nicht abgeschlossen",
     "cancelled": "Gestoppt"
+  },
+  "talk": {
+    "from": {
+      "named": "Nachricht erhalten von <who>{{name}}</who>",
+      "main": "Nachricht erhalten vom <who>Hauptagent</who>",
+      "any": "Nachricht erhalten von <who>einem anderen Agent</who>"
+    },
+    "to": {
+      "named": "Nachricht an <who>{{name}}</who>",
+      "main": "Nachricht an den <who>Hauptagent</who>",
+      "any": "Nachricht an <who>einen anderen Agent</who>"
+    },
+    "looked": {
+      "named": "Hat in die Sitzung von <who>{{name}}</who> geschaut",
+      "any": "Hat in die Sitzung <who>eines Subagents</who> geschaut"
+    },
+    "steps_one": "{{count}} Schritt",
+    "steps_other": "{{count}} Schritte",
+    "received": "Hat eine Nachricht erhalten",
+    "sent": "Hat eine Nachricht gesendet"
   },
   "freedom": {
     "title": "Freigaben",

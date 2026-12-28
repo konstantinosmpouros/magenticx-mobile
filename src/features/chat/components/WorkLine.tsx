@@ -3,8 +3,8 @@ import type { ReactNode } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 
 import { useTheme } from "@/shared/theme/useTheme";
+import { FadingLine } from "@/shared/ui/FadingLine";
 import { Icon } from "@/shared/ui/Icon";
-import { Txt } from "@/shared/ui/Txt";
 
 import { usePlace } from "../look";
 import { Breathing } from "./Breathing";
@@ -32,11 +32,7 @@ export function WorkLine({ label, live = false, children }: WorkLineProps) {
       style={({ pressed }) => [styles.line, { opacity: pressed ? 0.5 : 1 }]}
     >
       {live ? <Breathing style={[styles.dot, { backgroundColor: colors.ink }]} /> : null}
-      {children ?? (
-        <Txt variant="small" color="muted" numberOfLines={1} style={styles.words}>
-          {label}
-        </Txt>
-      )}
+      {children ?? <FadingLine pieces={label} />}
       <View>
         <Icon name="next" size={16} color={colors.muted} />
       </View>
@@ -45,7 +41,6 @@ export function WorkLine({ label, live = false, children }: WorkLineProps) {
 }
 
 const styles = StyleSheet.create({
-  line: { flexDirection: "row", alignItems: "center", alignSelf: "flex-start", gap: 5 },
-  words: { flexShrink: 1 },
+  line: { flexDirection: "row", alignItems: "center", gap: 5 },
   dot: { width: 8, height: 8, borderRadius: 4, marginRight: 5 },
 });

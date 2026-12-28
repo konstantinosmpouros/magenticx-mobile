@@ -21,6 +21,7 @@ const WORKING: (SubagentRunStatus | null)[] = [
   "pending",
   "running",
   "waiting_children",
+  "waiting_parent",
   "stopping",
 ];
 
@@ -84,10 +85,12 @@ export function TaskCard({
   const { conversationId, look } = usePlace();
   const tree = useTasks((tasks) => tasks.trees[conversationId]);
   const status = tree ? taskDisplayStatus(tree, taskId) : null;
+  const task = tree?.tasks[taskId];
   return (
     <Helper
-      name={titled(name)}
-      about={about || tree?.tasks[taskId]?.description}
+      // One that goes on with its work comes without its name.
+      name={titled(task?.name || name)}
+      about={about || task?.description}
       // Not known yet: it was only just handed on.
       status={status ? taskSubagentStatus(status) : "pending"}
       now={doing(tree?.nodes[taskId]?.timeline.blocks ?? [])}

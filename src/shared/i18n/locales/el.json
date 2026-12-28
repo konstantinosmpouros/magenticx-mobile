@@ -600,15 +600,35 @@
   },
   "helper": {
     "asked": "Τι του ζητήθηκε",
-    "askedAgain": "Μετά του ζητήθηκε",
     "pending": "Ξεκινάει",
     "running": "Δουλεύει",
     "awaiting_approval": "Χρειάζεται την έγκρισή σου",
     "waiting_children": "Δουλεύουν οι δικοί του sub-agents",
+    "waiting_parent": "Περιμένει απάντηση",
     "stopping": "Σταματάει",
     "done": "Ολοκληρώθηκε",
     "failed": "Δεν ολοκληρώθηκε",
     "cancelled": "Διακόπηκε"
+  },
+  "talk": {
+    "from": {
+      "named": "Έλαβε μήνυμα από <who>{{name}}</who>",
+      "main": "Έλαβε μήνυμα από <who>τον κύριο agent</who>",
+      "any": "Έλαβε μήνυμα από <who>άλλον agent</who>"
+    },
+    "to": {
+      "named": "Μήνυμα προς <who>{{name}}</who>",
+      "main": "Μήνυμα προς <who>τον κύριο agent</who>",
+      "any": "Μήνυμα προς <who>άλλον agent</who>"
+    },
+    "looked": {
+      "named": "Κοίταξε το session του <who>{{name}}</who>",
+      "any": "Κοίταξε το session <who>ενός sub-agent</who>"
+    },
+    "steps_one": "{{count}} βήμα",
+    "steps_other": "{{count}} βήματα",
+    "received": "Έλαβε ένα μήνυμα",
+    "sent": "Έστειλε ένα μήνυμα"
   },
   "freedom": {
     "title": "Εγκρίσεις",

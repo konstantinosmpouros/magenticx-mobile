@@ -3,11 +3,14 @@ import { splitWorkedBlocks } from "@/core";
 import type { AgentMessage } from "@/shared/workspace";
 
 import { drawnBlocks } from "../../answer";
+import { useHeard } from "../../hooks/useHeard";
+import { usePlace } from "../../look";
 import { StoryBlocks } from "../AnswerBlocks";
 import { Parts } from "./Part";
 
 export function WorkLook({ message: { timeline, running } }: { message: AgentMessage }) {
-  const blocks = drawnBlocks(timeline, running);
+  const { conversationId, messageId } = usePlace();
+  const blocks = [...useHeard(conversationId, messageId), ...drawnBlocks(timeline, running)];
   const steps = splitWorkedBlocks(blocks, true)?.steps ?? [];
   return (
     <Parts>

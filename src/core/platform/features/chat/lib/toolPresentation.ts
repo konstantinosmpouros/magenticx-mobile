@@ -3,7 +3,7 @@ import type { BundledLanguage } from "shiki";
 
 import { canvasDocumentTitle } from "@/core/platform/shared/lib/canvasDocuments";
 import { i18n } from "@/core/adapters/i18n";
-import { toolLabel } from "@/core/adapters/consts";
+import { isKnownTool, toolLabel } from "@/core/adapters/consts";
 import type { SubagentRunStatus } from "@/core/platform/shared/lib/types";
 
 import { mcpMeta, mcpToolTitle } from "./mcpToolPresentation";
@@ -24,6 +24,9 @@ import { mcpMeta, mcpToolTitle } from "./mcpToolPresentation";
  */
 
 export type ToolArgs = Record<string, unknown>;
+
+/** `message_agent`'s `to` for the agent that started this one. */
+export const PARENT_AGENT = "parent";
 
 /** The parsed arguments as an object, or null while they stream / if malformed. */
 export const asToolArgs = (args: unknown): ToolArgs | null =>
@@ -92,16 +95,18 @@ const TITLES: Record<string, (args: ToolArgs | null) => string | null> = {
   start_async_task: (a) =>
     str(a, "subagent_type")
       ? i18n.t("chat:toolTitle.startBackground", { name: subagentName(str(a, "subagent_type")) })
-      : i18n.t("chat:toolTitle.startTask"),
-  update_async_task: () => i18n.t("chat:toolTitle.updateTask"),
-  check_async_task: () => i18n.t("chat:toolTitle.checkTask"),
+      : null,
+  message_agent: (a) => (str(a, "to") === PARENT_AGENT ? i18n.t("chat:toolTitle.messageParent") : null),
   list_async_tasks: (a) => {
     const filter = str(a, "status_filter");
-    return filter && filter !== "all"
-      ? i18n.t("chat:toolTitle.listTasksFiltered", { filter })
-      : i18n.t("chat:toolTitle.listTasks");
+    return filter && filter !== "all" ? i18n.t("chat:toolTitle.listTasksFiltered", { filter }) : null;
   },
-  cancel_async_task: () => i18n.t("chat:toolTitle.stopTask"),
+  web_search: (a) => (str(a, "query") ? i18n.t("chat:toolTitle.searchWeb", { query: clip(str(a, "query"), 50) }) : null),
+  render_chart: (a) => (str(a, "title") ? i18n.t("chat:toolTitle.chart", { name: clip(str(a, "title"), 50) }) : null),
+  present_artifact: (a) => {
+    const name = str(a, "title") || basename(str(a, "path"));
+    return str(a, "title") || str(a, "path") ? i18n.t("chat:toolTitle.present", { name: clip(name, 50) }) : null;
+  },
   // Canvas comments (plan 44 v2): the document by its canvas title. A reply
   // names it only where the thread can be found (`replyToCommentTitle`).
   reply_to_comment: () => replyToCommentTitle(),
@@ -144,10 +149,14 @@ export const parseToolArgs = (argsText: string): unknown => {
 export const titleFromArgs = (name: string, args: unknown): string | null =>
   TITLES[name]?.(asToolArgs(args)) || null;
 
+/** The title of one of our own tools: from its arguments, else its name in words. Null for any other. */
+export const knownToolTitle = (name: string, args: unknown): string | null =>
+  titleFromArgs(name, args) ?? (isKnownTool(name) ? toolLabel(name) : null);
+
 /** The step's title: built from its arguments where we know the tool. */
 export const toolTitle = (name: string, args: unknown, serverId?: string): string => {
   if (isMcpTool(name, serverId)) return mcpToolTitle(name, serverId);
-  return titleFromArgs(name, args) || toolLabel(name);
+  return knownToolTitle(name, args) ?? name;
 };
 
 /** `fetch_weather` → `Fetch weather`, `maxResults` → `Max results`. */
@@ -540,6 +549,10 @@ const asyncTaskRunStatus = (status: string): SubagentRunStatus | null => {
       return "pending";
     case "running":
       return "running";
+    case "waiting_children":
+      return "waiting_children";
+    case "waiting_parent":
+      return "waiting_parent";
     case "waiting":
       return "awaiting_approval";
     case "success":

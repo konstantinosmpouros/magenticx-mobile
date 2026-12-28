@@ -9,13 +9,14 @@ import { executeTitle, failureLead, stepFailed, streamingToolTitle } from "./too
 import {
   asToolArgs,
   humaniseName,
+  knownToolTitle,
   parseToolArgs,
   REVIEW_SUGGESTIONS_TOOL,
   reviewSuggestionsTitle,
   subagentName,
-  titleFromArgs,
   toolTitle,
 } from "./toolPresentation";
+import { stepDone, stepsSummary } from "./workSummary";
 
 /** Longest live title before it is clipped with an ellipsis. */
 const MAX_TITLE = 72;
@@ -48,16 +49,21 @@ const isFailedStep = (item: ThinkingBlockItem): boolean =>
   item.kind === "tool" && (stepFailed(item) || item.approval?.status === "rejected");
 
 /**
- * What a finished chain of thought keeps as its title: its last step's that
- * did its work. A thought → its headline; a tool call → what was done ("Read
- * report.pdf", "Used Tavily · Search", a command's description); a hand-off →
- * who it went to. Failed or rejected steps are skipped (a failed update must
- * not read "Update a background task"); a block of nothing but failures says
- * what could not be done ("Couldn't start the analyst sub-agent"). Null when
- * nothing names it; the caller falls back to "Thought for Xs".
+ * What a finished chain of thought keeps as its title: what it did. Several
+ * things done are counted ("Read 3 files, ran 2 commands", `stepsSummary`);
+ * one alone is named ("Read report.pdf", "Used Tavily · Search", a command's
+ * description), whatever was thought after it. A block that only thought keeps
+ * its last thought's headline. Failed or rejected steps are skipped (a failed
+ * update must not read "Update a background task"); a block of nothing but
+ * failures says what could not be done ("Couldn't start the analyst
+ * sub-agent"). Null when nothing names it; the caller falls back to "Thought
+ * for Xs".
  */
 export const finalCoTTitle = (items: readonly ThinkingBlockItem[], originOf?: McpToolOriginOf | null): string | null => {
-  const title = stepTitle(items.filter((item) => !isFailedStep(item)), true, originOf);
+  const summary = stepsSummary(items, originOf);
+  if (summary) return summary;
+  const done = items.filter(stepDone);
+  const title = stepTitle(done.length ? done : items.filter((item) => !isFailedStep(item)), true, originOf);
   if (title) return title;
   const failed = [...items].reverse().find(isFailedStep);
   if (!failed || failed.kind !== "tool") return null;
@@ -97,7 +103,7 @@ function stepTitle(
       if (item.name === "execute") return clipTitle(executeTitle(asToolArgs(args)));
       // Worded by where it stands: "Reviewing your suggestions…", then its outcome.
       if (item.name === REVIEW_SUGGESTIONS_TOOL) return clipTitle(reviewSuggestionsTitle(args, item));
-      const known = titleFromArgs(item.name, args);
+      const known = knownToolTitle(item.name, args);
       if (known) return clipTitle(known);
       // An MCP server's tool, named as its step is: "Used Charts · Render team charts".
       const origin = originOf?.(item.name);
@@ -105,9 +111,9 @@ function stepTitle(
         const name = mcpToolTitle(origin.tool, origin.serverName);
         return clipTitle(done ? i18n.t("chat:cotTitle.used", { name }) : i18n.t("chat:cotTitle.using", { name }));
       }
-      const label = toolTitle(item.name, args);
-      // A tool with no label of its own reads as words, not `fetch_weather`.
-      const name = label === item.name ? humaniseName(item.name) : label;
+      const title = toolTitle(item.name, args);
+      // A tool that is not ours reads as words, not `fetch_weather`.
+      const name = title === item.name ? humaniseName(item.name) : title;
       return clipTitle(done ? i18n.t("chat:cotTitle.used", { name }) : i18n.t("chat:cotTitle.using", { name }));
     }
     if (item.kind === "delegation") {

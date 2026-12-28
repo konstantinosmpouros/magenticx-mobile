@@ -158,7 +158,7 @@ it("says how long it worked once it is done, and keeps the steps behind that", a
   await show([...WORK, say("All good.")]);
   expect(screen.queryByText("Run the tests")).toBeNull();
   expect(screen.getByText("All good.")).toBeTruthy();
-  await fireEvent.press(screen.getByText("Worked for 1m 12s"));
+  await fireEvent.press(screen.getByText("Worked for 1m 12s · Ran 1 command"));
   // What it did, what came of it, and why it did not work.
   expect(screen.getByLabelText("Run the tests, 4s")).toBeTruthy();
   expect(screen.getByLabelText("Couldn't read house.md, file not found")).toBeTruthy();
@@ -185,6 +185,99 @@ it("says what it is at while it works, without a time", async () => {
 it("leaves a plain answer without a line about work", async () => {
   await show([say("Hello.")]);
   expect(screen.queryByText(/Worked/)).toBeNull();
+});
+
+const heard = (sender: "parent" | "subagent", text: string) =>
+  custom("TASK_MESSAGE", { message_id: text, task_id: "r1", name: "researcher", sender, text });
+/** As the platform's `check_session` writes it. */
+const SESSION = `Researcher is running. 7 steps so far, 2 of them tool runs.
+<session>
+[1] received: Three days in Rome.
+[2] said: Let me think.
+[3] tool read_file {"file_path": "/rome.md"}
+  result: The secret of the file
+[4] tool web_search {"query": "day 2"}
+  error: timed out
+</session>`;
+const helpers = (...tasks: { id: string; name: string; parent?: string; status?: string }[]) =>
+  useTasks.setState({
+    trees: {
+      bill: hydrateTaskTree(
+        createTaskTree("bill"),
+        tasks.map(({ id, name, parent = null, status = "running" }) => ({
+          ...{ taskId: id, conversationId: "bill", parentTaskId: parent, name, status },
+          description: `The work of ${name}`,
+        })) as never,
+        0,
+        AT,
+      ),
+    },
+  });
+
+it("shows what agents say to each other on a line that opens, and leads to the one it names", async () => {
+  helpers({ id: "r1", name: "researcher" });
+  await show(
+    [
+      heard("subagent", "June or July?"),
+      ...call("message_agent", { to: "r1", message: "July, please." }, "Sent."),
+    ],
+    { running: true },
+  );
+  const row = screen.getByLabelText("Message to Researcher, July, please.");
+  expect(row).toBeCollapsed();
+  await fireEvent.press(row);
+  expect(screen.getByText("July, please.")).toBeTruthy();
+  expect(screen.getByLabelText("Received message from Researcher, June or July?")).toBeTruthy();
+  await fireEvent.press(screen.getAllByText("Researcher")[0]);
+  expect(screen.getByText("The work of researcher")).toBeTruthy();
+});
+
+it("opens a look into another agent's work to what it did, without its thoughts and results", async () => {
+  helpers({ id: "r1", name: "researcher" });
+  await show(call("check_session", { task_id: "r1" }, SESSION), { running: true });
+  await fireEvent.press(screen.getByLabelText("Looked into the session of Researcher, 7 steps"));
+  expect(screen.getByText("Received a message")).toBeTruthy();
+  expect(screen.getByText("Read rome.md")).toBeTruthy();
+  expect(screen.getByText("Search the web for “day 2”, Not completed")).toBeTruthy();
+  expect(screen.queryByText(/Let me think|secret/)).toBeNull();
+});
+
+it("begins with the message that woke the agent up, and never takes it for an end", async () => {
+  helpers({ id: "r1", name: "researcher" });
+  const notice = { taskId: "r1", name: "researcher", status: "running", durationMs: null };
+  const tree = [
+    { id: "n1", kind: "task_notification", taskNotice: { ...notice, text: "June or July?" } },
+    { id: "bill-answer", parentMessageId: "n1" },
+  ];
+  useWorkspace.setState(({ conversations }) => ({
+    conversations: { bill: { ...conversations.bill, tree: tree as never } },
+  }));
+  await show([say("July is hot.")], { running: true });
+  expect(screen.getByLabelText("Received message from Researcher, June or July?")).toBeTruthy();
+  expect(screen.queryByText(/^Researcher: /)).toBeNull();
+});
+
+it("tells the end only of a sub-agent the agent itself started", async () => {
+  helpers(
+    { id: "r1", name: "researcher", status: "success" },
+    { id: "c1", name: "checker", parent: "r1", status: "success" },
+  );
+  const ended = (id: string, name: string) =>
+    custom("TASK_SETTLED_INLINE", { task_id: id, name, status: "success" });
+  await show([ended("r1", "researcher"), ended("c1", "checker")], { running: true });
+  expect(screen.getByText("Researcher: Done")).toBeTruthy();
+  expect(screen.queryByText("Checker: Done")).toBeNull();
+});
+
+it("counts what was done, and reads an old conversation's names the same", async () => {
+  await show([
+    ...call("read_file", { file_path: "/a.md" }, "a"),
+    ...call("web_search", { query: "Rome" }, "found"),
+    ...call("update_async_task", { task_id: "r1", message: "July" }, "Updated"),
+    say("Done."),
+  ]);
+  await fireEvent.press(screen.getByText(/Read 1 file, searched the web, messaged 1 agent$/));
+  expect(screen.getByLabelText(/^Update a background task/)).toBeTruthy();
 });
 
 it("opens each sub-agent as itself, three deep, under the names of those above it", async () => {

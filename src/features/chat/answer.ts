@@ -2,19 +2,21 @@
 import type { TFunction } from "i18next";
 
 import {
+  answerSummary,
   answerText,
   formatWorkedDuration,
   pendingTimelineInterrupts,
   replaceCitationMarkers,
   subagentRunStatus,
   subagentTree,
+  withAgentTalk,
   type RunTimeline,
   type TimelineBlock,
   workedDurationMs,
 } from "@/core";
 import type { AgentMessage, ChatMessage } from "@/shared/workspace";
 
-import { hasSteps } from "./steps";
+import { hasSteps, type ServerOf } from "./steps";
 
 /** Without the marks an agent leaves for its sources. */
 export const withoutMarks = (text: string) => replaceCitationMarkers(text, () => "");
@@ -23,7 +25,7 @@ export const withoutMarks = (text: string) => replaceCitationMarkers(text, () =>
 export const wordsOf = (message: ChatMessage): string =>
   message.role === "user" ? message.text : withoutMarks(answerText(message));
 
-/** What of a timeline there is to see, in its order. */
+/** What of a timeline there is to see, in its order. What agents said to each other stands between their steps. */
 export function drawnBlocks(timeline: RunTimeline, running: boolean): TimelineBlock[] {
   const { blocks } = timeline;
   const helpers = subagentTree(timeline);
@@ -33,7 +35,7 @@ export function drawnBlocks(timeline: RunTimeline, running: boolean): TimelineBl
     documentPath,
     report?.documentPath,
   ]);
-  return blocks.filter((block) => {
+  const seen = blocks.filter((block) => {
     switch (block.kind) {
       case "thinking":
         return studies.length === 0 && hasSteps(block);
@@ -48,6 +50,7 @@ export function drawnBlocks(timeline: RunTimeline, running: boolean): TimelineBl
         return true;
     }
   });
+  return withAgentTalk(seen);
 }
 
 /** How long an agent worked, without the time it waited for the person. Nothing when nobody knows. */
@@ -65,6 +68,12 @@ export function workedLine(timeline: RunTimeline, t: TFunction): string {
   return time === null
     ? t("worked.worked", { ns: "chat" })
     : `${t("worked.workedFor", { ns: "chat" })} ${time}`;
+}
+
+/** The same, and what it did in that time: "Worked for 1m 12s · Read 3 files, messaged 2 agents" */
+export function workLine(timeline: RunTimeline, t: TFunction, serverOf: ServerOf): string {
+  const did = answerSummary(timeline.blocks, serverOf);
+  return [workedLine(timeline, t), did].filter(Boolean).join(" · ");
 }
 
 /** The one line under an answer that the reader has to know, or none. `count` is in minutes. */

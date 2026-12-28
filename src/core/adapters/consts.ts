@@ -7,4 +7,4 @@ export {
 export { transformAgent } from "../platform/shared/lib/consts/transforms/agent";
 export { transformInferenceRun } from "../platform/shared/lib/consts/transforms/inference";
 export { transformMessage } from "../platform/shared/lib/consts/transforms/message";
-export { toolIconFor, toolLabel } from "../platform/shared/lib/consts/tools";
+export { isKnownTool, toolIconFor, toolLabel } from "../platform/shared/lib/consts/tools";

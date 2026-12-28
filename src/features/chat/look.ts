@@ -35,6 +35,8 @@ export type ReadAbout = Extract<Look, { kind: "read" }>;
 type Place = {
   conversationId: string;
   messageId: string;
+  /** The background work this is a part of. Nothing: the answer of the agent the person talks to. */
+  owner?: string;
   /** Files the agent made for this answer. */
   made: AttachmentOut[];
   look: (look: Look) => void;

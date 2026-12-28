@@ -15,8 +15,8 @@ import Animated, {
 
 import { finalCoTTitle } from "@/core";
 import { useTheme } from "@/shared/theme/useTheme";
+import { FadingLine } from "@/shared/ui/FadingLine";
 import { Icon } from "@/shared/ui/Icon";
-import { Txt } from "@/shared/ui/Txt";
 
 import { ServerNames } from "../hooks/useServers";
 import { stepsOf, type ThinkingBlock } from "../steps";
@@ -48,7 +48,7 @@ export function WorkBlock({ block, running }: WorkBlockProps) {
   const { colors } = useTheme();
   const serverOf = use(ServerNames);
   if (!running || block.endedAt !== undefined)
-    return <WorkLine label={finalCoTTitle(block.items) ?? t("steps.title")} />;
+    return <WorkLine label={finalCoTTitle(block.items, serverOf) ?? t("steps.title")} />;
 
   const { id, icon, title } = stepsOf(block, { going: running, t, serverOf }).at(-1) ?? {
     ...{ id: "none", icon: undefined },
@@ -60,9 +60,7 @@ export function WorkBlock({ block, running }: WorkBlockProps) {
         <View style={styles.window}>
           <Animated.View key={id} entering={RISE} exiting={LEAVE} style={styles.step}>
             {icon ? <Icon name={icon} size={17} color={colors.muted} /> : null}
-            <Txt variant="small" numberOfLines={1} style={styles.words}>
-              {title}
-            </Txt>
+            <FadingLine pieces={title} color="ink" />
           </Animated.View>
         </View>
       </LayoutAnimationConfig>
@@ -73,5 +71,4 @@ export function WorkBlock({ block, running }: WorkBlockProps) {
 const styles = StyleSheet.create({
   window: { flexShrink: 1, height: 28, justifyContent: "center", overflow: "hidden" },
   step: { flexDirection: "row", alignItems: "center", gap: 8 },
-  words: { flexShrink: 1 },
 });

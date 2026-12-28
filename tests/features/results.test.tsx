@@ -33,10 +33,14 @@ const events = (calls: (Call | string)[]): Record<string, unknown>[] => [
 ];
 const SERVERS: Record<string, string> = { search_repositories: "GitHub", get_me: "GitHub" };
 
+const ORIGIN = { logo: null, site: null, readOnly: false, destructive: false };
+
 function Around({ children }: { children: ReactNode }) {
   const looks = useLooks();
   return (
-    <ServerNames value={(tool) => (SERVERS[tool] ? { serverName: SERVERS[tool], tool } : null)}>
+    <ServerNames
+      value={(tool) => (SERVERS[tool] ? { ...ORIGIN, serverName: SERVERS[tool], tool } : null)}
+    >
       <AnswerPlace value={{ conversationId: "c", messageId: "", made: [], look: looks.look }}>
         {children}
         <LookPanel looks={looks} conversationId="c" messages={[]} />

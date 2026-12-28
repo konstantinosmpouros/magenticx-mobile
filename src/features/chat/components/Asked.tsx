@@ -9,11 +9,11 @@ import { Part } from "./looks/Part";
 
 const LINES = 4;
 
-export function Asked({ text, again = false }: { text: string; again?: boolean }) {
+export function Asked({ text }: { text: string }) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   return (
-    <Part title={t(again ? "helper.askedAgain" : "helper.asked")}>
+    <Part title={t("helper.asked")}>
       <Pressable
         accessibilityRole="button"
         accessibilityState={{ expanded: open }}

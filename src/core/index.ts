@@ -6,6 +6,7 @@
  */
 export type {
   Agent,
+  AgentMessageBlock,
   AskUserAnswer,
   AskUserQuestion,
   ApprovalMode,
@@ -202,6 +203,14 @@ export {
   type ApprovalSummary,
 } from "./platform/features/chat/lib/approvalPresentation";
 export {
+  CHECK_SESSION_TOOL,
+  isMessageNotice,
+  MESSAGE_AGENT_TOOL,
+  parseSessionLook,
+  withAgentTalk,
+  type SessionLook,
+} from "./platform/features/chat/lib/agentTalk";
+export {
   markerIds,
   splitAnswerSources,
   type AnswerSources,
@@ -256,6 +265,8 @@ export {
   humaniseName,
   isMcpTool,
   isRoutineSuccess,
+  knownToolTitle,
+  PARENT_AGENT,
   parseCommentListing,
   parseCommentToolResult,
   parseGrep,
@@ -267,7 +278,6 @@ export {
   parseToolArgs,
   REVIEW_SUGGESTIONS_TOOL,
   reviewSuggestionsTitle,
-  titleFromArgs,
   toolMeta,
   toolTitle,
   undoDoubleEscaping,
@@ -278,7 +288,11 @@ export {
   splitWorkedBlocks,
   workedDurationMs,
 } from "./platform/features/chat/lib/workedRow";
-export { findMcpToolOrigin } from "./platform/features/chat/lib/mcpToolDirectory";
+export { answerSummary } from "./platform/features/chat/lib/workSummary";
+export {
+  findMcpToolOrigin,
+  type McpToolOriginOf,
+} from "./platform/features/chat/lib/mcpToolDirectory";
 export { mcpToolTitle } from "./platform/features/chat/lib/mcpToolPresentation";
 export {
   findRecordList,
@@ -290,6 +304,7 @@ export {
 export { getMcpServers, updateMcpServer } from "./platform/shared/lib/api/plugins";
 export { formatDate, formatNumber } from "./adapters/format";
 export { parseEvictedToolResult } from "./platform/shared/lib/evictedToolResult";
+export { partialToolArgs } from "./platform/shared/lib/partialToolArgs";
 export { toolIconFor } from "./platform/shared/lib/consts/tools";
 export {
   isDecisionInFlight,

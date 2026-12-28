@@ -600,15 +600,35 @@
   },
   "helper": {
     "asked": "Cosa gli è stato chiesto",
-    "askedAgain": "Poi gli è stato chiesto",
     "pending": "In avvio",
     "running": "Al lavoro",
     "awaiting_approval": "Serve la tua approvazione",
     "waiting_children": "I suoi sotto-agenti sono al lavoro",
+    "waiting_parent": "In attesa di risposta",
     "stopping": "Arresto",
     "done": "Fatto",
     "failed": "Non completato",
     "cancelled": "Interrotto"
+  },
+  "talk": {
+    "from": {
+      "named": "Messaggio ricevuto da <who>{{name}}</who>",
+      "main": "Messaggio ricevuto dall'<who>agente principale</who>",
+      "any": "Messaggio ricevuto da <who>un altro agente</who>"
+    },
+    "to": {
+      "named": "Messaggio a <who>{{name}}</who>",
+      "main": "Messaggio all'<who>agente principale</who>",
+      "any": "Messaggio a <who>un altro agente</who>"
+    },
+    "looked": {
+      "named": "Ha controllato la sessione di <who>{{name}}</who>",
+      "any": "Ha controllato la sessione di <who>un sotto-agente</who>"
+    },
+    "steps_one": "{{count}} passaggio",
+    "steps_other": "{{count}} passaggi",
+    "received": "Ha ricevuto un messaggio",
+    "sent": "Ha inviato un messaggio"
   },
   "freedom": {
     "title": "Approvazioni",
