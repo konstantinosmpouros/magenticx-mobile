@@ -2,7 +2,7 @@
 import type { Spot } from "./whereIs";
 
 const GAP = 8;
-const EDGE = 12;
+export const EDGE = 12;
 
 type Room = { width: number; height: number; top: number; bottom: number };
 

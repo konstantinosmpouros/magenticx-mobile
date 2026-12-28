@@ -20,7 +20,7 @@ import { useTheme } from "@/shared/theme/useTheme";
 import { Icon } from "@/shared/ui/Icon";
 import { Txt } from "@/shared/ui/Txt";
 
-import { placeMenu } from "./place";
+import { EDGE, placeMenu } from "./place";
 import { closeMenu, useMenu } from "./useMenu";
 import { corner } from "./whereIs";
 
@@ -29,6 +29,11 @@ const CLOSE = { duration: 110 };
 /** The next panel cannot come up while this one is still in front. */
 const GONE_MS = 140;
 const WIDTH = 244;
+/** One with a longer line gets the room for it, so that no line is cut. */
+const WIDE = 292;
+const LONG_LABEL = 16;
+/** As far as its words grow with the phone's text size. */
+const MOST_GROWN = 1.3;
 const ROW = 50;
 const PAD = 8;
 const APART = 9;
@@ -36,7 +41,7 @@ const APART = 9;
 export function MenuHost() {
   const { t } = useTranslation();
   const { mode, colors } = useTheme();
-  const { width, height } = useWindowDimensions();
+  const { width, height, fontScale } = useWindowDimensions();
   const { top, bottom } = useSafeAreaInsets();
   const menu = useMenu((state) => state.menu);
   /** What is drawn: it stays while it fades. */
@@ -58,9 +63,11 @@ export function MenuHost() {
   if (!shown) return <View ref={corner} collapsable={false} style={styles.corner} />;
   const { items, spot } = shown;
   const tall = items.length * ROW + 2 * PAD + items.filter(({ apart }) => apart).length * APART;
+  const roomy = items.some(({ label }) => label.length > LONG_LABEL) ? WIDE : WIDTH;
+  const wide = Math.min(roomy * Math.min(Math.max(fontScale, 1), MOST_GROWN), width - 2 * EDGE);
   const place = placeMenu(
     spot,
-    { width: WIDTH, height: tall },
+    { width: wide, height: tall },
     { ...{ width, height, top, bottom } },
   );
   return (
@@ -85,6 +92,7 @@ export function MenuHost() {
           styles.menu,
           mode === "light" && styles.lifted,
           {
+            width: wide,
             ...{ left: place.left, top: place.top, transformOrigin: place.origin },
             backgroundColor: mode === "dark" ? colors.soft : colors.background,
             borderColor: colors.line,
@@ -105,7 +113,7 @@ export function MenuHost() {
               style={({ pressed }) => [styles.row, { opacity: pressed ? 0.5 : 1 }]}
             >
               <Icon name={icon} color={colors.ink} solid={chosen} />
-              <Txt numberOfLines={1} maxFontSizeMultiplier={1.3} style={styles.label}>
+              <Txt numberOfLines={1} maxFontSizeMultiplier={MOST_GROWN} style={styles.label}>
                 {label}
               </Txt>
             </Pressable>
@@ -120,7 +128,6 @@ const styles = StyleSheet.create({
   corner: { position: "absolute", left: 0, top: 0, width: 1, height: 1 },
   menu: {
     position: "absolute",
-    width: WIDTH,
     paddingVertical: PAD,
     borderRadius: radius.inner,
     borderWidth: StyleSheet.hairlineWidth,
