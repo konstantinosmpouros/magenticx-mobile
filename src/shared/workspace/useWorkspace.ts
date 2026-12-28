@@ -646,6 +646,7 @@ export const useWorkspace = create<Workspace>()((set, get) => {
   tellAboutTasks({
     changed: waitTasks,
     moved,
+    heard: () => void get().load(),
     missed: (conversationId) => void catchUp(conversationId),
     // Its message is new too, so the conversation is read. One asked for here brings itself.
     began: ({ id, conversationId }) => {
@@ -841,6 +842,8 @@ export const useWorkspace = create<Workspace>()((set, get) => {
       const stop = get().conversations[id]?.saved === false ? undefined : watchTasks(id);
       return () => {
         stop?.();
+        // Nobody hears now what its agent does with the other conversations: they approve it on another screen.
+        listed = 0;
         if (get().front !== id) return;
         set({ front: null });
         // The lines are free again, unless it only went to the next conversation.

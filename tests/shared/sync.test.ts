@@ -234,6 +234,14 @@ describe("what an agent does with the conversations", () => {
     expect(row("n1")).toMatchObject({ running: false, unread: true });
   });
 
+  it("knows of one it began while the person was on another screen, to approve it", async () => {
+    leave();
+    platform.answers["/conversations/u1"] = () => ({ items: [{ ...SUMMARY, nested: [ROME] }] });
+    leave = work().face("c1");
+    await wait();
+    expect(row("n1")).toMatchObject({ title: "Rome", running: false });
+  });
+
   it("renames and pins, also the one on the screen, and does not forget what is running", async () => {
     await tell([ROME], { ...run("r1"), conversationId: "n1" });
     await tell([

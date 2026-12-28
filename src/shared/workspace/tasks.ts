@@ -51,11 +51,13 @@ type Told = {
   began: (run: InferenceRun) => void;
   /** An agent began a conversation (`run`: its first answer), or renamed, pinned or archived some. */
   moved: (changed: ConversationSummary[], run: InferenceRun | null) => void;
+  /** The line of the conversation in front is open: from now on nothing is missed. */
+  heard: () => void;
   /** Nobody listened to this conversation for a while. */
   missed: (conversationId: string) => void;
 };
 const nobody = () => undefined;
-let told: Told = { changed: nobody, began: nobody, moved: nobody, missed: nobody };
+let told: Told = { changed: nobody, began: nobody, moved: nobody, heard: nobody, missed: nobody };
 export const tellAboutTasks = (next: Told): void => {
   told = next;
 };
@@ -129,6 +131,7 @@ export function watchTasks(conversationId: string): () => void {
   let last = 0;
   const opened = () => {
     ask();
+    told.heard();
     // The line tells only what happens from now on.
     if (!first) told.missed(conversationId);
     first = false;
