@@ -11,13 +11,7 @@ flowchart LR
 
 The `android` job of `.github/workflows/ci.yml` writes the native project from `app.config.ts` and builds the bundle Google Play takes (`.aab`), as `production`. The run's number is the build's number. The file stays two weeks with the run.
 
-**A push to `main` is a release**, built for every phone. Nothing is worked on there:
-
-| Branch | Holds | GitHub |
-| --- | --- | --- |
-| `feat/…`, `fix/…`, `chore/…` | One change, cut from `develop` | Checks its pull request |
-| `develop` | The finished changes together. Conflicts are resolved here | Checks every push |
-| `main` | What people get. Receives only `develop` | Checks, builds and signs the app |
+**A push to `main` is a release**, built for every phone. The work is committed on `main` too, but stays on the computer until the release: nothing is pushed along the way. A pull request is checked, never built.
 
 ### Versions
 
@@ -74,9 +68,9 @@ Apple may ask for another way to sign in: an app that signs people in with a thi
 ## Before a release
 
 1. `npm run core:sync`, then `npm run check`.
-2. On `develop`, raise the version: `npm version <x.y.z> --no-git-tag-version`.
+2. Raise the version: `npm version <x.y.z> --no-git-tag-version`, and commit it.
 3. Try it on a real phone.
-4. Merge `develop` into `main` and push.
+4. Push `main`.
 
 ## Good to know
 
