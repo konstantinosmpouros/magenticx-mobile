@@ -8,6 +8,7 @@ import {
   withoutThoughtTitle,
 } from "@/core/platform/features/chat/lib/cotTitle";
 import { answerSummary } from "@/core/platform/features/chat/lib/workSummary";
+import { i18n } from "@/core/adapters/i18n";
 import type { TimelineBlock, ThinkingBlockItem } from "@/core/platform/shared/lib/types";
 
 /**
@@ -120,6 +121,13 @@ describe("finalCoTTitle — several things done are counted", () => {
         done("execute", { command: "x" }, "output-error"),
       ]),
     ).toBe("Read 2 files");
+  });
+
+  it("keeps the accent of a Greek first letter", async () => {
+    await i18n.changeLanguage("el");
+    expect(
+      finalCoTTitle([done("message_agent", { to: "task-1" }), done("message_agent", { to: "task-2" })]),
+    ).toBe("Έστειλε μήνυμα σε 2 πράκτορες");
   });
 
   it("names the servers whose tools ran", () => {

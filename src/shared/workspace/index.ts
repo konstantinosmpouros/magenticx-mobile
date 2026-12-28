@@ -17,6 +17,7 @@ export {
   attempt,
   fork,
   keepPrivate,
+  markUnread,
   pin,
   rate,
   remove,

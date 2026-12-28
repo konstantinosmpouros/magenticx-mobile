@@ -2,6 +2,7 @@
 import { byDay } from "@/features/conversations/search";
 import { SessionAnswerSchema, useSession } from "@/shared/session";
 import {
+  markUnread,
   pin,
   rate,
   remove,
@@ -43,7 +44,10 @@ const STARTED = {
   summary: summary("c1", { activeRunId: "ai", isStreaming: true }),
   ...{ run: run("running"), message: WRITING },
 };
-const END = { type: "terminal", run: run("completed"), message: WRITTEN, summary: summary("c1") };
+const END = {
+  ...{ type: "terminal", run: run("completed"), message: WRITTEN },
+  summary: summary("c1", { isUnread: true }),
+};
 const LIST = "/inference/runs/u1";
 const RESUME = "/inference/runs/u1/ai/resume";
 const pause = (id: string, value: unknown) => ({
@@ -445,6 +449,38 @@ it("keeps the name and the pin only if the platform does", async () => {
   expect(row()?.pinned).toBe(true);
   expect(await late).toBeTruthy();
   expect(row()).toMatchObject({ title: "Trip", pinned: false });
+});
+
+it("says which ones are unread as the platform does, and not of the one in front", async () => {
+  const unread = () => work().recent.filter((row) => row.unread);
+  platform.answers["/conversations/u1"] = () => ({
+    items: [summary("c1"), summary("c2", { isUnread: true })],
+  });
+  await work().load();
+  expect(unread().map(({ id }) => id)).toEqual(["c2"]);
+  work().read("c2");
+  expect(unread()).toEqual([]);
+  await work().open("c1");
+  work().face("c1");
+  work().send("c1", "Hello");
+  await wait();
+  live[0].say("terminal", END);
+  await wait();
+  expect(work().recent[0]).toMatchObject({ id: "c1", running: false, unread: false });
+});
+
+it("marks one unread and read again, and takes it back when the platform refuses", async () => {
+  await work().load();
+  const row = () => work().recent.find(({ id }) => id === "c1");
+  platform.answers["/conversations/u1/c1/unread"] = () => summary("c1", { isUnread: true });
+  expect(await markUnread("c1", true)).toBeUndefined();
+  expect(platform.calls.at(-1)).toMatchObject({ method: "PATCH" });
+  expect(row()?.unread).toBe(true);
+  platform.answers["/conversations/u1/c1/read"] = () => 500;
+  const late = markUnread("c1", false);
+  expect(row()?.unread).toBe(false);
+  expect(await late).toBeTruthy();
+  expect(row()?.unread).toBe(true);
 });
 
 it("lets a conversation go only when the platform has", async () => {

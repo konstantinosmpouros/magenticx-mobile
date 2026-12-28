@@ -238,13 +238,6 @@ it("finds a past conversation whatever the capitals, and opens it on top of home
   expect(mockRouter.push).toHaveBeenCalledWith("/chat/invoices");
 });
 
-it("drops the dot once the answer has been seen", async () => {
-  const unread = () => useWorkspace.getState().recent.filter((item) => item.unread).length;
-  expect(unread()).toBe(1);
-  await render(<ChatScreen conversationId="brief" />);
-  expect(unread()).toBe(0);
-});
-
 it("shows each request in full, approves only by holding, and sends the decisions together", async () => {
   await render(<ApprovalScreen requestId="offer" fromNotifications />);
   expect(screen.getByRole("header", { name: /Gmail/ })).toBeTruthy();

@@ -91,6 +91,7 @@ export {
   reportConversation,
   saveConversation,
   setConversationPinned,
+  setConversationUnread,
   unarchiveConversation,
   undoCompaction,
 } from "./platform/shared/lib/api/conversations";

@@ -3,10 +3,11 @@ import { changeLanguage } from "i18next";
 
 import { askOf, needsAccount, startDemo, STORIES } from "@/shared/demo";
 import { catalogues, LANGUAGES, startI18n } from "@/shared/i18n";
+import { sayWasSeen } from "@/shared/push/platform";
 import { authorized, SessionAnswerSchema, useSession } from "@/shared/session";
 import { usePanels } from "@/shared/ui/panels";
 import { useVoice } from "@/shared/voice";
-import { pin, remove, useWorkspace, type AgentMessage } from "@/shared/workspace";
+import { markUnread, pin, remove, useWorkspace, type AgentMessage } from "@/shared/workspace";
 
 import { answer, platform } from "../platform";
 
@@ -103,6 +104,21 @@ it("keeps a conversation in the list, pins it and deletes it", async () => {
   expect(work().recent[0].pinned).toBe(true);
   await remove(work().recent[0].id);
   expect(work().recent).toEqual([]);
+});
+
+it("has an answer unread until it is seen, or marked", async () => {
+  work().begin(askOf("trip"));
+  await wait(30_000);
+  const unread = async () => {
+    await work().reload();
+    return work().recent[0].unread;
+  };
+  expect(await unread()).toBe(true);
+  await sayWasSeen("guest", work().recent[0].id);
+  expect(await unread()).toBe(false);
+  await markUnread(work().recent[0].id, true);
+  expect(await unread()).toBe(true);
+  expect(usePanels.getState().sheet).toBeNull();
 });
 
 it("asks for an account for anything else", async () => {

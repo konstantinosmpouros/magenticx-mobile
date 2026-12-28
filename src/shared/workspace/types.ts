@@ -49,7 +49,7 @@ export type ConversationSummary = {
   /** When something last happened in it, in ms. */
   at: number;
   pinned: boolean;
-  /** Holds an answer the person has not seen. */
+  /** Holds an answer seen on none of the person's screens, or they marked it so themselves. */
   unread: boolean;
   running: boolean;
   /** The person reported it, so there is nothing more to report. */

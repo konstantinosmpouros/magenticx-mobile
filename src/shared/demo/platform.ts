@@ -32,6 +32,7 @@ type Talk = {
   isPrivate: boolean;
   isPinned: boolean;
   isArchived: boolean;
+  isUnread: boolean;
   approvalMode?: unknown;
   messages: Message[];
 };
@@ -54,6 +55,8 @@ const CHANGES: Record<string, (talk: Talk, body: Record<string, unknown>) => voi
   title: (talk, { title }) => (talk.title = String(title)),
   pin: (talk) => (talk.isPinned = true),
   unpin: (talk) => (talk.isPinned = false),
+  unread: (talk) => (talk.isUnread = true),
+  read: (talk) => (talk.isUnread = false),
   archive: (talk) => (talk.isArchived = true),
   unarchive: (talk) => (talk.isArchived = false),
   visibility: (talk) => (talk.isPrivate = false),
@@ -96,6 +99,7 @@ export function demoPlatform(purpose: string): StandIn {
     runs.delete(message.id);
     message.streamingStatus = status;
     message.completedAt = now();
+    if (status === "completed") talk.isUnread = true;
     const last = { type: "terminal", run: runOf(run), message, summary: summary(talk) };
     for (const line of run.lines) line.say("terminal", last);
   };
@@ -141,6 +145,7 @@ export function demoPlatform(purpose: string): StandIn {
     const talk: Talk = {
       ...{ id: nextId(), story, title: titleOf(story), at, messages: [] },
       ...{ isPrivate: body.isPrivate === true, isPinned: false, isArchived: false },
+      isUnread: false,
     };
     const ask: Message = {
       ...{ id: nextId(), sender: "user", content, rawEvents: [], created_at: at, updated_at: at },
@@ -217,6 +222,11 @@ export function demoPlatform(purpose: string): StandIn {
     if (area === "conversations") return aboutTalks(rest[1], rest.slice(2).join("/"), options);
     if (area === "inference" && rest[0] === "runs")
       return aboutRuns(rest[2], rest.slice(3).join("/"), options);
+    if (area === "notifications" && rest[1] === "seen") {
+      const seen = talks.get(String((options.body as Record<string, unknown>).conversation_id));
+      if (seen) seen.isUnread = false;
+      return reply({});
+    }
     if (area === "tasks" && rest[1] === "active-conversations")
       return reply({ conversationIds: [] });
     if (area === "preferences" && rest[1] === "approval-mode") {

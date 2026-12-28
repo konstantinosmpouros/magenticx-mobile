@@ -39,7 +39,9 @@ export const ConversationRow = memo(function ConversationRow({
   const row = useRef<ViewInstance>(null);
   const openMenu = useConversationMenu();
   const title = item.title || t("chats.untitled");
-  const state = running ? t("chats.running") : unread ? t("chats.unread") : null;
+  /** The mark comes when the answer is there: until then it has its dots. */
+  const news = unread && !running;
+  const state = running ? t("chats.running") : news ? t("chats.unread") : null;
   const label = [title, under && t("chats.aside"), item.agent, state].filter(Boolean).join(", ");
   return (
     <View style={styles.line}>
@@ -68,12 +70,12 @@ export const ConversationRow = memo(function ConversationRow({
           { opacity: pressed ? 0.5 : 1 },
         ]}
       >
-        <Txt numberOfLines={1} style={styles.title}>
+        <Txt variant={news ? "label" : "body"} numberOfLines={1} style={styles.title}>
           {title}
         </Txt>
         {running ? (
           <WorkingDots moves={moves} />
-        ) : unread ? (
+        ) : news ? (
           <View style={[styles.dot, { backgroundColor: colors.ink }]} />
         ) : null}
       </Pressable>

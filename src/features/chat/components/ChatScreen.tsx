@@ -61,11 +61,7 @@ export function ChatScreen({ conversationId: opened }: ChatScreenProps) {
   const focused = useIsFocused();
   const conversation = useConversation(conversationId, focused);
   const open = useWorkspace((work) => work.open);
-  const read = useWorkspace((work) => work.read);
   const face = useWorkspace((work) => work.face);
-  const unread = useWorkspace((work) =>
-    work.recent.some((row) => row.id === conversationId && row.unread),
-  );
   const waiting = useWorkspace((work) => work.waiting).filter(
     (item) => item.conversationId === conversationId,
   );
@@ -96,10 +92,6 @@ export function ChatScreen({ conversationId: opened }: ChatScreenProps) {
   useEffect(() => {
     if (focused) void open(conversationId);
   }, [focused, open, conversationId]);
-  // Also when a new message comes while it is open, or is heard in the voice in front of it.
-  useEffect(() => {
-    if (unread) read(conversationId);
-  }, [unread, read, conversationId]);
 
   // What is read aloud belongs to the conversation in front.
   useEffect(() => {

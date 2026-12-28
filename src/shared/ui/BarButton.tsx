@@ -37,16 +37,16 @@ export function BarButton({ icon, label, onPress, disabled, ref, children }: Bar
   );
 }
 
-/** Past conversations, with a dot while one of them holds something new. */
+/** Past conversations, with a dot while one of them is unread. */
 export function MenuButton() {
   const { t } = useTranslation();
   const { colors } = useTheme();
-  const unread = useWorkspace((work) => work.recent.some((item) => item.unread));
+  const unread = useWorkspace((work) => work.recent.some((item) => item.unread && !item.running));
   const openMenu = usePanels((panels) => panels.openMenu);
   return (
     <BarButton
       icon="menu"
-      label={unread ? `${t("chats.title")}, ${t("chats.unread")}` : t("chats.title")}
+      label={unread ? `${t("chats.title")}, ${t("chats.someUnread")}` : t("chats.title")}
       onPress={openMenu}
     >
       {unread ? (

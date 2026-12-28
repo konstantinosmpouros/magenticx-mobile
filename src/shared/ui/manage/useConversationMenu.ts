@@ -9,6 +9,7 @@ import { toast } from "@/shared/ui/toast";
 import {
   archive,
   keepPrivate,
+  markUnread,
   pin,
   unarchive,
   useWorkspace,
@@ -87,6 +88,20 @@ export function useConversationMenu() {
                 ),
             } as const,
           ]),
+      // While an answer is being written it has no mark to put on or take off.
+      ...(row && !row.running
+        ? [
+            {
+              icon: row.unread ? "mailOpen" : "mail",
+              label: t(row.unread ? "manage.markRead" : "manage.markUnread"),
+              onPress: () =>
+                void run(
+                  markUnread(conversationId, !row.unread),
+                  t(row.unread ? "manage.markedRead" : "manage.markedUnread"),
+                ),
+            } as const,
+          ]
+        : []),
       {
         icon: "pen",
         label: t("manage.rename"),

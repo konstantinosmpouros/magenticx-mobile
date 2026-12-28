@@ -1,5 +1,5 @@
 /** Conversations asked on the side of another: begun, listed under it, folded, and left. */
-import { act, fireEvent, render, screen } from "@testing-library/react-native";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 import { router } from "expo-router";
 
 import { ChatBar } from "@/features/chat/components/ChatBar";
@@ -173,6 +173,31 @@ describe("in the list", () => {
     ]);
     const all = byDay(work().recent, "", ["c1"], new Date(NOW)).flatMap(({ data }) => data);
     expect(all.map(({ unread }) => unread)).toEqual([false, true]);
+  });
+  it("is marked unread and read from its menu, and its row says so", async () => {
+    const mark = (how: string) => `/conversations/u1/n1/${how}`;
+    platform.answers[mark("unread")] = () => under("n1", 20, { isUnread: true });
+    platform.answers[mark("read")] = () => under("n1", 20);
+    await render(
+      <>
+        <ConversationsPanel />
+        <MenuHost />
+        <ToastHost />
+      </>,
+    );
+    const one = () => screen.getByRole("button", { name: /^Title n1/ });
+    const choose = async (name: string) => {
+      await fireEvent(one(), "longPress");
+      await fireEvent.press(screen.getByRole("menuitem", { name }));
+    };
+    expect(one()).not.toHaveAccessibleName(/unread/);
+    await choose("Mark as unread");
+    // The menu closes first.
+    await waitFor(() => expect(one()).toHaveAccessibleName(/unread/));
+    expect(asked(mark("unread"))).toHaveLength(1);
+    await choose("Mark as read");
+    await waitFor(() => expect(one()).not.toHaveAccessibleName(/unread/));
+    expect(asked(mark("read"))).toHaveLength(1);
   });
   it("is found by itself, also when it is folded", () => {
     expect(lines("n1", ["c1"])).toEqual([["n1", undefined]]);

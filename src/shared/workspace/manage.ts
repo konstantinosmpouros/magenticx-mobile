@@ -11,6 +11,7 @@ import {
   reportConversation,
   saveConversation,
   setConversationPinned,
+  setConversationUnread,
   unarchiveConversation,
   type ArchivedMonths,
   type ConversationReportPayload,
@@ -66,12 +67,17 @@ async function changeAtOnce(
   if (!before) return "failed";
   changeRow(id, edit);
   const { problem } = await attempt(save);
-  if (problem) changeRow(id, { title: before.title, pinned: before.pinned });
+  const { title, pinned, unread } = before;
+  if (problem) changeRow(id, { title, pinned, unread });
   return problem;
 }
 
 export const pin = (id: string, pinned: boolean) =>
   changeAtOnce(id, { pinned }, (userId) => setConversationPinned(userId, id, pinned));
+
+/** On every device of the person. */
+export const markUnread = (id: string, unread: boolean) =>
+  changeAtOnce(id, { unread }, (userId) => setConversationUnread(userId, id, unread));
 
 export const rename = (id: string, title: string) =>
   changeAtOnce(id, { title }, (userId) => renameConversation(userId, id, title));

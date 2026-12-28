@@ -1,4 +1,4 @@
-/** Which conversation the person has before them, so that nothing rings about it: not here, nor on their other phones. */
+/** Which conversation the person has before them, so that it is not unread any more, and nothing rings about it: here and on their other devices. */
 import { useEffect } from "react";
 import { AppState } from "react-native";
 
@@ -46,7 +46,10 @@ export function useSeen(userId: string | undefined): void {
     if (!userId || !id) return;
     let again: ReturnType<typeof setTimeout> | undefined;
     const say = () => {
-      if (AppState.currentState === "active") void sayWasSeen(userId, id);
+      if (AppState.currentState !== "active") return;
+      // Here at once, not at the next reading of the list.
+      useWorkspace.getState().read(id);
+      void sayWasSeen(userId, id);
     };
     const tell = () => {
       clearTimeout(again);

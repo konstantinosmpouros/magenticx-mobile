@@ -66,7 +66,7 @@ A screen says what the dock shows with `useDock(...)`. The dock is drawn once, a
 
 | Panel | From | Holds |
 | --- | --- | --- |
-| Conversations | Left, the app slides aside | Search, a new conversation, past ones by day. At the bottom the person, with their photo or their initials, who opens the settings. Three dots: still working. One dot: a message not seen yet. What was asked on the side hangs under its conversation on a thin line, the oldest first, and an arrow at the end of that row folds it away; then the row says what is new in them too |
+| Conversations | Left, the app slides aside | Search, a new conversation, past ones by day. At the bottom the person, with their photo or their initials, who opens the settings. Three dots: still working. One dot and a bolder title: unread, on every device, until it is opened on one of them. What was asked on the side hangs under its conversation on a thin line, the oldest first, and an arrow at the end of that row folds it away; then the row wears the dot for them too |
 | Agents, characters, files to add, notifications, settings | Below, where the thumb is | One component (`shared/ui/panels/Sheet`), closed by a pull, the cross, a tap outside or Android's back |
 
 - **The characters' sheet does not darken the screen**: the character steps back above it, to be seen while it changes. The 24 are two rows that slide sideways, so the sheet stays low.
@@ -87,7 +87,7 @@ A screen says what the dock shows with `useDock(...)`. The dock is drawn once, a
 | --- | --- |
 | Under an answer | A quiet row, as on the platform: copy, what you thought of it, read aloud, answer again, and behind the dots share up to here and a new conversation from here |
 | Your message, held | Copy, select text, edit. A plain tap does nothing |
-| The dots of a conversation, or its line in the list, held | Pin, rename, share, find in it, delete. Delete asks once more |
+| The dots of a conversation, or its line in the list, held | Pin, mark as unread or read, rename, share, find in it, delete. Delete asks once more |
 
 - **What is written while an answer is being written waits**, in a quiet box over the bar: it stands still while the answer grows. Each one can be taken back into the bar, and all of them can be sent now, which stops the answer. The button that stops and the one that sends stand side by side.
 - **A question on the side opens a small conversation of its own** and changes nothing in the other, whose answer goes on. It is the first command in the sheet of the plus, or `/btw` in the text; the chip beside the plus says "On the side". Android's back returns to the conversation it was asked in.

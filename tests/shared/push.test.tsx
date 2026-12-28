@@ -6,7 +6,12 @@ import { showLanguage, startI18n } from "@/shared/i18n";
 import { startPush, usePush } from "@/shared/push";
 import { SessionAnswerSchema, useSession } from "@/shared/session";
 import { useVoice } from "@/shared/voice";
-import { useWorkspace, type Conversation, type WaitingItem } from "@/shared/workspace";
+import {
+  useWorkspace,
+  type Conversation,
+  type ConversationSummary,
+  type WaitingItem,
+} from "@/shared/workspace";
 
 import { phone } from "../phone";
 import { answer, platform } from "../platform";
@@ -217,6 +222,23 @@ describe("what the person sees", () => {
     expect(seen()).toEqual([BILL, BILL]);
     await pass(60_000);
     expect(seen()).toHaveLength(2);
+  });
+
+  it("is not unread any more, unless they mark it so while they read it", async () => {
+    const row = (id: string) => ({ id, unread: true }) as ConversationSummary;
+    const unread = () =>
+      useWorkspace
+        .getState()
+        .recent.filter((item) => item.unread)
+        .map(({ id }) => id);
+    await act(async () => useWorkspace.setState({ recent: [row("bill"), row("trip")] }));
+    await render(<App />);
+    await has([]);
+    expect(unread()).toEqual(["trip"]);
+    await pass(3000);
+    await act(async () => useWorkspace.setState({ recent: [row("bill"), row("trip")] }));
+    await pass(3000);
+    expect(unread()).toEqual(["bill", "trip"]);
   });
 
   it("is told again when an answer ends or something waits, not while one is written", async () => {

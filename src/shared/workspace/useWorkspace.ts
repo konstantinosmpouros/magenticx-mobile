@@ -325,23 +325,21 @@ export const useWorkspace = create<Workspace>()((set, get) => {
       tree: now.tree.map((other) => (other.id === message.id ? message : other)),
     }));
 
-  /** The list's row for what the platform says. Whether it was read is known only here. */
+  /** The list's row for what the platform says. */
   const rowOf = (
     summary: Omit<PlatformSummary, "created_at" | "updated_at"> &
       Record<"created_at" | "updated_at", string | Date>,
-    unread?: boolean,
+    unread = Boolean(summary.isUnread),
   ): ConversationSummary => {
     const before = get().recent.find(({ id }) => id === summary.id);
-    const running = Boolean(summary.isStreaming) || Boolean(summary.hasActiveTasks);
     const row: ConversationSummary = {
       id: summary.id,
       title: summary.title ?? "",
       agent: summary.agent.name,
       at: new Date(summary.updated_at).getTime() || Date.now(),
       pinned: Boolean(summary.isPinned),
-      // It finished while nobody here was listening.
-      unread: unread ?? (before ? before.unread || (before.running && !running) : false),
-      running,
+      unread,
+      running: Boolean(summary.isStreaming) || Boolean(summary.hasActiveTasks),
       reported: Boolean(summary.isReported),
       began: new Date(summary.created_at).getTime() || 0,
       parentId: summary.nestedParentId ?? undefined,
@@ -490,7 +488,11 @@ export const useWorkspace = create<Workspace>()((set, get) => {
         keep(conversationId, message);
         changeMessage(conversationId, runId, toChatMessage(message));
       }
-      if (event.summary && !unlisted(event.summary)) place(rowOf(event.summary, true));
+      const { summary } = event;
+      if (!summary || unlisted(summary)) return;
+      // The platform hears only in a moment that the person has it before them.
+      const inFront = conversationId === get().front;
+      place(rowOf(summary, Boolean(summary.isUnread) && !inFront));
     };
     const { signal } = entry.end;
     void followRun({ userId: userId(), runId, signal, onEvent })

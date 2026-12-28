@@ -7,7 +7,7 @@ What the app uses of the platform, first checked against `magenticx` at `3bb7938
 | Reaching it | The app calls the same public address as the web, `https://agents.magenticx.com`. Checked on 2026-12-22 with an app's user agent: Cloudflare lets it through and the bridge answers in JSON. **Nothing new opens on the server** | Ready |
 | Calling the API | The bridge accepts `Authorization: Bearer`, and asks no CSRF token of a request with a bearer and no session cookie. The request budget is per person, read from the same header | Ready |
 | Conversations, agents | `/conversations/{user}`, `/pinned`, `/{conversation}`, `/catalog/agents` | In use |
-| Putting conversations in order | `/pin`, `/archive`, `/unarchive`, `/archived` (by `month` and `q`, pages begin at 1) and `/archived/months` for how many each month holds, `/report`, and `/visibility`, which keeps a private one for good | In use |
+| Putting conversations in order | `/pin`, `/unread` and `/read` (each summary says `isUnread`: an answer ended and no screen has said `seen`, or the person marked it; from bridge 2.21.43 on), `/archive`, `/unarchive`, `/archived` (by `month` and `q`, pages begin at 1) and `/archived/months` for how many each month holds, `/report`, and `/visibility`, which keeps a private one for good | In use |
 | Sending a message | `POST /inference/runs/{user}/start` (`new`, `send`), files inside it as base64 | In use |
 | A message while an answer runs | The same start with `queue_if_busy`: 202 and the whole queue, up to five, without files. `GET /conversations/{user}/{conversation}/events` says what waits (`queue`), and of every answer that begins, whichever screen asked for it (`run_started`). `DELETE …/queued-messages/{id}` takes one back | In use |
 | Commands and research | `GET /commands/{user}/{agent}`, and `message.command` on the start. A follow-up to a research or a workflow goes to that answer's own agent | In use. Of the actions of the web's screens only `/btw` |
@@ -113,7 +113,7 @@ sequenceDiagram
 | `DELETE /notifications/{user}/device` | This phone lets none through |
 | `GET /notifications/{user}` | `available`, `phones`, and four switches of the account: `questions` (all that waits for the person, wherever it is), and `answers`, `schedules`, `workflows` (what ended there, well or badly) |
 | `PUT /notifications/{user}` | Any of the four switches, `true` or `false`. Only what is given changes. Answers with the same document |
-| `POST /notifications/{user}/seen` `{conversation_id}` | The person has this conversation before them, read or heard: the bridge takes back what waits to be sent about it. Said when it comes to the front, when the app comes back to it, when an answer ends or something begins to wait there, and once more two seconds later. Never from the background, never for a guest. A failed call is ignored |
+| `POST /notifications/{user}/seen` `{conversation_id}` | The person has this conversation before them, read or heard: the bridge takes back what waits to be sent about it, and it is not unread any more on any device. The app takes the mark off its own row at once. Said when it comes to the front, when the app comes back to it, when an answer ends or something begins to wait there, and once more two seconds later. Never from the background. A guest's goes to the stand-in on the phone. A failed call is ignored |
 
 What a message holds, all of it text:
 

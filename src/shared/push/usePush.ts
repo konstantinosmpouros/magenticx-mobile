@@ -52,9 +52,12 @@ export function startPush(): void {
 export function usePush(ready: boolean): void {
   const router = useRouter();
   const { language } = useTranslation().i18n;
-  const userId = useSession(({ user, guest }) => (guest ? undefined : user?.id));
+  const personId = useSession(({ user }) => user?.id);
+  const guest = useSession((session) => session.guest);
+  const userId = guest ? undefined : personId;
   const front = useOnScreen();
-  useSeen(userId);
+  // A guest's list has its unread ones too. The platform on the phone hears it.
+  useSeen(personId);
 
   useEffect(() => {
     if (!userId || !canBeTold()) return;
