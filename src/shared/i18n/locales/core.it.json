@@ -112,7 +112,6 @@
     "steps_other": "{{count}} passaggi"
   },
   "cotTitle": {
-    "used": "Usato {{name}}",
     "using": "Uso di {{name}}",
     "delegatedTo": "Delegato al sotto-agente {{name}}",
     "delegatingTo": "Delega al sotto-agente {{name}}",
@@ -353,7 +352,6 @@
     "chart_other": "ha disegnato {{count}} grafici",
     "tools_one": "ha usato {{count}} strumento",
     "tools_other": "ha usato {{count}} strumenti",
-    "named": "ha usato {{names}}",
     "conversation_one": "ha avviato {{count}} conversazione",
     "conversation_other": "ha avviato {{count}} conversazioni",
     "tidy_one": "ha riordinato {{count}} conversazione",
@@ -395,5 +393,17 @@
       "unarchive_one": "Ripristina {{count}} conversazione",
       "unarchive_other": "Ripristina {{count}} conversazioni"
     }
+  },
+  "liveStep": {
+    "read": "Lettura di {{name}}…",
+    "readAFile": "Lettura di un file…",
+    "edit": "Modifica di {{name}}…",
+    "editAFile": "Modifica di un file…",
+    "view": "Visualizzazione di {{name}}…",
+    "searchFiles": "Ricerca nei file…",
+    "run": "Esecuzione di un comando…",
+    "searchWeb": "Ricerca sul web…",
+    "remember": "Salvataggio di un ricordo…",
+    "chart": "Creazione di un grafico…"
   }
 }

@@ -112,7 +112,6 @@
     "steps_other": "{{count}} steps"
   },
   "cotTitle": {
-    "used": "Used {{name}}",
     "using": "Using {{name}}",
     "delegatedTo": "Delegated to the {{name}} sub-agent",
     "delegatingTo": "Delegating to the {{name}} sub-agent",
@@ -335,8 +334,8 @@
     "write_other": "wrote {{count}} files",
     "edit_one": "edited {{count}} file",
     "edit_other": "edited {{count}} files",
-    "searchFiles_one": "searched the files",
-    "searchFiles_other": "searched the files {{count}} times",
+    "searchFiles_one": "searched files",
+    "searchFiles_other": "searched files {{count}} times",
     "run_one": "ran {{count}} command",
     "run_other": "ran {{count}} commands",
     "searchWeb_one": "searched the web",
@@ -353,7 +352,6 @@
     "chart_other": "drew {{count}} charts",
     "tools_one": "used {{count}} tool",
     "tools_other": "used {{count}} tools",
-    "named": "used {{names}}",
     "conversation_one": "started {{count}} conversation",
     "conversation_other": "started {{count}} conversations",
     "tidy_one": "tidied {{count}} conversation",
@@ -395,5 +393,17 @@
       "unarchive_one": "Unarchive {{count}} conversation",
       "unarchive_other": "Unarchive {{count}} conversations"
     }
+  },
+  "liveStep": {
+    "read": "Reading {{name}}…",
+    "readAFile": "Reading a file…",
+    "edit": "Editing {{name}}…",
+    "editAFile": "Editing a file…",
+    "view": "Looking at {{name}}…",
+    "searchFiles": "Searching files…",
+    "run": "Running a command…",
+    "searchWeb": "Searching the web…",
+    "remember": "Saving a memory…",
+    "chart": "Drawing a chart…"
   }
 }

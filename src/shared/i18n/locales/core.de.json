@@ -112,7 +112,6 @@
     "steps_other": "{{count}} Schritte"
   },
   "cotTitle": {
-    "used": "{{name}} verwendet",
     "using": "Verwendet {{name}}",
     "delegatedTo": "An den Subagent {{name}} delegiert",
     "delegatingTo": "Delegiert an den Subagent {{name}}",
@@ -353,7 +352,6 @@
     "chart_other": "{{count}} Diagramme erstellt",
     "tools_one": "{{count}} Tool verwendet",
     "tools_other": "{{count}} Tools verwendet",
-    "named": "{{names}} verwendet",
     "conversation_one": "{{count}} Unterhaltung gestartet",
     "conversation_other": "{{count}} Unterhaltungen gestartet",
     "tidy_one": "{{count}} Unterhaltung aufgeräumt",
@@ -395,5 +393,17 @@
       "unarchive_one": "{{count}} Unterhaltung wiederherstellen",
       "unarchive_other": "{{count}} Unterhaltungen wiederherstellen"
     }
+  },
+  "liveStep": {
+    "read": "Liest {{name}}…",
+    "readAFile": "Liest eine Datei…",
+    "edit": "Bearbeitet {{name}}…",
+    "editAFile": "Bearbeitet eine Datei…",
+    "view": "Sieht sich {{name}} an…",
+    "searchFiles": "Durchsucht Dateien…",
+    "run": "Führt einen Befehl aus…",
+    "searchWeb": "Sucht im Web…",
+    "remember": "Speichert eine Erinnerung…",
+    "chart": "Erstellt ein Diagramm…"
   }
 }

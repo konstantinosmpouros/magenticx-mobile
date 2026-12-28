@@ -112,7 +112,6 @@
     "steps_other": "{{count}} βήματα"
   },
   "cotTitle": {
-    "used": "Χρήση: {{name}}",
     "using": "Χρήση: {{name}}",
     "delegatedTo": "Το ανέθεσε στον sub-agent {{name}}",
     "delegatingTo": "Το αναθέτει στον sub-agent {{name}}",
@@ -353,7 +352,6 @@
     "chart_other": "σχεδίασε {{count}} γραφήματα",
     "tools_one": "χρησιμοποίησε {{count}} εργαλείο",
     "tools_other": "χρησιμοποίησε {{count}} εργαλεία",
-    "named": "χρησιμοποίησε {{names}}",
     "conversation_one": "ξεκίνησε {{count}} συνομιλία",
     "conversation_other": "ξεκίνησε {{count}} συνομιλίες",
     "tidy_one": "τακτοποίησε {{count}} συνομιλία",
@@ -395,5 +393,17 @@
       "unarchive_one": "Επαναφορά {{count}} συνομιλίας",
       "unarchive_other": "Επαναφορά {{count}} συνομιλιών"
     }
+  },
+  "liveStep": {
+    "read": "Ανάγνωση {{name}}…",
+    "readAFile": "Ανάγνωση αρχείου…",
+    "edit": "Αλλαγή {{name}}…",
+    "editAFile": "Αλλαγή αρχείου…",
+    "view": "Προβολή {{name}}…",
+    "searchFiles": "Αναζήτηση στα αρχεία…",
+    "run": "Εκτέλεση εντολής…",
+    "searchWeb": "Αναζήτηση στο διαδίκτυο…",
+    "remember": "Αποθήκευση μνήμης…",
+    "chart": "Σχεδίαση γραφήματος…"
   }
 }

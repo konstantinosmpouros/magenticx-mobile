@@ -648,6 +648,7 @@
   },
   "steps": {
     "title": "I suoi passaggi",
+    "thoughtFor": "Ha ragionato per {{time}}",
     "declined": "Hai rifiutato",
     "approved": "Hai approvato",
     "asks": "Serve la tua approvazione",

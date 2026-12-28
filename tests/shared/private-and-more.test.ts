@@ -1,6 +1,6 @@
 /** Private and archived conversations, reports, how long an agent thinks, connectors, and how full a conversation is. */
 import { usePreferences } from "@/shared/preferences";
-import { switchConnector } from "@/shared/servers";
+import { connectorsOf, switchConnector } from "@/shared/servers";
 import { SessionAnswerSchema, useSession } from "@/shared/session";
 import {
   archive,
@@ -237,4 +237,19 @@ it("takes a connector's switch back when the platform refuses", async () => {
     method: "PATCH",
     body: { enabled: false },
   });
+});
+
+it("counts everything that is set up as a connector, however it is let in", () => {
+  const server = { health: "ok", oauth: null, secret: null, pendingToolChange: null };
+  const list = {
+    servers: [
+      { ...server, id: "account", oauth: { state: "connected" } },
+      { ...server, id: "key", secret: { state: "set" } },
+      { ...server, id: "address", kind: "custom" },
+      { ...server, id: "signed-out", oauth: { state: "needs_reconnect" } },
+      { ...server, id: "no-key", secret: { state: "missing" } },
+      { ...server, id: "changed", health: "changed" },
+    ],
+  };
+  expect(connectorsOf(list as never).map(({ id }) => id)).toEqual(["account", "key", "address"]);
 });

@@ -2,7 +2,7 @@
 import { useTranslation } from "react-i18next";
 
 import {
-  liveCoTTitle,
+  latestStepTitle,
   subagentRunStatus,
   taskDisplayStatus,
   taskSubagentStatus,
@@ -27,7 +27,7 @@ const WORKING: (SubagentRunStatus | null)[] = [
 
 /** The last thing it did, while it goes on. */
 const doing = (blocks: readonly TimelineBlock[]): string | null =>
-  liveCoTTitle(blocks.flatMap((block) => (block.kind === "thinking" ? block.items : [])));
+  latestStepTitle(blocks.flatMap((block) => (block.kind === "thinking" ? block.items : [])));
 
 /** `web_researcher` as a person would write it. */
 export const titled = (name: string): string => toTitleCase(name) ?? name;

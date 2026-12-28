@@ -13,13 +13,12 @@ import Animated, {
   ReduceMotion,
 } from "react-native-reanimated";
 
-import { finalCoTTitle } from "@/core";
 import { useTheme } from "@/shared/theme/useTheme";
 import { FadingLine } from "@/shared/ui/FadingLine";
 import { Icon } from "@/shared/ui/Icon";
 
 import { ServerNames } from "../hooks/useServers";
-import { stepsOf, type ThinkingBlock } from "../steps";
+import { chainTitle, doingNow, stepsOf, type ThinkingBlock } from "../steps";
 import { WorkLine } from "./WorkLine";
 
 const MS = 340;
@@ -48,12 +47,11 @@ export function WorkBlock({ block, running }: WorkBlockProps) {
   const { colors } = useTheme();
   const serverOf = use(ServerNames);
   if (!running || block.endedAt !== undefined)
-    return <WorkLine label={finalCoTTitle(block.items, serverOf) ?? t("steps.title")} />;
+    return <WorkLine label={chainTitle(block, { t, serverOf })} />;
 
-  const { id, icon, title } = stepsOf(block, { going: running, t, serverOf }).at(-1) ?? {
-    ...{ id: "none", icon: undefined },
-    title: t("chat.thinking"),
-  };
+  const step = stepsOf(block, { going: running, t, serverOf }).at(-1);
+  const { id, icon } = step ?? { id: "none" };
+  const title = step ? doingNow(block, step) : t("chat.thinking");
   return (
     <WorkLine label={title} live>
       <LayoutAnimationConfig skipEntering>

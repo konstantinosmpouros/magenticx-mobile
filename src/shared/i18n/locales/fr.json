@@ -648,6 +648,7 @@
   },
   "steps": {
     "title": "Ses étapes",
+    "thoughtFor": "A réfléchi pendant {{time}}",
     "declined": "Vous avez refusé",
     "approved": "Vous avez approuvé",
     "asks": "Votre approbation est requise",

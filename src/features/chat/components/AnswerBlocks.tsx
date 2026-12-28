@@ -18,9 +18,8 @@ import { DrawPicture, DrawSource, Markdown } from "@/shared/ui/markdown";
 import { Txt } from "@/shared/ui/Txt";
 import { useTasks } from "@/shared/workspace";
 
-import { drawnBlocks, workLine } from "../answer";
+import { drawnBlocks, workedLine } from "../answer";
 import { useEnded, useHeard } from "../hooks/useHeard";
-import { ServerNames } from "../hooks/useServers";
 import { Sources } from "../hooks/useSources";
 import { usePlace } from "../look";
 import { cited } from "../sources";
@@ -47,7 +46,6 @@ export function AnswerBlocks({ timeline, running }: AnswerBlocksProps) {
   const waits = useTasks(({ trees }) =>
     groupHasRunningTask(trees[conversationId]?.tasks, messageId ? [messageId] : []),
   );
-  const serverOf = use(ServerNames);
   const ended = useEnded(conversationId, messageId);
   const blocks = [...useHeard(conversationId, messageId), ...drawnBlocks(timeline, running)];
   const split = running || waits ? null : splitWorkedBlocks(blocks, true);
@@ -55,7 +53,7 @@ export function AnswerBlocks({ timeline, running }: AnswerBlocksProps) {
   return (
     <>
       {ended ? <EndedRow {...ended} /> : null}
-      {split ? <WorkLine label={workLine(timeline, t, serverOf)} /> : null}
+      {split ? <WorkLine label={workedLine(timeline, t)} /> : null}
       <Blocks blocks={shown} timeline={timeline} running={running} />
     </>
   );
@@ -71,8 +69,15 @@ type BlocksProps = AnswerBlocksProps & {
 export const StoryBlocks = (props: Omit<BlocksProps, "steps">) => <Blocks {...props} steps />;
 
 function Blocks({ blocks, ...rest }: BlocksProps) {
+  const alone = blocks.filter(({ kind }) => kind === "thinking").length === 1;
   return blocks.map((block, index) => (
-    <BlockView key={block.id} block={block} after={blocks.slice(index + 1)} {...rest} />
+    <BlockView
+      key={block.id}
+      block={block}
+      after={blocks.slice(index + 1)}
+      alone={alone}
+      {...rest}
+    />
   ));
 }
 
@@ -94,14 +99,16 @@ export function AnswerText({ text, running = false }: { text: string; running?: 
 type BlockViewProps = Omit<BlocksProps, "blocks"> & {
   block: TimelineBlock;
   after: TimelineBlock[];
+  /** The only stretch of steps among them. */
+  alone: boolean;
 };
 
-function BlockView({ block, after, timeline, running, steps = false }: BlockViewProps) {
+function BlockView({ block, after, alone, timeline, running, steps = false }: BlockViewProps) {
   const { t } = useTranslation();
   switch (block.kind) {
     case "thinking":
       return steps ? (
-        <Steps block={block} going={running} />
+        <Steps block={block} going={running} open={alone} />
       ) : (
         <WorkBlock block={block} running={running} />
       );

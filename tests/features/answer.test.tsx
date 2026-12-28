@@ -149,6 +149,12 @@ const call = (name: string, args: object, result: string, ms = 100) => [
   { type: "TOOL_CALL_RESULT", toolCallId: name, content: result, timestamp: AT + ms },
   { type: "THINKING_END", timestamp: AT + ms },
 ];
+/** Several calls in one stretch of work. */
+const together = (...calls: ReturnType<typeof call>[]) => [
+  { type: "THINKING_START", timestamp: AT },
+  ...calls.flat().filter(({ type }) => !type.startsWith("THINKING")),
+  { type: "THINKING_END", timestamp: AT + 100 },
+];
 const HOUSE = "Error: File '/conversation/input/house.md' not found";
 const WORK = [
   ...call("execute", { command: "pytest -q", description: "run the tests" }, "3 passed", 4000),
@@ -159,7 +165,7 @@ it("says how long it worked once it is done, and keeps the steps behind that", a
   await show([...WORK, say("All good.")]);
   expect(screen.queryByText("Run the tests")).toBeNull();
   expect(screen.getByText("All good.")).toBeTruthy();
-  await fireEvent.press(screen.getByText("Worked for 1m 12s · Ran 1 command"));
+  await fireEvent.press(screen.getByText("Worked for 1m 12s"));
   // What it did, what came of it, and why it did not work.
   expect(screen.getByLabelText("Run the tests, 4s")).toBeTruthy();
   expect(screen.getByLabelText("Couldn't read house.md, file not found")).toBeTruthy();
@@ -179,7 +185,7 @@ it("does not show the words meant for the agent when a call was cut off", async 
 
 it("says what it is at while it works, without a time", async () => {
   await show(WORK.slice(0, 4), { running: true });
-  expect(screen.getByText("Run the tests")).toBeTruthy();
+  expect(screen.getByText("Running\u00a0a\u00a0command…")).toBeTruthy();
   expect(screen.queryByText(/Worked/)).toBeNull();
 });
 
@@ -326,7 +332,7 @@ it("says which conversations it tidied, and which it left alone", async () => {
     ),
     say("Done."),
   ]);
-  await fireEvent.press(screen.getByText(/Tidied 1 conversation$/));
+  await fireEvent.press(screen.getByText(/^Worked/));
   await fireEvent.press(screen.getByLabelText("Rename 2 conversations, 1 of 2"));
   for (const words of ["New", "Old", "Left as they were", "it has another title now"])
     expect(screen.getByText(words)).toBeTruthy();
@@ -346,13 +352,43 @@ it("tells the end only of a sub-agent the agent itself started", async () => {
 
 it("counts what was done, and reads an old conversation's names the same", async () => {
   await show([
-    ...call("read_file", { file_path: "/a.md" }, "a"),
-    ...call("web_search", { query: "Rome" }, "found"),
-    ...call("update_async_task", { task_id: "r1", message: "July" }, "Updated"),
+    ...together(
+      call("read_file", { file_path: "/a.md" }, "a"),
+      call("web_search", { query: "Rome" }, "found"),
+      call("update_async_task", { task_id: "r1", message: "July" }, "Updated"),
+    ),
     say("Done."),
   ]);
-  await fireEvent.press(screen.getByText(/Read 1 file, searched the web, messaged 1 agent$/));
+  // The answer says only how long it took. What was done stands inside, over its steps.
+  await fireEvent.press(screen.getByText(/^Worked[^·]*$/));
+  const did = screen.getByRole("button", {
+    name: "Read 1 file, searched the web, messaged 1 agent",
+  });
   expect(screen.getByLabelText(/^Update a background task/)).toBeTruthy();
+  await fireEvent.press(did);
+  expect(did).toBeCollapsed();
+});
+
+it("counts each stretch of steps for itself, and opens the one that is asked for", async () => {
+  await show([
+    ...together(
+      call("read_file", { file_path: "/a.md" }, "a"),
+      call("web_search", { query: "Rome" }, "found"),
+    ),
+    say("Now the numbers."),
+    ...together(
+      call("execute", { command: "ls", description: "count them" }, "3"),
+      call("render_chart", { title: "Swans" }, "drawn"),
+    ),
+    say("Done."),
+  ]);
+  await fireEvent.press(screen.getByText(/^Worked/));
+  const first = screen.getByRole("button", { name: "Read 1 file, searched the web" });
+  expect(first).toBeCollapsed();
+  expect(screen.getByRole("button", { name: "Ran 1 command, drew 1 chart" })).toBeCollapsed();
+  await fireEvent.press(first);
+  expect(screen.getByLabelText(/^Read a\.md/)).toBeTruthy();
+  expect(screen.queryByText("Count them")).toBeNull();
 });
 
 it("opens each sub-agent as itself, three deep, under the names of those above it", async () => {

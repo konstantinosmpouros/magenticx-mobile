@@ -1,6 +1,7 @@
 /**
  * The agent's steps, one under the other on one thread: what it did, and under
- * that what came of it. A thought opens under itself. What a tool brought has a
+ * that what came of it. A finished stretch of them stands under one line that
+ * counts what was done. A thought opens under itself. What a tool brought has a
  * page of its own, and only when there is more to it than the line says.
  */
 import { use, useState } from "react";
@@ -9,27 +10,59 @@ import { Pressable, StyleSheet, View } from "react-native";
 
 import { spacing } from "@/shared/theme/tokens";
 import { useTheme } from "@/shared/theme/useTheme";
+import { FadingLine } from "@/shared/ui/FadingLine";
 import { Icon } from "@/shared/ui/Icon";
 import { Markdown } from "@/shared/ui/markdown";
 import { Txt } from "@/shared/ui/Txt";
 
 import { ServerNames } from "../hooks/useServers";
 import { usePlace } from "../look";
-import { stepsOf, type Step, type ThinkingBlock } from "../steps";
+import { chainTitle, stepsOf, type Step, type ThinkingBlock } from "../steps";
 import { Breathing } from "./Breathing";
 import { Drop } from "./Drop";
 import { toolPage } from "./results/toolPage";
 
 const MARK = 20;
 
-export function Steps({ block, going }: { block: ThinkingBlock; going: boolean }) {
+type StepsProps = {
+  block: ThinkingBlock;
+  going: boolean;
+  /** Its steps are in view from the start. */
+  open: boolean;
+};
+
+export function Steps({ block, going, open: atFirst }: StepsProps) {
   const { t } = useTranslation();
-  const steps = stepsOf(block, { going, t, serverOf: use(ServerNames) });
+  const { colors } = useTheme();
+  const serverOf = use(ServerNames);
+  const live = going && block.endedAt === undefined;
+  // One that ends while it is read stays open.
+  const [open, setOpen] = useState(atFirst || live);
+  const [seen, setSeen] = useState(open);
+  const steps = stepsOf(block, { going, t, serverOf });
+  const rows = steps.map((step, index) => (
+    <StepRow key={step.id} step={step} last={index === steps.length - 1} />
+  ));
+  // One step says it all itself.
+  if (live || steps.length < 2) return <View>{rows}</View>;
   return (
     <View>
-      {steps.map((step, index) => (
-        <StepRow key={step.id} step={step} last={index === steps.length - 1} />
-      ))}
+      <Pressable
+        accessibilityRole="button"
+        accessibilityState={{ expanded: open }}
+        hitSlop={10}
+        onPress={() => {
+          setSeen(true);
+          setOpen(!open);
+        }}
+        style={({ pressed }) => [styles.head, { opacity: pressed ? 0.5 : 1 }]}
+      >
+        <FadingLine pieces={chainTitle(block, { t, serverOf })} />
+        <View style={open && styles.turned}>
+          <Icon name="chevron" size={16} color={colors.muted} />
+        </View>
+      </Pressable>
+      <Drop open={open}>{seen ? <View style={styles.under}>{rows}</View> : null}</Drop>
     </View>
   );
 }
@@ -99,6 +132,8 @@ function StepRow({ step, last }: { step: Step; last: boolean }) {
 }
 
 const styles = StyleSheet.create({
+  head: { flexDirection: "row", alignItems: "center", gap: 5 },
+  under: { paddingTop: spacing.md },
   step: { flexDirection: "row", gap: spacing.md },
   side: { width: MARK, alignItems: "center" },
   mark: { height: MARK, alignItems: "center", justifyContent: "center" },

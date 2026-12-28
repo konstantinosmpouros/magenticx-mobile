@@ -1,11 +1,11 @@
 /**
- * The person's own services: their MCP servers, and among them the connectors, the ones they
- * are signed in to with their own account. A connector is on for every agent, or for none.
+ * The person's connectors: every service whose tools their agents use, let in with an account, a
+ * key or nothing, from the catalogue or by its address. One is on for every agent, or for none.
  */
 import { useEffect } from "react";
 import { create } from "zustand";
 
-import { getMcpServers, isConnectorSignedIn, updateMcpServer, type McpServer } from "@/core";
+import { getMcpServers, isConnectorSetUp, updateMcpServer, type McpServer } from "@/core";
 import { useSession } from "@/shared/session";
 
 /** They change on the computer, now and then. */
@@ -35,7 +35,8 @@ export function useServerList(): List | null {
   return known?.userId === userId ? (known?.list ?? null) : null;
 }
 
-export const connectorsOf = (list: List): McpServer[] => list.servers.filter(isConnectorSignedIn);
+/** The ones that work once they are on. What still needs a key or a sign-in is settled on the computer. */
+export const connectorsOf = (list: List): McpServer[] => list.servers.filter(isConnectorSetUp);
 
 /** On or off for every agent. Shown at once, and taken back if the platform refuses: then false. */
 export async function switchConnector(id: string, enabled: boolean): Promise<boolean> {

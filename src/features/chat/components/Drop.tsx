@@ -12,7 +12,7 @@ const MOVE = { duration: 280, easing: Easing.bezier(0.22, 1, 0.36, 1) };
 
 export function Drop({ open, children }: { open: boolean; children: ReactNode }) {
   const tall = useSharedValue(0);
-  const out = useSharedValue(0);
+  const out = useSharedValue(open ? 1 : 0);
   useEffect(() => {
     out.set(withTiming(open ? 1 : 0, MOVE));
   }, [open, out]);

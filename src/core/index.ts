@@ -120,7 +120,7 @@ export {
   setLastApprovalMode,
 } from "./platform/shared/lib/api/approvalModes";
 export { APPROVAL_MODES, DEFAULT_APPROVAL_MODE } from "./platform/shared/lib/consts/approvalModes";
-export { isConnector, isConnectorSignedIn } from "./platform/shared/lib/connectors";
+export { isConnectorSetUp } from "./platform/shared/lib/connectors";
 export {
   getAgentModelChoice,
   getEmbeddingModel,
@@ -254,7 +254,7 @@ export { messageBuild, WORKFLOW_COMMAND_SPEC } from "./platform/features/chat/li
 export { canStopTask, taskSubagentStatus } from "./platform/features/chat/lib/taskTreeAdapter";
 export {
   finalCoTTitle,
-  liveCoTTitle,
+  latestStepTitle,
   thoughtTitle,
   withoutThoughtTitle,
 } from "./platform/features/chat/lib/cotTitle";
@@ -265,6 +265,7 @@ export {
   failureText,
   humanReason,
   isPartialSuccess,
+  liveStepTitle,
   mcpFailure,
   ownFailureSentence,
   relativePath,
@@ -301,7 +302,6 @@ export {
   splitWorkedBlocks,
   workedDurationMs,
 } from "./platform/features/chat/lib/workedRow";
-export { answerSummary } from "./platform/features/chat/lib/workSummary";
 export {
   findMcpToolOrigin,
   type McpToolOriginOf,

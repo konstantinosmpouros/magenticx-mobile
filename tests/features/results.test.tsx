@@ -58,7 +58,7 @@ async function show(...calls: (Call | string)[]) {
   if (!block) throw new Error("No steps");
   await render(
     <Around>
-      <Steps block={block} going={false} />
+      <Steps block={block} going={false} open />
     </Around>,
   );
 }

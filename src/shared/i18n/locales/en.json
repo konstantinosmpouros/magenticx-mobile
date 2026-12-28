@@ -648,6 +648,7 @@
   },
   "steps": {
     "title": "Its steps",
+    "thoughtFor": "Thought for {{time}}",
     "declined": "You declined",
     "approved": "You approved",
     "asks": "Needs your approval",

@@ -40,7 +40,12 @@ export function HelperLook({ block, message }: { block: SubagentBlock; message: 
       ))}
       {parts.map((part) =>
         part.kind === "thinking" ? (
-          <Steps key={part.id} block={part} going={going} />
+          <Steps
+            key={part.id}
+            block={part}
+            going={going}
+            open={parts.filter(({ kind }) => kind === "thinking").length === 1}
+          />
         ) : (
           <AnswerText key={part.id} text={part.text} running={going} />
         ),

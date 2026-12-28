@@ -2,7 +2,6 @@
 import type { TFunction } from "i18next";
 
 import {
-  answerSummary,
   answerText,
   formatWorkedDuration,
   pendingTimelineInterrupts,
@@ -16,7 +15,7 @@ import {
 } from "@/core";
 import type { AgentMessage, ChatMessage } from "@/shared/workspace";
 
-import { hasSteps, type ServerOf } from "./steps";
+import { hasSteps } from "./steps";
 
 /** Without the marks an agent leaves for its sources. */
 export const withoutMarks = (text: string) => replaceCitationMarkers(text, () => "");
@@ -68,12 +67,6 @@ export function workedLine(timeline: RunTimeline, t: TFunction): string {
   return time === null
     ? t("worked.worked", { ns: "chat" })
     : `${t("worked.workedFor", { ns: "chat" })} ${time}`;
-}
-
-/** The same, and what it did in that time: "Worked for 1m 12s · Read 3 files, messaged 2 agents" */
-export function workLine(timeline: RunTimeline, t: TFunction, serverOf: ServerOf): string {
-  const did = answerSummary(timeline.blocks, serverOf);
-  return [workedLine(timeline, t), did].filter(Boolean).join(" · ");
 }
 
 /** The one line under an answer that the reader has to know, or none. `count` is in minutes. */
