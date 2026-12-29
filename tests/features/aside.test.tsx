@@ -263,11 +263,10 @@ describe("in the conversation", () => {
         <MenuHost />
       </>,
     );
-    expect(screen.getByRole("header", { name: "Title n1" })).toBeTruthy();
     await fireEvent.press(screen.getByRole("button", { name: "Back to “Title c1”" }));
     expect(router.dismissTo).toHaveBeenCalledWith("/");
     expect(router.push).toHaveBeenCalledWith("/chat/c1");
-    await fireEvent.press(screen.getByRole("button", { name: "Conversation options" }));
+    await fireEvent.press(screen.getByRole("button", { name: "Title n1, Conversation options" }));
     expect(screen.queryByRole("menuitem", { name: "Pin" })).toBeNull();
     expect(screen.getByRole("menuitem", { name: "Rename" })).toBeTruthy();
   });

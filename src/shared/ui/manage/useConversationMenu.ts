@@ -1,4 +1,4 @@
-/** What can be done with a conversation: the same from its own top and from the list. */
+/** What can be done with a conversation, from its title and from the list. */
 import * as Haptics from "expo-haptics";
 import { useTranslation } from "react-i18next";
 import type { ViewInstance } from "react-native";
@@ -19,7 +19,7 @@ import {
 import { useWayOut } from "./useWays";
 
 type Extra = {
-  /** Only inside the conversation. */
+  /** Only inside the conversation, where Share has a button of its own. */
   onFind?: () => void;
 };
 
@@ -75,6 +75,11 @@ export function useConversationMenu() {
         bin,
       ]);
     openMenu(touched, [
+      {
+        icon: "pen",
+        label: t("manage.rename"),
+        onPress: () => openSheet("rename", { conversationId }),
+      },
       ...(under
         ? []
         : [
@@ -102,17 +107,15 @@ export function useConversationMenu() {
             } as const,
           ]
         : []),
-      {
-        icon: "pen",
-        label: t("manage.rename"),
-        onPress: () => openSheet("rename", { conversationId }),
-      },
-      {
-        icon: "share",
-        label: t("manage.share"),
-        onPress: () => openSheet("share", { conversationId }),
-      },
-      ...find,
+      ...(onFind
+        ? find
+        : [
+            {
+              icon: "share",
+              label: t("manage.share"),
+              onPress: () => openSheet("share", { conversationId }),
+            } as const,
+          ]),
       {
         icon: "archive",
         label: t("manage.archive"),

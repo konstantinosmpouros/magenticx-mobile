@@ -306,9 +306,14 @@ it("leads a conversation with its title, and offers what can be done with it", a
       <DeleteSheet />
     </>,
   );
-  expect(screen.getByRole("header", { name: "Electricity bill" })).toBeTruthy();
   expect(screen.getByRole("button", { name: /^Conversations/ })).toBeTruthy();
-  await fireEvent.press(screen.getByRole("button", { name: "Conversation options" }));
+  await fireEvent.press(screen.getByRole("button", { name: "Share" }));
+  expect(usePanels.getState().sheet).toBe("share");
+  await fireEvent.press(
+    screen.getByRole("button", { name: "Electricity bill, Conversation options" }),
+  );
+  // It has a button of its own there.
+  expect(screen.queryByRole("menuitem", { name: "Share" })).toBeNull();
   await fireEvent.press(screen.getByRole("menuitem", { name: "Delete" }));
   await act(async () => jest.advanceTimersByTime(300));
   // Nothing is gone before the person has said so twice.
@@ -340,9 +345,9 @@ it("offers nothing that takes a private conversation outside", async () => {
       <MenuHost />
     </>,
   );
-  expect(screen.getByRole("header", { name: "Private chat" })).toBeTruthy();
+  expect(screen.queryByRole("button", { name: "Share" })).toBeNull();
   expect(screen.queryByRole("button", { name: "More" })).toBeNull();
-  await fireEvent.press(screen.getByRole("button", { name: "Conversation options" }));
+  await fireEvent.press(screen.getByRole("button", { name: "Private chat, Conversation options" }));
   expect(screen.getAllByRole("menuitem")).toHaveLength(2);
   expect(screen.getByRole("menuitem", { name: "Save chat" })).toBeTruthy();
   expect(screen.getByRole("menuitem", { name: "Find in chat" })).toBeTruthy();
@@ -367,14 +372,14 @@ it("finds words in the conversation and counts the messages that hold them", asy
       <MenuHost />
     </>,
   );
-  await fireEvent.press(screen.getByRole("button", { name: "Conversation options" }));
+  await fireEvent.press(screen.getByRole("button", { name: /Conversation options$/ }));
   await fireEvent.press(screen.getByRole("menuitem", { name: "Find in chat" }));
   await act(async () => jest.advanceTimersByTime(300));
   await fireEvent.changeText(screen.getByLabelText("Find in chat"), "WATER");
   expect(screen.getByText("1/1")).toBeTruthy();
   expect(screen.getByText("water")).toBeTruthy();
   await fireEvent.press(screen.getByRole("button", { name: "Close find" }));
-  expect(screen.getByRole("header", { name: "Electricity bill" })).toBeTruthy();
+  expect(screen.getByRole("button", { name: /^Electricity bill, / })).toBeTruthy();
 });
 
 it("edits a held message in the bar, and gives the old draft back", async () => {

@@ -11,6 +11,7 @@ import {
   type NativeScrollEvent,
 } from "react-native";
 import { KeyboardAvoidingView } from "react-native-keyboard-controller";
+import { useSharedValue } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { useAim } from "@/shared/commands";
@@ -37,6 +38,7 @@ import { FindBar } from "./FindBar";
 import { JobProgress } from "./JobProgress";
 import { LookPanel } from "./looks/LookPanel";
 import { MessageRow } from "./MessageRow";
+import { TopFade } from "./TopFade";
 
 const NONE: ChatMessage[] = [];
 /** Closer to the end than this, the list keeps following the answer. */
@@ -76,6 +78,8 @@ export function ChatScreen({ conversationId: opened }: ChatScreenProps) {
   const settling = useRef<ReturnType<typeof setTimeout>>(undefined);
   /** The list moves by the person's hand, or from its last push. */
   const pushed = useRef(false);
+  /** How far up the words have gone. */
+  const gone = useSharedValue(0);
   const [editing, setEditing] = useState<UserMessage | null>(null);
   const { find, start: startFinding, index: found } = useFind(messages);
   const sources = useSources(conversationId, messages);
@@ -192,6 +196,7 @@ export function ChatScreen({ conversationId: opened }: ChatScreenProps) {
                   follow();
                 }}
                 onScroll={({ nativeEvent }) => {
+                  gone.set(nativeEvent.contentOffset.y);
                   // The list also moves by itself as it grows: only a hand leaves the end.
                   if (isAtEnd(nativeEvent)) following.current = true;
                   else if (pushed.current) following.current = false;
@@ -240,6 +245,7 @@ export function ChatScreen({ conversationId: opened }: ChatScreenProps) {
                   ) : undefined
                 }
               />
+              <TopFade gone={gone} />
             </KeyboardAvoidingView>
           </Finding>
         </View>

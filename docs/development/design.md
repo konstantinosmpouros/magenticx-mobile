@@ -53,7 +53,7 @@ A screen says what the dock shows with `useDock(...)`. The dock is drawn once, a
 | --- | --- |
 | Sign-in | The pet at play on the two ways in. The magnet closes around it on the way home. The providers' marks keep their own colours, as their brand rules ask |
 | Home | A new conversation, in the pattern people know from chat apps: the field is ready, says who it is written to, and changes it once it is open |
-| Chat | Your message in a bubble, the answer as a page. What the agent did is one quiet line that opens. The top is the one people know from chat apps: the past conversations, the title, a new one, and three dots. **It is a place beside home, not a page under it**, so there is no way back in it. Only one asked on the side has one: over its title, small and grey, the name of its conversation behind an arrow up and to the left |
+| Chat | Your message in a bubble, the answer as a page. What the agent did is one quiet line that opens. The top is the one people know from chat apps: the past conversations, the title, share, and a new one. The title has a small arrow and opens what can be done with the conversation. The words fade out before they reach it, once some have gone up there. **It is a place beside home, not a page under it**, so there is no way back in it. Only one asked on the side has one: over its title, small and grey, the name of its conversation behind an arrow up and to the left |
 | Approval | Exactly what will be sent. **Yes takes a press and hold**, so a slip cannot approve. The hold runs its full time with reduced motion too. A screen reader's double tap counts as deliberate |
 | Voice | The agent's name in the same place as home, what it is doing, the words, and the pet below |
 | Avatar | The same as voice, with a living character, one of 24 small furry ones. Its name is the title and opens who it is and what it wears. It turns with a finger, and a touch interrupts the answer |
@@ -87,7 +87,7 @@ A screen says what the dock shows with `useDock(...)`. The dock is drawn once, a
 | --- | --- |
 | Under an answer | A quiet row, as on the platform: copy, what you thought of it, read aloud, answer again, and behind the dots share up to here and a new conversation from here |
 | Your message, held | Copy, select text, edit. A plain tap does nothing |
-| The dots of a conversation, or its line in the list, held | Pin, mark as unread or read, rename, share, find in it, delete. Delete asks once more |
+| The title of a conversation, or its line in the list, held | Rename, pin, mark as unread or read, archive, report, delete. From its title also find in it, from the list also share, which stands beside the title. Delete asks once more |
 
 - **What is written while an answer is being written waits**, in a quiet box over the bar: it stands still while the answer grows. Each one can be taken back into the bar, and all of them can be sent now, which stops the answer. The button that stops and the one that sends stand side by side.
 - **A question on the side opens a small conversation of its own** and changes nothing in the other, whose answer goes on. It is the first command in the sheet of the plus, or `/btw` in the text; the chip beside the plus says "On the side". Android's back returns to the conversation it was asked in.
