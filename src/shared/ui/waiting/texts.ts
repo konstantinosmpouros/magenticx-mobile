@@ -8,7 +8,9 @@ import {
   hitlActionRequests,
   isConversationChange,
   LIST_CONVERSATIONS_TOOL,
+  looksLikeMarkdown,
   namedConversations,
+  presentApprovalActions,
   presentInterrupt,
   START_CONVERSATION_TOOL,
   toTitleCase,
@@ -40,11 +42,35 @@ function aboutConversations(tool: string, args: unknown, t: TFunction): Approval
     : [];
 }
 
+/** Longer than this, or with a line break, a value takes the full width under its name. */
+const INLINE_MAX = 60;
+
+/**
+ * Values that arrive one inside the other (an email to Outlook), as one row for each instead of
+ * code. Nothing when the summary has none: its own fields say it better.
+ */
+function nestedAsRows(
+  { fields }: ApprovalSummary,
+  content: unknown,
+  index: number,
+): ApprovalField[] | null {
+  if (!fields.some((field) => field.kind === "code" && field.language === "json")) return null;
+  const detail = presentApprovalActions(content)[index]?.detail;
+  if (detail?.kind !== "fields") return null;
+  return detail.fields.map(({ label, value, mono }) => {
+    if (value.length <= INLINE_MAX && !value.includes("\n"))
+      return { kind: "text", label, value, mono };
+    if (mono) return { kind: "code", label, value, language: "json" };
+    return { kind: looksLikeMarkdown(value) ? "markdown" : "prose", label, value };
+  });
+}
+
 function summariesOf(content: unknown, t: TFunction): ApprovalSummary[] {
   const requests = hitlActionRequests(content);
   return presentInterrupt(content).map((summary, index) => {
     const { toolName, args } = requests[index] ?? {};
-    const fields = aboutConversations(toolName ?? "", args, t);
+    const fields =
+      aboutConversations(toolName ?? "", args, t) ?? nestedAsRows(summary, content, index);
     return fields ? { ...summary, fields } : summary;
   });
 }

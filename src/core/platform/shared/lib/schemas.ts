@@ -761,9 +761,28 @@ const McpCatalogueEntryWireSchema = z.object({
   // Plan 53: the access levels a connector offers, and whether it can be connected here.
   access_levels: z.array(z.enum(["read", "write"])).catch([]),
   access_by_sign_in: z.boolean().catch(false),
+  // Whether we reviewed its tools, and the provider's page for picking repositories (GitHub).
+  reviewed: z.boolean().catch(false),
+  repositories_url: nullableString,
+  ends_at_provider: z.boolean().default(true),
   available: z.boolean().catch(true),
 });
 export type McpCatalogueEntryWire = z.output<typeof McpCatalogueEntryWireSchema>;
+
+/** What the agents did with a connector: the tool and where, never what it sent or read. */
+export const ConnectorActivityWireSchema = z.object({
+  items: z.array(
+    z.object({
+      id: z.string(),
+      tool: z.string(),
+      calls: z.number(),
+      errors: z.number(),
+      at: z.string(),
+      conversation_id: z.string().nullable(),
+      conversation_title: z.string().nullable(),
+    }),
+  ),
+});
 
 export const McpServersResponseWireSchema = z.object({
   servers: keepParsed(McpServerWireSchema),

@@ -198,6 +198,10 @@ export {
 } from "./platform/features/voice/lib/voiceTurns";
 export { prepareStreamingMarkdown } from "./platform/shared/lib/streaming-markdown";
 export {
+  looksLikeMarkdown,
+  presentApprovalActions,
+} from "./platform/features/chat/lib/approvalActions";
+export {
   approvalHeadline,
   hasApprovalDetail,
   presentInterrupt,
