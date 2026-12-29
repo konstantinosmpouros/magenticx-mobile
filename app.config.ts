@@ -136,7 +136,9 @@ export default ({ config }: ConfigContext): ExpoConfig => {
         },
       ],
       "expo-status-bar",
-      "expo-localization",
+      // Every language of the app is read from the left. Without this an Arabic phone turns the
+      // screens around by half: what stands on them, but not the way they move.
+      ["expo-localization", { supportsRTL: false }],
       "expo-secure-store",
       "expo-web-browser",
       "expo-document-picker",

@@ -154,6 +154,8 @@ Small boxes among words take their ground from `useChipGround`, or they would no
 
 **Nothing to show yet** has one look everywhere (`LoadState`): on its way, or what went wrong and a way to try again.
 
+**The app is laid out from the left on every phone** (`supportsRTL` in `app.config.ts`), because all its languages are read that way. A phone in Arabic or Hebrew would turn around what stands on a screen, but not the way it moves. A language read from the right needs both first.
+
 ## Open
 
 - Tablets and landscape
