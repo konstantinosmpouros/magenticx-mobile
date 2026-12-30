@@ -20,7 +20,7 @@ it("starts a real timer on touch, even with reduced motion, and never acts on a 
   const button = screen.getByRole("button", { name: "Approve" });
   await act(async () => fireEvent(button, "pressIn"));
   expect(jest.mocked(withTiming).mock.calls[0][1]).toMatchObject({
-    duration: 800,
+    duration: 500,
     reduceMotion: ReduceMotion.Never,
   });
   await act(async () => fireEvent(button, "pressOut"));

@@ -28,7 +28,7 @@ import { DOCK_HEIGHT } from "./geometry";
  * The fill is the timer of the hold, not decoration, so it runs with reduced
  * motion too: skipped, it would end at once and a touch would approve.
  */
-const HOLD = { duration: 800, easing: Easing.linear, reduceMotion: ReduceMotion.Never };
+const HOLD = { duration: 500, easing: Easing.linear, reduceMotion: ReduceMotion.Never };
 
 type Rect = { left: number; width: number; top: number };
 

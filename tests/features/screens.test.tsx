@@ -1,6 +1,7 @@
 /** The screens with the sample work: what a person reads and can do. */
 import type { ReactNode } from "react";
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
+import { AccessibilityInfo } from "react-native";
 
 import { ApprovalScreen } from "@/features/approvals/components/ApprovalScreen";
 import { AvatarScreen } from "@/features/avatar/components/AvatarScreen";
@@ -61,6 +62,7 @@ beforeEach(() => {
 afterEach(() => jest.useRealTimers());
 
 const dock = () => useDockStore.getState().config;
+const announced = jest.spyOn(AccessibilityInfo, "announceForAccessibility");
 
 it("starts a conversation from home, with the agent chosen in the bar", async () => {
   await render(
@@ -254,10 +256,9 @@ it("shows each request in full, approves only by holding, and sends the decision
       decisions: [{ decision: "approve" }, { decision: "reject" }],
     },
   ]);
-  expect(screen.getByRole("header", { name: /Your answers are in/ })).toBeTruthy();
-  // Already settled: leaving before the result fades must not bring the request back.
+  expect(announced).toHaveBeenLastCalledWith(expect.stringMatching(/Your answers are in/));
+  // Settled, and nothing is shown in between: ten of them would take a minute.
   expect(useWorkspace.getState().waiting.map((item) => item.id)).toEqual(["scope"]);
-  await act(async () => jest.advanceTimersByTime(2500));
   expect(mockRouter.back).toHaveBeenCalled();
   // Something else still waits, so the panel comes back with it.
   expect(usePanels.getState().sheet).toBe("notifications");
@@ -268,7 +269,19 @@ it("never says a denied request was approved", async () => {
   await act(async () => dock()?.actions?.left.onPress());
   await act(async () => dock()?.actions?.left.onPress());
   expect(mockResume.mock.calls[0][2]).toMatchObject({ decision: "reject" });
-  expect(screen.getByRole("header", { name: /Denied/ })).toBeTruthy();
+  expect(announced).toHaveBeenLastCalledWith(expect.stringMatching(/Denied/));
+});
+
+it("goes straight on to the next request of the same conversation", async () => {
+  const [offer] = useWorkspace.getState().waiting.filter(({ id }) => id === "offer");
+  const elsewhere = { ...offer, id: "elsewhere", conversationId: "other" };
+  const second = { ...offer, id: "second", runId: "second-answer" };
+  useWorkspace.setState({ waiting: [offer, elsewhere, second] });
+  await render(<ApprovalScreen requestId="offer" />);
+  await act(async () => dock()?.actions?.right.onPress());
+  await act(async () => dock()?.actions?.right.onPress());
+  expect(mockRouter.replace.mock.calls).toEqual([["/approvals/second"]]);
+  expect(mockRouter.back).not.toHaveBeenCalled();
 });
 
 it("asks again when the decision did not arrive", async () => {
@@ -276,10 +289,12 @@ it("asks again when the decision did not arrive", async () => {
   await render(<ApprovalScreen requestId="offer" />);
   await act(async () => dock()?.actions?.right.onPress());
   await act(async () => dock()?.actions?.right.onPress());
-  expect(screen.queryByRole("header", { name: /Approved/ })).toBeNull();
+  expect(announced).not.toHaveBeenCalled();
+  expect(mockRouter.back).not.toHaveBeenCalled();
   expect(screen.getByText(/did not arrive/)).toBeTruthy();
   await act(async () => dock()?.actions?.right.onPress());
-  expect(screen.getByRole("header", { name: /Approved/ })).toBeTruthy();
+  expect(announced).toHaveBeenLastCalledWith(expect.stringMatching(/Approved/));
+  expect(mockRouter.back).toHaveBeenCalledTimes(1);
 });
 
 it("says so when a request is no longer there", async () => {

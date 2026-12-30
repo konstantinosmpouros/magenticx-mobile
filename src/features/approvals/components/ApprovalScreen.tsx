@@ -4,12 +4,15 @@
  * A yes sends something out into the world, so it takes a press and hold: a
  * thumb that slips cannot approve. An agent may ask for several things at once:
  * each gets its own yes or no, and they leave together after the last one.
+ *
+ * Someone may have ten of these to answer, so nothing is shown in between: once
+ * it has arrived, the next one of the conversation stands here, or the
+ * conversation itself.
  */
 import { useRouter } from "expo-router";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { StyleSheet, View } from "react-native";
-import Animated, { FadeIn } from "react-native-reanimated";
+import { AccessibilityInfo, StyleSheet, View } from "react-native";
 
 import { hasApprovalDetail } from "@/core";
 import { BackBar } from "@/shared/ui/BackBar";
@@ -23,10 +26,8 @@ import { useWorkspace, type ApprovalRequest } from "@/shared/workspace";
 
 import { RequestDetail } from "./RequestDetail";
 
-const RESULT_MS = 2400;
-
 type Decision = "approve" | "reject";
-/** What the screen says at the end, for one decision or for several. */
+/** What a screen reader says at the end, for one decision or for several. The others see it. */
 type Outcome = "approved" | "denied" | "mixed";
 const outcomeOf = (decisions: Decision[]): Outcome =>
   !decisions.includes("reject") ? "approved" : decisions.includes("approve") ? "mixed" : "denied";
@@ -65,19 +66,26 @@ export function ApprovalScreen({ requestId, fromNotifications = false }: Approva
 
   useEffect(() => {
     if (!done) return;
-    const timer = setTimeout(() => {
-      if (router.canGoBack()) router.back();
-      else router.replace("/");
-      // On to the next one, when there is a next one.
-      if (fromNotifications && useWorkspace.getState().waiting.length > 0)
-        usePanels.getState().openSheet("notifications");
-    }, RESULT_MS);
-    return () => clearTimeout(timer);
-  }, [done, fromNotifications, router]);
+    AccessibilityInfo.announceForAccessibility(t(`approval.${done}`, { agent }));
+    const { waiting } = useWorkspace.getState();
+    const next = waiting.find(
+      (item) =>
+        item.kind === "approval" &&
+        item.id !== requestId &&
+        item.conversationId === held?.conversationId,
+    );
+    if (next) {
+      const from = fromNotifications ? "?from=notifications" : "";
+      return router.replace(`/approvals/${encodeURIComponent(next.id)}${from}`);
+    }
+    if (router.canGoBack()) router.back();
+    else router.replace("/");
+    if (fromNotifications && waiting.length > 0) usePanels.getState().openSheet("notifications");
+  }, [done, held, agent, requestId, fromNotifications, router, t]);
 
   const asking = Boolean(request) && !done && !sending;
   useDock({
-    shape: done ? "away" : "bar",
+    shape: "bar",
     actions: asking
       ? {
           left: {
@@ -93,26 +101,15 @@ export function ApprovalScreen({ requestId, fromNotifications = false }: Approva
           },
         }
       : undefined,
-    pet: done
-      ? { state: done === "denied" ? "idle" : "happy", label: agent }
-      : {
-          state: sending ? "thinking" : "idle",
-          label: t("voice.talk"),
-          onPress: () => router.push("/voice"),
-        },
+    pet: {
+      state: done && done !== "denied" ? "happy" : sending ? "thinking" : "idle",
+      label: t("voice.talk"),
+      onPress: () => router.push("/voice"),
+    },
     hint: asking ? t("approval.hint") : undefined,
   });
 
   const title = { variant: "title", accessibilityRole: "header" } as const;
-  if (done) {
-    return (
-      <Screen header={<View style={styles.bar} />}>
-        <Animated.View entering={FadeIn} accessibilityLiveRegion="polite">
-          <Txt {...title}>{t(`approval.${done}`, { agent })}</Txt>
-        </Animated.View>
-      </Screen>
-    );
-  }
   if (!request) {
     return (
       <Screen header={<BackBar />}>
@@ -164,7 +161,6 @@ export function ApprovalScreen({ requestId, fromNotifications = false }: Approva
 }
 
 const styles = StyleSheet.create({
-  bar: { height: 52 },
   step: { marginBottom: 6 },
   what: { flexDirection: "row", gap: 12 },
   words: { flex: 1 },
