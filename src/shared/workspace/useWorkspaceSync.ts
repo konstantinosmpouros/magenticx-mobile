@@ -5,9 +5,10 @@ import { AppState } from "react-native";
 import { useSession } from "@/shared/session";
 
 import { hurryListeners } from "./listen";
+import { watchList } from "./tasks";
 import { useWorkspace } from "./useWorkspace";
 
-/** How often it asks for answers that began elsewhere, while the app is in front. */
+/** How often it asks for what no line tells of, while the app is in front: background work that waits. */
 const LOOK_MS = 30_000;
 
 export function useWorkspaceSync(): void {
@@ -16,6 +17,7 @@ export function useWorkspaceSync(): void {
     if (!user) return;
     const { load, look, catchUp, forget } = useWorkspace.getState();
     void load();
+    const stop = watchList();
     const back = AppState.addEventListener("change", (state) => {
       if (state !== "active") return;
       hurryListeners();
@@ -28,6 +30,7 @@ export function useWorkspaceSync(): void {
     return () => {
       clearInterval(looking);
       back.remove();
+      stop();
       forget();
     };
   }, [user]);

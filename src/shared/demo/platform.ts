@@ -180,6 +180,8 @@ export function demoPlatform(purpose: string): StandIn {
     if (!id) return reply(list((talk) => !talk.isPinned && !talk.isArchived && !talk.isPrivate));
     if (id === "pinned") return reply(list((talk) => talk.isPinned));
     if (id === "archived") return reply(list((talk) => talk.isArchived));
+    // Nothing changes on another device: the line is open and silent.
+    if (id === "sidebar") return lineTo(options.signal).response;
     const talk = talks.get(id);
     if (!talk) throw new ApiError(404);
     if (what === "tasks") return reply([]);

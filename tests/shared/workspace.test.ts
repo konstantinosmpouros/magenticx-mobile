@@ -320,7 +320,7 @@ it("listens to a few answers only, and leaves lines free for the person", async 
   await work().load();
   await work().look();
   await wait();
-  expect(live).toHaveLength(3);
+  expect(live).toHaveLength(2);
 
   // A conversation in front needs lines of its own.
   const open = () => live.filter((line) => !line.ended).length;
@@ -329,7 +329,7 @@ it("listens to a few answers only, and leaves lines free for the person", async 
   expect(open()).toBe(1);
   leave();
   await wait();
-  expect(open()).toBe(3);
+  expect(open()).toBe(2);
 });
 
 it("shows the newest branch, without the platform's own notes", async () => {

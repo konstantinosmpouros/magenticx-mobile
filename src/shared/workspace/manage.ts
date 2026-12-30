@@ -20,6 +20,7 @@ import {
 import { ApiError, useSession } from "@/shared/session";
 
 import { problemOf, shareLine, type SharedLink } from "./api";
+import { withoutRow } from "./rows";
 import type { Conversation, ConversationSummary, SendProblem } from "./types";
 import { useWorkspace } from "./useWorkspace";
 
@@ -51,12 +52,6 @@ const changeHere = (id: string, edit: Partial<Conversation>) =>
     return now ? { conversations: { ...work.conversations, [id]: { ...now, ...edit } } } : work;
   });
 
-/** It, and the ones that stand under it: they go where it goes. */
-const goesWith =
-  (id: string) =>
-  (item: { id: string; parentId?: string }): boolean =>
-    item.id === id || item.parentId === id;
-
 /** Shown at once, and taken back if the platform refuses. */
 async function changeAtOnce(
   id: string,
@@ -86,20 +81,7 @@ export const rename = (id: string, title: string) =>
 export async function remove(id: string): Promise<SendProblem | undefined> {
   const { problem } = await attempt((userId) => deleteConversation(userId, id));
   if (problem) return problem;
-  const goes = goesWith(id);
-  useWorkspace.setState(({ recent, conversations, waiting }) => {
-    const gone = new Set([
-      id,
-      ...[...recent, ...Object.values(conversations)].filter(goes).map((item) => item.id),
-    ]);
-    return {
-      recent: recent.filter((row) => !gone.has(row.id)),
-      waiting: waiting.filter((item) => !gone.has(item.conversationId)),
-      conversations: Object.fromEntries(
-        Object.entries(conversations).filter(([key]) => !gone.has(key)),
-      ),
-    };
-  });
+  useWorkspace.getState().drop(id);
 }
 
 /** Out of the list, but not gone: it waits in the archive. */
@@ -107,8 +89,8 @@ export async function archive(id: string): Promise<SendProblem | undefined> {
   const { problem } = await attempt((userId) => archiveConversation(userId, id));
   if (problem) return problem;
   changeHere(id, { archived: true });
-  const goes = goesWith(id);
-  useWorkspace.setState(({ recent }) => ({ recent: recent.filter((row) => !goes(row)) }));
+  // The ones under it go where it goes.
+  useWorkspace.setState(({ recent }) => ({ recent: withoutRow(recent, id) }));
 }
 
 /** Back into the list. */

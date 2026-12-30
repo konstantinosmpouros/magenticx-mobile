@@ -4,6 +4,9 @@
  *
  * The conversation in front is told live. The others are asked now and then, only to
  * find what waits for the person in them.
+ *
+ * The line of the conversation in front also tells of the person's list, on whatever device
+ * it changes. With none in front the list has a line of its own (`watchList`).
  */
 import { create } from "zustand";
 
@@ -12,6 +15,7 @@ import {
   applyTaskSocketFrame,
   cancelAsyncTask,
   connectConversationChannel,
+  connectSidebarChannel,
   connectTaskStream,
   createTaskTree,
   failTaskStop,
@@ -26,6 +30,7 @@ import {
   type ConversationSummary,
   type InferenceRun,
   type ResumeInferenceRunBody,
+  type SidebarFrame,
 } from "@/core";
 import { ApiError, useSession } from "@/shared/session";
 
@@ -51,13 +56,20 @@ type Told = {
   began: (run: InferenceRun) => void;
   /** An agent began a conversation (`run`: its first answer), or renamed, pinned or archived some. */
   moved: (changed: ConversationSummary[], run: InferenceRun | null) => void;
-  /** The line of the conversation in front is open: from now on nothing is missed. */
+  /** A conversation is not as it was, whoever changed it: this is its row in the list now. */
+  listed: (summary: ConversationSummary) => void;
+  /** Somebody deleted it, with those under it. */
+  gone: (conversationId: string) => void;
+  /** A line that tells of the list is open: from now on nothing is missed. */
   heard: () => void;
   /** Nobody listened to this conversation for a while. */
   missed: (conversationId: string) => void;
 };
 const nobody = () => undefined;
-let told: Told = { changed: nobody, began: nobody, moved: nobody, heard: nobody, missed: nobody };
+let told: Told = {
+  ...{ changed: nobody, began: nobody, moved: nobody, listed: nobody, gone: nobody },
+  ...{ heard: nobody, missed: nobody },
+};
 export const tellAboutTasks = (next: Told): void => {
   told = next;
 };
@@ -123,9 +135,49 @@ async function bring(conversationId: string): Promise<void> {
     change(conversationId, (tree) => hydrateTaskTree(tree, tasks, clock, Date.now()));
 }
 
+/** The conversations in front with a line of their own. While there is one, the list needs none. */
+let watched = 0;
+/** Somebody is signed in, whose list is to be told. */
+let wanted = false;
+let listLine: AbortController | undefined;
+
+const hearList = (frame: SidebarFrame) =>
+  frame.type === "conversation" ? told.listed(frame.conversation) : told.gone(frame.conversationId);
+
+/** One line tells of the list, never two and never none. */
+function settleList(): void {
+  const { user } = useSession.getState();
+  if (!wanted || !user || watched > 0) {
+    listLine?.abort();
+    listLine = undefined;
+    return;
+  }
+  if (listLine) return;
+  const { signal } = (listLine = new AbortController());
+  const onFrame = (frame: SidebarFrame) => {
+    if (!signal.aborted) hearList(frame);
+  };
+  // Refused: the list is still read when the app comes back.
+  void connectSidebarChannel(user.id, onFrame, { signal, onOpen: () => told.heard() }).catch(
+    () => undefined,
+  );
+}
+
+/** Hear of every change in the person's list, on whatever device. Ends with what it returns. */
+export function watchList(): () => void {
+  wanted = true;
+  settleList();
+  return () => {
+    wanted = false;
+    settleList();
+  };
+}
+
 /** Stay in step with the conversation in front. Ends with what it returns. */
 export function watchTasks(conversationId: string): () => void {
   const end = new AbortController();
+  watched += 1;
+  settleList();
   /** The conversation was just read when the line opens for the first time. */
   let first = true;
   let last = 0;
@@ -153,12 +205,16 @@ export function watchTasks(conversationId: string): () => void {
       if (frame.type === "queue") hearQueue(conversationId, frame.queuedMessages);
       if (frame.type === "run_started") told.began(frame.run);
       if (frame.type === "conversations") told.moved(frame.conversations, frame.run);
+      if (frame.type === "conversation" || frame.type === "conversation_removed") hearList(frame);
     },
     { signal: end.signal, onOpen: opened },
   ).catch(() => undefined);
   return () => {
     end.abort();
     leaveQueue(conversationId);
+    watched -= 1;
+    // Not between one conversation and the next.
+    setTimeout(settleList, 0);
   };
 }
 

@@ -63,6 +63,7 @@ import {
   timesHeard,
   waitingWords,
 } from "./queue";
+import { afterReading, isFull, olderThan, PAGE, sameRow, withoutRow, withRow } from "./rows";
 import {
   forgetTasks,
   hasTasks,
@@ -86,7 +87,6 @@ import type {
 } from "./types";
 import { waitingIn } from "./waiting";
 
-const PAGE = 50;
 /** The menu and the app are opened again and again: lists this young are not asked for once more. */
 const FRESH_MS = 15_000;
 /** Agents, and how freely they work, change now and then. */
@@ -99,10 +99,10 @@ const OURS = "local-";
 const DRAW_MS = 60;
 /**
  * How many answers are listened to without being asked for, to know what waits in them.
- * Android holds five connections to one place at a time: the rest are for the person.
+ * Android holds five connections to one place at a time: the list has one, the rest are for the person.
  */
-const LISTEN = 3;
-/** The same while a conversation is in front, which needs lines of its own. */
+const LISTEN = 2;
+/** The same while a conversation is in front, which needs lines of its own and tells of the list too. */
 const LISTEN_BESIDE = 1;
 
 type Work = {
@@ -184,6 +184,8 @@ type Workspace = Work & {
   list: (summary: PlatformSummary) => void;
   /** Stop the answer being written. */
   stop: (conversationId: string) => void;
+  /** It is no more, and those under it with it. */
+  drop: (conversationId: string) => void;
 };
 
 const NOTHING: Work = {
@@ -225,7 +227,7 @@ let person = 0;
 let counter = 0;
 let page = 1;
 /** When the lists last came, and when the agents did. */
-let listed = 0;
+let readAt = 0;
 let met = 0;
 const nextId = () => `${OURS}${(counter += 1)}`;
 
@@ -250,31 +252,6 @@ const withLive = (message: ChatMessage): ChatMessage => {
 /** Private, or put away: it has no place in the list. */
 const unlisted = ({ isPrivate, isArchived }: Pick<PlatformSummary, "isPrivate" | "isArchived">) =>
   Boolean(isPrivate || isArchived);
-const sameRow = (before: ConversationSummary, now: ConversationSummary) =>
-  (Object.keys(now) as (keyof ConversationSummary)[]).every((key) => before[key] === now[key]);
-/** The ones a part of the list is counted by. Those under another come with it, on top. */
-const counted = (rows: ConversationSummary[]) =>
-  rows.filter(({ pinned, parentId }) => !pinned && !parentId);
-/** The first part of the list is whole: there may be more after it. */
-const isFull = (first: ConversationSummary[]) => counted(first).length === PAGE;
-/** The rows brought before that come after this first part. One that belongs in it and is not there is gone. */
-const olderThan = (first: ConversationSummary[], before: ConversationSummary[]) => {
-  if (!isFull(first)) return [];
-  const here = new Set(first.map(({ id }) => id));
-  const known = new Set(before.map(({ id }) => id));
-  const last = Math.min(...counted(first).map(({ at }) => at));
-  const older = new Set(
-    counted(before)
-      .filter(({ id, at }) => at <= last && !here.has(id))
-      .map(({ id }) => id),
-  );
-  // One under another stays and goes with it. It also stays while the other was never brought.
-  const stays = ({ id, parentId }: ConversationSummary) =>
-    parentId
-      ? !here.has(id) && !here.has(parentId) && (older.has(parentId) || !known.has(parentId))
-      : older.has(id);
-  return before.filter(stays);
-};
 const stateAfter = (error: unknown): Loading =>
   error instanceof OfflineError ? "offline" : "failed";
 
@@ -298,6 +275,11 @@ export const useWorkspace = create<Workspace>()((set, get) => {
           : message,
       ),
     }));
+  };
+  /** The conversation on the screen, by the name the platform knows it by. */
+  const faced = () => {
+    const { front, renamed } = get();
+    return front && (renamed[front] ?? front);
   };
   /** Let go of the conversations nobody used for a while. */
   const tidy = () => {
@@ -616,11 +598,9 @@ export const useWorkspace = create<Workspace>()((set, get) => {
 
   /** An agent put its hand to the person's conversations: the list and the open titles follow at once. */
   const moved = (changed: PlatformSummary[], run: InferenceRun | null) => {
-    const gone = new Set(changed.filter(({ isArchived }) => isArchived).map(({ id }) => id));
-    set(({ recent }) => ({
-      // The ones under it go where it goes.
-      recent: recent.filter(({ id, parentId }) => !gone.has(id) && !gone.has(parentId ?? "")),
-    }));
+    // The ones under it go where it goes.
+    const gone = changed.filter(({ isArchived }) => isArchived).map(({ id }) => id);
+    if (gone.length > 0) set(({ recent }) => ({ recent: gone.reduce(withoutRow, recent) }));
     let unknown = false;
     for (const summary of changed) {
       const { id, title, isArchived } = summary;
@@ -643,20 +623,60 @@ export const useWorkspace = create<Workspace>()((set, get) => {
       follow(run.conversationId, run.id);
   };
 
+  /** A paused answer says only in its own events what it waits for: it goes before one that is only being written. */
+  const hearWaiting = (conversationId: string, runId: string) => {
+    const { front, waiting } = get();
+    if (live.has(runId)) return;
+    const others = beside(front);
+    if (others.length >= (front ? LISTEN_BESIDE : LISTEN)) {
+      const [, spare] =
+        [...live].find(
+          ([id, entry]) => others.includes(entry) && !waiting.some((item) => item.runId === id),
+        ) ?? [];
+      // All of them wait. This one has its turn when one was answered.
+      if (!spare) return;
+      spare.dropped = true;
+      spare.end.abort();
+    }
+    follow(conversationId, runId);
+  };
+
+  /** A conversation is not as it was, on whatever device: its row takes its place at once. */
+  const listed = (summary: PlatformSummary) => {
+    const { id, title, isArchived, isWaiting, activeRunId } = summary;
+    const known = get().conversations[id];
+    // Only a true change: whoever is reading it now must not be told that it is late.
+    if (
+      known &&
+      (Boolean(known.archived) !== Boolean(isArchived) || (title ?? known.title) !== known.title)
+    )
+      change(id, (now) => ({ ...now, title: title ?? now.title, archived: isArchived }));
+    if (unlisted(summary)) return set(({ recent }) => ({ recent: withoutRow(recent, id) }));
+    const { recent, more, waiting } = get();
+    // Whether the one on the screen was seen is known here.
+    const seen = id === faced() && !recent.some((row) => row.id === id && row.unread);
+    const rows = withRow(recent, rowOf(summary, seen ? false : undefined), more);
+    if (rows) set({ recent: rows });
+    else void get().reload();
+    if (isWaiting && activeRunId) hearWaiting(id, activeRunId);
+    // It may have been answered on the other device.
+    else if (
+      waiting.some((item) => item.conversationId === id && !item.task && !live.has(item.runId))
+    )
+      void get().look();
+  };
+
   tellAboutTasks({
     changed: waitTasks,
     moved,
-    heard: () => void get().load(),
+    listed,
+    gone: (conversationId) => get().drop(conversationId),
+    // The line tells only what happens from now on.
+    heard: () => void get().reload(),
     missed: (conversationId) => void catchUp(conversationId),
     // Its message is new too, so the conversation is read. One asked for here brings itself.
     began: ({ id, conversationId }) => {
       if (!isDrawn(conversationId, id)) void catchUp(conversationId);
-      // What an agent began elsewhere may have ended without a word here, and be what it goes on with.
-      const heard = new Set([...live.values()].map((entry) => entry.conversationId));
-      if (
-        get().recent.some((row) => row.running && row.id !== conversationId && !heard.has(row.id))
-      )
-        void get().reload();
     },
   });
 
@@ -665,16 +685,17 @@ export const useWorkspace = create<Workspace>()((set, get) => {
     load: async () => {
       const mine = person;
       const ready = get().state === "ready";
-      if (ready && Date.now() - listed < FRESH_MS) return;
+      if (ready && Date.now() - readAt < FRESH_MS) return;
       const knows = ready && Date.now() - met < AGENTS_FRESH_MS;
       if (!ready) set({ state: "loading" });
+      const asked = get().recent;
       try {
         const [agents, rows] = await Promise.all([
           knows ? get().agents : loadAgents(),
           getSidebarConversations(userId(), PAGE),
         ]);
         if (mine !== person) return;
-        listed = Date.now();
+        readAt = Date.now();
         set(({ agent, recent, more }) => {
           const first = rows.map((row) => rowOf(row));
           const older = olderThan(first, recent);
@@ -683,7 +704,7 @@ export const useWorkspace = create<Workspace>()((set, get) => {
             state: "ready",
             agents,
             agent: agents.some(({ id }) => id === agent) ? agent : (agents[0]?.id ?? ""),
-            recent: [...first, ...older],
+            recent: afterReading(first, recent, asked),
             more: older.length > 0 ? more : isFull(first),
           };
         });
@@ -700,7 +721,7 @@ export const useWorkspace = create<Workspace>()((set, get) => {
       }
     },
     reload: () => {
-      listed = 0;
+      readAt = 0;
       return get().load();
     },
     look: async () => {
@@ -757,7 +778,7 @@ export const useWorkspace = create<Workspace>()((set, get) => {
     },
     forget: () => {
       person += 1;
-      listed = 0;
+      readAt = 0;
       met = 0;
       for (const { end, drawing } of live.values()) {
         clearTimeout(drawing);
@@ -826,8 +847,8 @@ export const useWorkspace = create<Workspace>()((set, get) => {
       return true;
     },
     catchUp: async () => {
-      const { front, renamed } = get();
-      if (front) await catchUp(renamed[front] ?? front);
+      const front = faced();
+      if (front) await catchUp(front);
     },
     face: (id) => {
       set({ front: id });
@@ -842,8 +863,6 @@ export const useWorkspace = create<Workspace>()((set, get) => {
       const stop = get().conversations[id]?.saved === false ? undefined : watchTasks(id);
       return () => {
         stop?.();
-        // Nobody hears now what its agent does with the other conversations: they approve it on another screen.
-        listed = 0;
         if (get().front !== id) return;
         set({ front: null });
         // The lines are free again, unless it only went to the next conversation.
@@ -1045,5 +1064,25 @@ export const useWorkspace = create<Workspace>()((set, get) => {
       if (running && live.has(running.id))
         void cancelInferenceRun(userId(), running.id).catch(() => undefined);
     },
+    drop: (id) =>
+      set(({ recent, conversations, waiting, front }) => {
+        const gone = new Set([
+          id,
+          ...[...recent, ...Object.values(conversations)]
+            .filter(({ parentId }) => parentId === id)
+            .map((item) => item.id),
+        ]);
+        const kept = Object.fromEntries(
+          Object.entries(conversations).filter(([key]) => !gone.has(key)),
+        );
+        // Somebody is looking at it: the screen says that it is no more.
+        if (front && gone.has(front) && conversations[front])
+          kept[front] = { ...conversations[front], state: "missing", messages: [] };
+        return {
+          recent: recent.filter((row) => !gone.has(row.id)),
+          waiting: waiting.filter((item) => !gone.has(item.conversationId)),
+          conversations: kept,
+        };
+      }),
   };
 });

@@ -58,7 +58,8 @@ Packages for these are added with the feature that first needs them.
 | `api.ts` | Asks and sends, through the platform's own calls in the core |
 | `listen.ts` | Listens to anything the platform tells piece by piece, whatever happens to the connection |
 | `follow.ts` | A running answer, until its end |
-| `tasks.ts` | Work an agent handed to others in the background: a tree for each conversation, what waits in it, and stopping it |
+| `tasks.ts` | Work an agent handed to others in the background: a tree for each conversation, what waits in it, and stopping it. Also the lines that tell of the list |
+| `rows.ts` | The list as plain rows: what comes in, what leaves, and where each stands |
 | `memory.ts` | Which conversations stay on the phone: the last five used, and every one that still needs the person |
 | `messages.ts` | Turns the platform's messages into the ones the screens draw: one branch, the newest |
 | `waiting.ts` | What a paused answer needs from the person: a yes or no, or answers |
@@ -115,11 +116,13 @@ It draws nothing while its screen is not in front.
 
 ### What waits for the person
 
-A paused answer says so in its own events, so the app only knows what waits in an answer it listens to. It asks for the running ones after the sign-in, when it comes back to the front, when the bell opens and every 30 seconds, and listens to up to three on its own. Work in the background is asked for in the same way, and the conversation in front is told about its own as it happens.
+A paused answer says so in its own events, so the app only knows what waits in an answer it listens to. It asks for the running ones after the sign-in, when it comes back to the front, when the bell opens and every 30 seconds, and listens to up to two on its own. When the list says that an answer waits, that one goes before one that is only being written. Work in the background is asked for in the same way, and the conversation in front is told about its own as it happens.
 
 The conversation in front may be open on the web too. Its events tell of every answer that begins, asked for there or here, and the app then reads the conversation and follows the answer. They tell only what happens from then on, so the conversation is also read again when the app comes back to the front, when the line opens again after a break, and when a running answer is found whose message is not on the screen. All of these wait for one reading (`catchUp`), and none happens while something the person asked for here is on its way, since its answer brings the conversation.
 
-Android holds five connections to one place at a time, so the lines are counted. At home: three answers and one task. With a conversation in front: its own events, its own answer, one other answer and one task. One line is always left for what the person does.
+**The list is live too.** What starts, ends, waits, is renamed, put away or deleted on another device shows in the list at once. The line of the conversation in front carries it; with none in front the list has a line of its own (`watchList`). Neither says what was missed, so the list is read again each time one opens. A row that changed here while the list was being read is newer than what comes (`afterReading`).
+
+Android holds five connections to one place at a time, so the lines are counted. At home: the list, two answers and one task. With a conversation in front: its own events with the list, its own answer, one other answer and one task. One line is always left for what the person does.
 
 - `decide` and `answer` tell the platform. What was said leaves the list when the platform took it, not before.
 - What a task waits for goes to the task, not to the answer that began it, which may be long over.
