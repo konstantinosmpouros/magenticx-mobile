@@ -74,8 +74,9 @@ function StepRow({ step, last }: { step: Step; last: boolean }) {
   const [open, setOpen] = useState(false);
   /** Read only once it was asked for. */
   const [seen, setSeen] = useState(false);
-  const { icon, title, note, server, live, failed, prose, tool } = step;
-  const page = tool && toolPage(tool);
+  const { icon, title, note, server, live, failed, prose, tool, about = [] } = step;
+  const page = tool && toolPage(tool, use(ServerNames));
+  const names = about.map(({ name }) => name).join(", ");
   const onPress = page
     ? () => look({ kind: "page", title, under: server, body: page })
     : () => {
@@ -86,7 +87,7 @@ function StepRow({ step, last }: { step: Step; last: boolean }) {
   return (
     <Pressable
       accessibilityRole={opens ? "button" : undefined}
-      accessibilityLabel={note ? `${title}, ${note}` : title}
+      accessibilityLabel={[title, names, note].filter(Boolean).join(", ")}
       accessibilityState={prose ? { expanded: open } : undefined}
       disabled={!opens}
       onPress={onPress}
@@ -108,6 +109,18 @@ function StepRow({ step, last }: { step: Step; last: boolean }) {
         <Txt variant="small" color={icon ? "ink" : "muted"} numberOfLines={2}>
           {title}
         </Txt>
+        {about.length > 0 ? (
+          <View style={styles.about}>
+            {about.map((one) => (
+              <View key={one.id} style={styles.one}>
+                <StepMark step={one} color={colors.muted} size={14} />
+                <Txt variant="small" color="muted" numberOfLines={1} style={styles.name}>
+                  {one.name}
+                </Txt>
+              </View>
+            ))}
+          </View>
+        ) : null}
         {note ? (
           <Txt variant="small" color="muted" numberOfLines={2}>
             {note}
@@ -142,6 +155,9 @@ const styles = StyleSheet.create({
   thread: { flex: 1, width: 1, marginVertical: 3 },
   words: { flex: 1 },
   apart: { paddingBottom: 18 },
+  about: { flexDirection: "row", flexWrap: "wrap", columnGap: spacing.md, rowGap: 2 },
+  one: { flexDirection: "row", alignItems: "center", gap: 6, maxWidth: "100%" },
+  name: { flexShrink: 1 },
   prose: { paddingTop: spacing.sm },
   turned: { transform: [{ rotate: "180deg" }] },
 });

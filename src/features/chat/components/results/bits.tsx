@@ -101,6 +101,8 @@ export function Trouble({ title, why }: { title?: string; why: string }) {
 
 type LineProps = {
   icon?: IconName;
+  /** Stands for it in the place of an icon. */
+  mark?: ReactNode;
   title: string;
   /** The title is a name, and what follows is about it. */
   named?: boolean;
@@ -115,7 +117,17 @@ type LineProps = {
 };
 
 /** One of several things under each other. */
-export function Line({ icon, title, named, text, loud, facts = [], end, onPress }: LineProps) {
+export function Line({
+  icon,
+  mark,
+  title,
+  named,
+  text,
+  loud,
+  facts = [],
+  end,
+  onPress,
+}: LineProps) {
   const { colors } = useTheme();
   return (
     <Pressable
@@ -128,9 +140,9 @@ export function Line({ icon, title, named, text, loud, facts = [], end, onPress 
         !text && facts.length === 0 && styles.middle,
       ]}
     >
-      {icon ? (
+      {icon || mark ? (
         <View style={styles.sign}>
-          <Icon name={icon} size={19} color={colors.muted} />
+          {mark ?? (icon && <Icon name={icon} size={19} color={colors.muted} />)}
         </View>
       ) : null}
       <View style={styles.words}>

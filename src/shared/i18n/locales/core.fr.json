@@ -92,7 +92,12 @@
     "searchWeb": "Rechercher « {{query}} » sur le web",
     "chart": "Tracer le graphique « {{name}} »",
     "present": "Présenter {{name}}",
-    "messageParent": "Message à l’agent qui l’a lancé"
+    "messageParent": "Message à l’agent qui l’a lancé",
+    "readGuide": "Lire le guide d'utilisation : {{page}}",
+    "seeSource": "Voir ce que propose {{name}}",
+    "findTools": "Chercher des outils : « {{words}} »",
+    "loadTools_one": "Charger {{count}} outil",
+    "loadTools_other": "Charger {{count}} outils"
   },
   "research": {
     "stage": {
@@ -159,7 +164,9 @@
     "tasks_other": "{{count}} tâches",
     "notPosted": "non publié",
     "notRead": "non lu",
-    "region": "zone {{width}}×{{height}}"
+    "region": "zone {{width}}×{{height}}",
+    "tools_one": "{{count}} outil",
+    "tools_other": "{{count}} outils"
   },
   "toolOutcome": {
     "writingFile": "Écriture de {{file}}…",
@@ -247,6 +254,7 @@
       "check_async_task": "Vérifier une tâche en arrière-plan",
       "check_session": "Consulter la session d’un sous-agent",
       "create_skill": "Créer une compétence",
+      "discover_tools": "Chercher l'outil adapté",
       "draft_finish": "Terminer le brouillon",
       "draft_get": "Lire le brouillon",
       "draft_new": "Commencer un brouillon de workflow",
@@ -260,6 +268,7 @@
       "list_async_tasks": "Lister les tâches en arrière-plan",
       "list_comments": "Lire les commentaires",
       "list_conversations": "Regarder vos conversations",
+      "load_tools": "Préparer les outils",
       "ls": "Lister un dossier",
       "message_agent": "Message à un sous-agent",
       "pin_conversations": "Épingler des conversations",
@@ -279,6 +288,8 @@
       "start_conversation": "Lancer une conversation",
       "task": "Déléguer à un sous-agent",
       "update_async_task": "Mettre à jour une tâche en arrière-plan",
+      "user_guide": "Lire le guide d'utilisation",
+      "user_setup": "Regarder ce que vous avez configuré",
       "view_image": "Afficher l’image",
       "web_search": "Rechercher sur le web",
       "workflow_agents": "Voir les agents pour le workflow",
@@ -423,5 +434,13 @@
     "searchWeb": "Recherche sur le web…",
     "remember": "Enregistrement d’un souvenir…",
     "chart": "Création d’un graphique…"
+  },
+  "onDemand": {
+    "group": {
+      "conversations": "Conversations",
+      "canvas": "Canvas",
+      "charts": "Graphiques",
+      "skills": "Skills"
+    }
   }
 }

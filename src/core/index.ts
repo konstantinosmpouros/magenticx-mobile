@@ -45,6 +45,7 @@ export type {
   RunTimeline,
   ShareMonths,
   ShareState,
+  SidebarFrame,
   SlashCommand,
   SubagentBlock,
   SubagentRunStatus,
@@ -108,6 +109,7 @@ export {
 export {
   cancelAsyncTask,
   connectConversationChannel,
+  connectSidebarChannel,
   connectTaskStream,
   deleteQueuedMessage,
   listConversationTasks,
@@ -313,6 +315,13 @@ export {
   type McpToolOriginOf,
 } from "./platform/features/chat/lib/mcpToolDirectory";
 export { mcpToolTitle } from "./platform/features/chat/lib/mcpToolPresentation";
+export {
+  DISCOVER_TOOLS,
+  foundSources,
+  LOAD_TOOLS,
+  loadedTools,
+  subjectOrigin,
+} from "./platform/features/chat/lib/onDemandTools";
 export {
   findRecordList,
   parseJsonResult,

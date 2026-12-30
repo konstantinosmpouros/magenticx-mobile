@@ -4,12 +4,14 @@ import type { TFunction } from "i18next";
 import {
   approvalHeadline,
   asToolArgs,
+  DISCOVER_TOOLS,
   executeOutcome,
   executeTitle,
   failureLead,
   failureText,
   finalCoTTitle,
   formatWorkedDuration,
+  foundSources,
   humaniseName,
   humanReason,
   isMcpTool,
@@ -17,6 +19,8 @@ import {
   knownToolTitle,
   LIST_CONVERSATIONS_TOOL,
   liveStepTitle,
+  LOAD_TOOLS,
+  loadedTools,
   mcpFailure,
   mcpToolTitle,
   ownFailureSentence,
@@ -31,6 +35,7 @@ import {
   REVIEW_SUGGESTIONS_TOOL,
   reviewSuggestionsTitle,
   streamingToolTitle,
+  subjectOrigin,
   taskErrorWords,
   thoughtTitle,
   toolIconFor,
@@ -48,6 +53,9 @@ import type { IconName } from "@/shared/ui/Icon";
 
 import { sentenceOf, shapeOf, type Read } from "./shape";
 
+/** One of several things a step is about: a tool with the logo of its server, or an icon. */
+export type Mark = { id: string; name: string; icon: IconName; site?: string };
+
 export type Step = {
   id: string;
   /** Nothing: a thought. */
@@ -61,6 +69,8 @@ export type Step = {
   server?: string;
   /** The host whose picture stands for that server. */
   site?: string;
+  /** The tools it got ready, by name. */
+  about?: Mark[];
   /** A thought in full, in the agent's own prose. */
   prose?: string;
   /** The call itself, once it is past: what it brought may have a page (`toolPage`). */
@@ -91,7 +101,7 @@ function timeOf({ startedAt, endedAt }: TimelineToolExecution): string | null {
 
 /** Our own tools, whose answers have a form we know. */
 const OWN =
-  /^(ls|glob|grep|read_file|write_file|edit_file|execute|remember|forget|search_past_conversations|view_image|create_skill|(start|check|list|update|cancel)_async_tasks?|(add|list|reply_to)_comments?|resolve_comment|review_suggestions|message_agent|check_session|(start|list|rename|pin|archive)_conversations?)$/;
+  /^(ls|glob|grep|read_file|write_file|edit_file|execute|remember|forget|search_past_conversations|view_image|create_skill|(start|check|list|update|cancel)_async_tasks?|(add|list|reply_to)_comments?|user_guide|user_setup|discover_tools|load_tools|resolve_comment|review_suggestions|message_agent|check_session|(start|list|rename|pin|archive)_conversations?)$/;
 export const isOwnTool = (name: string): boolean => !isMcpTool(name) && OWN.test(name);
 
 export type ToolArgs = Record<string, unknown>;
@@ -166,12 +176,40 @@ function saidByOwn({ name, result = "" }: TimelineToolExecution, t: TFunction): 
     case "add_comment":
     case "reply_to_comment":
       return parseCommentToolResult(result)?.ok === false ? failed(t("steps.notCommented")) : null;
+    case DISCOVER_TOOLS: {
+      const count = foundSources(result, null).reduce((sum, { tools }) => sum + tools, 0);
+      return { note: count ? t("chat:toolMeta.tools", { count }) : t("steps.nothing") };
+    }
     default:
       return null;
   }
 }
 
-function toolStep(tool: TimelineToolExecution, { going, t, serverOf }: Around): Step {
+/** What the agent looks up of its own tools is said with their servers' names and logos, never with a list of them. */
+function lookedUp(
+  { name, result }: TimelineToolExecution,
+  args: unknown,
+  { t, serverOf }: Around,
+): Partial<Step> {
+  if (name !== DISCOVER_TOOLS && name !== LOAD_TOOLS) return {};
+  const origin = subjectOrigin(name, args, result, serverOf);
+  const mark: Partial<Step> = origin ? { icon: "mcp", site: origin.site ?? undefined } : {};
+  if (name === LOAD_TOOLS)
+    return {
+      ...mark,
+      about: loadedTools(args, serverOf).map(({ id, label, origin: from, icon }) => ({
+        ...{ id, name: label, site: from?.site ?? undefined },
+        icon: from ? "mcp" : (drawn(icon) ?? "tool"),
+      })),
+    };
+  const found = foundSources(result, serverOf);
+  return found.length === 1 && asToolArgs(args)?.source
+    ? { ...mark, title: t("chat:toolTitle.seeSource", { name: found[0].name }) }
+    : mark;
+}
+
+function toolStep(tool: TimelineToolExecution, around: Around): Step {
+  const { going, t, serverOf } = around;
   const parsed = parseToolArgs(tool.argsText);
   const args = asToolArgs(parsed);
   const own = isOwnTool(tool.name);
@@ -192,7 +230,10 @@ function toolStep(tool: TimelineToolExecution, { going, t, serverOf }: Around): 
           ? humaniseName(named)
           : named);
   const mark = (server ? "mcp" : drawn(toolIconFor(tool.name, args))) ?? "tool";
-  const step: Step = { id: tool.id, icon: mark, title, server, site: theirs?.site };
+  const step: Step = {
+    ...{ id: tool.id, icon: mark, title, server, site: theirs?.site },
+    ...lookedUp(tool, parsed, around),
+  };
 
   if (tool.approval?.status === "rejected")
     return { ...step, icon: "refused", note: joined([t("steps.declined"), tool.approval.reason]) };

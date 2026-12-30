@@ -92,7 +92,12 @@
     "searchWeb": "Im Web nach „{{query}}“ suchen",
     "chart": "Das Diagramm „{{name}}“ zeichnen",
     "present": "{{name}} zeigen",
-    "messageParent": "Nachricht an den Agent, der ihn gestartet hat"
+    "messageParent": "Nachricht an den Agent, der ihn gestartet hat",
+    "readGuide": "Benutzerhandbuch lesen: {{page}}",
+    "seeSource": "Ansehen, was {{name}} bietet",
+    "findTools": "Werkzeuge suchen: „{{words}}“",
+    "loadTools_one": "{{count}} Werkzeug laden",
+    "loadTools_other": "{{count}} Werkzeuge laden"
   },
   "research": {
     "stage": {
@@ -159,7 +164,9 @@
     "tasks_other": "{{count}} Aufgaben",
     "notPosted": "nicht gepostet",
     "notRead": "nicht gelesen",
-    "region": "Bereich {{width}}×{{height}}"
+    "region": "Bereich {{width}}×{{height}}",
+    "tools_one": "{{count}} Werkzeug",
+    "tools_other": "{{count}} Werkzeuge"
   },
   "toolOutcome": {
     "writingFile": "Schreibt {{file}}…",
@@ -247,6 +254,7 @@
       "check_async_task": "Eine Hintergrundaufgabe prüfen",
       "check_session": "In die Sitzung eines Subagents schauen",
       "create_skill": "Einen Skill erstellen",
+      "discover_tools": "Nach dem passenden Werkzeug suchen",
       "draft_finish": "Den Entwurf fertigstellen",
       "draft_get": "Den Entwurf lesen",
       "draft_new": "Einen Workflow-Entwurf beginnen",
@@ -260,6 +268,7 @@
       "list_async_tasks": "Hintergrundaufgaben auflisten",
       "list_comments": "Kommentare lesen",
       "list_conversations": "Deine Unterhaltungen ansehen",
+      "load_tools": "Werkzeuge vorbereiten",
       "ls": "Einen Ordner auflisten",
       "message_agent": "Nachricht an einen Subagent",
       "pin_conversations": "Unterhaltungen anheften",
@@ -279,6 +288,8 @@
       "start_conversation": "Eine Unterhaltung starten",
       "task": "An einen Subagent übergeben",
       "update_async_task": "Eine Hintergrundaufgabe aktualisieren",
+      "user_guide": "Benutzerhandbuch lesen",
+      "user_setup": "Ansehen, was du eingerichtet hast",
       "view_image": "Bild ansehen",
       "web_search": "Im Web suchen",
       "workflow_agents": "Agenten für den Workflow ansehen",
@@ -423,5 +434,13 @@
     "searchWeb": "Sucht im Web…",
     "remember": "Speichert eine Erinnerung…",
     "chart": "Erstellt ein Diagramm…"
+  },
+  "onDemand": {
+    "group": {
+      "conversations": "Unterhaltungen",
+      "canvas": "Canvas",
+      "charts": "Diagramme",
+      "skills": "Skills"
+    }
   }
 }

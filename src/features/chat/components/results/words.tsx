@@ -4,6 +4,7 @@ import { StyleSheet, View } from "react-native";
 
 import {
   formatDate,
+  foundSources,
   parseCommentListing,
   parsePastChats,
   parseTaskCheck,
@@ -20,6 +21,7 @@ import { Markdown } from "@/shared/ui/markdown";
 import { Txt } from "@/shared/ui/Txt";
 
 import { titled } from "../HelperCard";
+import { StepMark } from "../StepMark";
 import { Fold, isLong, Line, Lines, Quiet, Trouble } from "./bits";
 
 /** Words, and over them the passage they are about. */
@@ -109,6 +111,29 @@ export const ConversationList = ({ rows }: { rows: ListedConversation[] }) => (
     ))}
   </Lines>
 );
+
+/** Where the agent looked for a tool, and how many each has. */
+export function FoundTools({ sources }: { sources: ReturnType<typeof foundSources> }) {
+  const { t } = useTranslation("chat");
+  const { colors } = useTheme();
+  return (
+    <Lines>
+      {sources.map(({ id, name, tools, origin }) => (
+        <Line
+          key={id}
+          mark={
+            <StepMark
+              step={{ icon: origin ? "mcp" : "tool", site: origin?.site ?? undefined }}
+              color={colors.muted}
+            />
+          }
+          title={name}
+          end={t("toolMeta.tools", { count: tools })}
+        />
+      ))}
+    </Lines>
+  );
+}
 
 type Check = NonNullable<ReturnType<typeof parseTaskCheck>>;
 const STATUS_ICON: Partial<Record<Check["status"], IconName>> = {

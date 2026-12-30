@@ -176,3 +176,49 @@ it("knows what an answer is, whoever gave it", () => {
   const cut = shapeOf('{"items":[{"title":"A","n":1},{"title":"B","n":2},{"tit', true);
   expect(cut).toMatchObject({ cut: true, shape: { kind: "list", list: { items: [{}, {}] } } });
 });
+
+describe("the tools an agent looks up for itself", () => {
+  const found = (...rows: [string, string, number, boolean?][]) =>
+    JSON.stringify({
+      found: rows.map(([id, title, tools, builtin = false]) => ({ id, title, tools, builtin })),
+    });
+
+  it("says what one service has, with nothing to open", async () => {
+    await show({
+      ...{ name: "discover_tools", args: { source: "gmail" } },
+      result: found(["gmail", "Gmail", 29]),
+    });
+    expect(opens("See what Gmail offers, 29 tools")).toBe(false);
+  });
+
+  it("opens to where it looked, when that is more than one place", async () => {
+    await show({
+      ...{ name: "discover_tools", args: { words: "send" } },
+      result: found(["gmail", "Gmail", 29], ["charts", "charts", 1, true]),
+    });
+    const label = "Look for tools: “send”, 30 tools";
+    expect(opens(label)).toBe(true);
+    await fireEvent.press(screen.getByLabelText(label));
+    screen.getByText("Gmail");
+    screen.getByText("Charts");
+    screen.getByText("1 tool");
+  });
+
+  it("names the tools it got ready in words", async () => {
+    await show({
+      name: "load_tools",
+      args: { names: ["search_repositories", "gmail__search_threads"] },
+    });
+    expect(opens("Load 2 tools, Search repositories, Search threads")).toBe(false);
+    expect(screen.queryByText(/__|_repositories/)).toBeNull();
+  });
+
+  it("reads the guide by its page, and opens what is set up", async () => {
+    await show(
+      { name: "user_guide", args: { page: "guide/agent-tools" }, result: "# Agent tools" },
+      { name: "user_setup", result: "- Two agents" },
+    );
+    expect(opens("Read the user guide: Agent tools")).toBe(false);
+    expect(opens("Look at what you have set up")).toBe(true);
+  });
+});

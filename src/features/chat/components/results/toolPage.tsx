@@ -5,10 +5,13 @@
 import type { ReactNode } from "react";
 
 import {
+  DISCOVER_TOOLS,
   failureText,
+  foundSources,
   humanReason,
   isPartialSuccess,
   isRoutineSuccess,
+  LOAD_TOOLS,
   mcpFailure,
   parseCommentListing,
   parseCommentToolResult,
@@ -27,7 +30,7 @@ import {
 import { Markdown } from "@/shared/ui/markdown";
 
 import { sentenceOf } from "../../shape";
-import { argsOf, isOwnTool, readOf } from "../../steps";
+import { argsOf, isOwnTool, readOf, type ServerOf } from "../../steps";
 import { SourceRows } from "../SourceRows";
 import { Quiet, Trouble } from "./bits";
 import { Command } from "./Command";
@@ -39,6 +42,7 @@ import {
   Comments,
   ConversationList,
   ConversationsChanged,
+  FoundTools,
   NotCommented,
   PastChats,
   TaskAnswer,
@@ -50,7 +54,7 @@ const LONG_FAILURE = 120;
 /** `Tool 'x' failed: ToolException: …`: words for the agent. */
 const PREFIX = /^Tool '[^']+' failed:\s*(?:[A-Za-z]+:\s*)?/;
 
-export function toolPage(tool: TimelineToolExecution): ReactNode {
+export function toolPage(tool: TimelineToolExecution, serverOf: ServerOf): ReactNode {
   const args = argsOf(tool);
   const text = (name: string) => (typeof args[name] === "string" ? (args[name] as string) : "");
   const failed = failureText(tool);
@@ -133,6 +137,15 @@ export function toolPage(tool: TimelineToolExecution): ReactNode {
       const outcome = parseSuggestionReviewResult(result);
       return outcome?.ok === false ? <Quiet>{outcome.reason}</Quiet> : null;
     }
+    // Written by the platform as short lists: what the person has set up.
+    case "user_setup":
+      return result ? <Markdown text={result} /> : null;
+    case DISCOVER_TOOLS: {
+      const sources = foundSources(result, serverOf);
+      return sources.length > 1 ? <FoundTools sources={sources} /> : null;
+    }
+    case "user_guide":
+    case LOAD_TOOLS:
     case "forget":
     case "start_conversation":
     case "cancel_async_task":

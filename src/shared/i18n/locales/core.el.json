@@ -92,7 +92,12 @@
     "searchWeb": "Αναζήτηση στον ιστό για «{{query}}»",
     "chart": "Σχεδίαση του γραφήματος «{{name}}»",
     "present": "Παρουσίαση {{name}}",
-    "messageParent": "Μήνυμα στον agent που τον ξεκίνησε"
+    "messageParent": "Μήνυμα στον agent που τον ξεκίνησε",
+    "readGuide": "Ανάγνωση του οδηγού χρήσης: {{page}}",
+    "seeSource": "Τι προσφέρει το {{name}}",
+    "findTools": "Αναζήτηση εργαλείων: «{{words}}»",
+    "loadTools_one": "Φόρτωση {{count}} εργαλείου",
+    "loadTools_other": "Φόρτωση {{count}} εργαλείων"
   },
   "research": {
     "stage": {
@@ -159,7 +164,9 @@
     "tasks_other": "{{count}} εργασίες",
     "notPosted": "δεν δημοσιεύτηκε",
     "notRead": "δεν διαβάστηκε",
-    "region": "περιοχή {{width}}×{{height}}"
+    "region": "περιοχή {{width}}×{{height}}",
+    "tools_one": "{{count}} εργαλείο",
+    "tools_other": "{{count}} εργαλεία"
   },
   "toolOutcome": {
     "writingFile": "Εγγραφή {{file}}…",
@@ -247,6 +254,7 @@
       "check_async_task": "Έλεγχος εργασίας στο παρασκήνιο",
       "check_session": "Έλεγχος του session ενός sub-agent",
       "create_skill": "Δημιουργία δεξιότητας",
+      "discover_tools": "Αναζήτηση του κατάλληλου εργαλείου",
       "draft_finish": "Ολοκλήρωση του προσχεδίου",
       "draft_get": "Ανάγνωση του προσχεδίου",
       "draft_new": "Νέο προσχέδιο ροής εργασίας",
@@ -260,6 +268,7 @@
       "list_async_tasks": "Λίστα εργασιών παρασκηνίου",
       "list_comments": "Ανάγνωση των σχολίων",
       "list_conversations": "Ματιά στις συνομιλίες σου",
+      "load_tools": "Ετοιμασία των εργαλείων",
       "ls": "Λίστα ενός φακέλου",
       "message_agent": "Μήνυμα σε sub-agent",
       "pin_conversations": "Καρφίτσωμα συνομιλιών",
@@ -279,6 +288,8 @@
       "start_conversation": "Έναρξη συνομιλίας",
       "task": "Ανάθεση σε sub-agent",
       "update_async_task": "Ενημέρωση εργασίας στο παρασκήνιο",
+      "user_guide": "Ανάγνωση του οδηγού χρήσης",
+      "user_setup": "Ματιά σε όσα έχεις ρυθμίσει",
       "view_image": "Προβολή εικόνας",
       "web_search": "Αναζήτηση στον ιστό",
       "workflow_agents": "Agents για τη ροή εργασίας",
@@ -423,5 +434,13 @@
     "searchWeb": "Αναζήτηση στο διαδίκτυο…",
     "remember": "Αποθήκευση μνήμης…",
     "chart": "Σχεδίαση γραφήματος…"
+  },
+  "onDemand": {
+    "group": {
+      "conversations": "Συνομιλίες",
+      "canvas": "Canvas",
+      "charts": "Γραφήματα",
+      "skills": "Δεξιότητες"
+    }
   }
 }

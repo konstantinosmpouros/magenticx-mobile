@@ -4,13 +4,13 @@ import { ServerMark } from "@/shared/ui/ServerMark";
 
 import type { Step } from "../steps";
 
-type StepMarkProps = { step: Pick<Step, "icon" | "site">; color: string };
+type StepMarkProps = { step: Pick<Step, "icon" | "site">; color: string; size?: number };
 
-export function StepMark({ step: { icon, site }, color }: StepMarkProps) {
+export function StepMark({ step: { icon, site }, color, size = 18 }: StepMarkProps) {
   if (!icon) return null;
   return icon === "mcp" && site ? (
-    <ServerMark site={site} size={18} />
+    <ServerMark site={site} size={size} />
   ) : (
-    <Icon name={icon} size={17} color={color} />
+    <Icon name={icon} size={size - 1} color={color} />
   );
 }

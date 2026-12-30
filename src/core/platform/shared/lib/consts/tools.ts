@@ -3,6 +3,7 @@ import {
   Activity,
   Archive,
   ArchiveRestore,
+  BookMarked,
   BookOpen,
   Bot,
   Boxes,
@@ -33,6 +34,7 @@ import {
   Search,
   Send,
   Sparkles,
+  SlidersHorizontal,
   SquareTerminal,
   Workflow,
   Wrench,
@@ -105,6 +107,12 @@ export const TOOL_PRESENTATION = {
     icon: Archive,
     iconFor: (args) => (args?.archived === false ? ArchiveRestore : Archive),
   },
+  // The app itself: its user guide, and what the user has set up in it.
+  user_guide: { icon: BookMarked },
+  user_setup: { icon: SlidersHorizontal },
+  // Tools the agent looks up when it needs them (plan 59).
+  discover_tools: { icon: Search },
+  load_tools: { icon: Wrench },
   // Canvas comments (plan 44 v2): the one read, a reply under a thread, a new thread.
   list_comments: { icon: MessagesSquare },
   reply_to_comment: { icon: MessageSquareReply },

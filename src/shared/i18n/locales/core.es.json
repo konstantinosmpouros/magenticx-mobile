@@ -92,7 +92,12 @@
     "searchWeb": "Buscar «{{query}}» en la web",
     "chart": "Dibujar el gráfico «{{name}}»",
     "present": "Mostrar {{name}}",
-    "messageParent": "Mensaje al agente que lo inició"
+    "messageParent": "Mensaje al agente que lo inició",
+    "readGuide": "Leer la guía de usuario: {{page}}",
+    "seeSource": "Ver qué ofrece {{name}}",
+    "findTools": "Buscar herramientas: «{{words}}»",
+    "loadTools_one": "Cargar {{count}} herramienta",
+    "loadTools_other": "Cargar {{count}} herramientas"
   },
   "research": {
     "stage": {
@@ -159,7 +164,9 @@
     "tasks_other": "{{count}} tareas",
     "notPosted": "no publicado",
     "notRead": "no leído",
-    "region": "región {{width}}×{{height}}"
+    "region": "región {{width}}×{{height}}",
+    "tools_one": "{{count}} herramienta",
+    "tools_other": "{{count}} herramientas"
   },
   "toolOutcome": {
     "writingFile": "Escribiendo {{file}}…",
@@ -247,6 +254,7 @@
       "check_async_task": "Consultar una tarea en segundo plano",
       "check_session": "Consultar la sesión de un subagente",
       "create_skill": "Crear una habilidad",
+      "discover_tools": "Buscar la herramienta adecuada",
       "draft_finish": "Terminar el borrador",
       "draft_get": "Leer el borrador",
       "draft_new": "Empezar un borrador de flujo",
@@ -260,6 +268,7 @@
       "list_async_tasks": "Listar tareas en segundo plano",
       "list_comments": "Leer los comentarios",
       "list_conversations": "Ver tus conversaciones",
+      "load_tools": "Preparar las herramientas",
       "ls": "Listar una carpeta",
       "message_agent": "Mensaje a un subagente",
       "pin_conversations": "Fijar conversaciones",
@@ -279,6 +288,8 @@
       "start_conversation": "Iniciar una conversación",
       "task": "Delegar en un subagente",
       "update_async_task": "Actualizar una tarea en segundo plano",
+      "user_guide": "Leer la guía de usuario",
+      "user_setup": "Ver lo que tienes configurado",
       "view_image": "Ver imagen",
       "web_search": "Buscar en la web",
       "workflow_agents": "Ver los agentes para el flujo",
@@ -423,5 +434,13 @@
     "searchWeb": "Buscando en la web…",
     "remember": "Guardando un recuerdo…",
     "chart": "Dibujando un gráfico…"
+  },
+  "onDemand": {
+    "group": {
+      "conversations": "Conversaciones",
+      "canvas": "Canvas",
+      "charts": "Gráficos",
+      "skills": "Skills"
+    }
   }
 }

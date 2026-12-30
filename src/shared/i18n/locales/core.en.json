@@ -92,7 +92,12 @@
     "searchWeb": "Search the web for “{{query}}”",
     "chart": "Draw the chart “{{name}}”",
     "present": "Show {{name}}",
-    "messageParent": "Message the agent that started it"
+    "messageParent": "Message the agent that started it",
+    "readGuide": "Read the user guide: {{page}}",
+    "seeSource": "See what {{name}} offers",
+    "findTools": "Look for tools: “{{words}}”",
+    "loadTools_one": "Load {{count}} tool",
+    "loadTools_other": "Load {{count}} tools"
   },
   "research": {
     "stage": {
@@ -159,7 +164,9 @@
     "tasks_other": "{{count}} tasks",
     "notPosted": "not posted",
     "notRead": "not read",
-    "region": "region {{width}}×{{height}}"
+    "region": "region {{width}}×{{height}}",
+    "tools_one": "{{count}} tool",
+    "tools_other": "{{count}} tools"
   },
   "toolOutcome": {
     "writingFile": "Writing {{file}}…",
@@ -247,6 +254,7 @@
       "check_async_task": "Check a background task",
       "check_session": "Look into a sub-agent's session",
       "create_skill": "Create a skill",
+      "discover_tools": "Look for the right tool",
       "draft_finish": "Finish the draft",
       "draft_get": "Read the draft",
       "draft_new": "Start a workflow draft",
@@ -260,6 +268,7 @@
       "list_async_tasks": "List background tasks",
       "list_comments": "Read the comments",
       "list_conversations": "Look at your conversations",
+      "load_tools": "Get the tools ready",
       "ls": "List a folder",
       "message_agent": "Message a sub-agent",
       "pin_conversations": "Pin conversations",
@@ -279,6 +288,8 @@
       "start_conversation": "Start a conversation",
       "task": "Hand off to a sub-agent",
       "update_async_task": "Update a background task",
+      "user_guide": "Read the user guide",
+      "user_setup": "Look at what you have set up",
       "view_image": "View image",
       "web_search": "Search the web",
       "workflow_agents": "See the agents for the workflow",
@@ -423,5 +434,13 @@
     "searchWeb": "Searching the web…",
     "remember": "Saving a memory…",
     "chart": "Drawing a chart…"
+  },
+  "onDemand": {
+    "group": {
+      "conversations": "Conversations",
+      "canvas": "Canvas",
+      "charts": "Charts",
+      "skills": "Skills"
+    }
   }
 }

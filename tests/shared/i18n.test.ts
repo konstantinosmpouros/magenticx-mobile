@@ -59,6 +59,7 @@ describe("the words of the platform's logic", () => {
       ...["message_agent", "check_session", "web_search", "render_chart", "write_todos"],
       ...["start_conversation", "list_conversations", "rename_conversations"],
       ...["pin_conversations", "archive_conversations"],
+      ...["user_guide", "user_setup", "discover_tools", "load_tools"],
     ];
     const requests = names.flatMap((name) => [
       { name, args },
