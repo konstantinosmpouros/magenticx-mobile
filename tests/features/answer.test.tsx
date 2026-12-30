@@ -510,7 +510,7 @@ it("says of nothing but thoughts how long it thought", async () => {
   expect(screen.queryByText(/Worked/)).toBeNull();
 });
 
-it("keeps every report in view, and the sub-agents it came from behind one line", async () => {
+it("keeps every sub-agent and every report in view, and folds only what it did itself", async () => {
   helpers(
     { id: "r1", name: "researcher", status: "success" },
     { id: "r2", name: "writer", status: "success" },
@@ -520,15 +520,17 @@ it("keeps every report in view, and the sub-agents it came from behind one line"
   const ended = (task_id: string, name: string) =>
     custom("TASK_SETTLED_INLINE", { task_id, name, status: "success", text: "hello" });
   await show([
+    ...call("read_file", { file_path: "/a.md" }, "a"),
     ...[launched("r1", "researcher"), launched("r2", "writer"), say("Both are on it.")],
     ...[ended("r1", "researcher"), ended("r2", "writer"), say("Both are back.")],
   ]);
   expect(screen.getByText("Both are on it.")).toBeTruthy();
   expect(screen.getByLabelText("Received report from Researcher, hello")).toBeTruthy();
   expect(screen.getByLabelText("Received report from Writer, hello")).toBeTruthy();
-  expect(screen.queryByLabelText("Researcher, Done")).toBeNull();
-  await fireEvent.press(screen.getByLabelText(/^Worked.*Started 2 agents$/));
   expect(screen.getByLabelText("Researcher, Done")).toBeTruthy();
+  expect(screen.getByLabelText("Writer, Done")).toBeTruthy();
+  expect(screen.getAllByText(/Worked/)).toHaveLength(1);
+  expect(screen.queryByLabelText(/agents/)).toBeNull();
 });
 
 it("leaves the time it waited for the person out of each stretch", async () => {
@@ -579,7 +581,6 @@ it("opens each sub-agent as itself, three deep, under the names of those above i
     custom("TASK_LAUNCHED", { task_id: "t1", name: "coordinator", description: "Test the chain." }),
     say("Done."),
   ]);
-  await fireEvent.press(screen.getByText(/^Worked/));
   await fireEvent.press(screen.getByText("Coordinator"));
   expect(screen.getByText("The coordinator's words.")).toBeTruthy();
   await fireEvent.press(screen.getByLabelText("Analyst, Done"));

@@ -309,11 +309,7 @@ export {
   toolTitle,
   undoDoubleEscaping,
 } from "./platform/features/chat/lib/toolPresentation";
-export {
-  formatWorkedDuration,
-  groupHasRunningTask,
-  workedDurationMs,
-} from "./platform/features/chat/lib/workedRow";
+export { formatWorkedDuration, workedDurationMs } from "./platform/features/chat/lib/workedRow";
 export {
   findMcpToolOrigin,
   type McpToolOrigin,

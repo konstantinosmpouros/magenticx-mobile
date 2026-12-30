@@ -4,7 +4,6 @@ import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 
 import {
-  groupHasRunningTask,
   hideUnclosedCitationMarker,
   isMessageNotice,
   isTaskSettled,
@@ -23,6 +22,7 @@ import { useHeard } from "../hooks/useHeard";
 import { Sources } from "../hooks/useSources";
 import { usePlace } from "../look";
 import { cited } from "../sources";
+import type { ThinkingBlock } from "../steps";
 import { piecesOf } from "../worked";
 import { ChartBlockView } from "./ChartBlockView";
 import { FileCard } from "./FileCard";
@@ -31,7 +31,6 @@ import { ResearchCard } from "./ResearchCard";
 import { sourceChip } from "./SourceChip";
 import { EndedRow, StartedRow } from "./StartedRow";
 import { Steps } from "./Steps";
-import { StretchLine } from "./StretchLine";
 import { Received, Report, Talk } from "./TalkRow";
 import { webPicture } from "./WebPicture";
 import { WorkBlock } from "./WorkBlock";
@@ -40,34 +39,27 @@ import { WorkflowCard } from "./WorkflowCard";
 type AnswerBlocksProps = { timeline: RunTimeline; running: boolean };
 
 /**
- * The answer in the conversation. All that was written stays in view. Each stretch of work between
- * is one line once it is done; until then its latest step and its sub-agents stand there.
+ * The answer in the conversation. All that was written and every sub-agent stay in view. Each
+ * stretch of work between is one line: its latest step, and what was done once it is over.
  */
 export function AnswerBlocks({ timeline, running }: AnswerBlocksProps) {
-  const { conversationId, messageId } = usePlace();
-  /** Work it handed on goes on, and may still add to the answer. */
-  const waits = useTasks(({ trees }) =>
-    groupHasRunningTask(trees[conversationId]?.tasks, messageId ? [messageId] : []),
-  );
   const blocks = drawnBlocks(timeline, running);
+  const around = { timeline, running };
   return (
     <>
       <Heard />
-      {piecesOf(blocks).flatMap((piece) => {
-        const stretch = piece.kind === "stretch" ? piece : null;
-        if (stretch && !running && !waits)
-          return <StretchLine key={piece.id} stretch={stretch} timeline={timeline} />;
-        return (stretch?.blocks ?? [piece as TimelineBlock]).map((block) => (
+      {piecesOf(blocks).map((piece) =>
+        piece.kind === "stretch" ? (
+          <WorkBlock key={piece.id} stretch={piece} {...around} />
+        ) : (
           <BlockView
-            key={block.id}
-            block={block}
-            after={blocks.slice(blocks.findIndex(({ id }) => id === block.id) + 1)}
-            alone={false}
-            timeline={timeline}
-            running={running}
+            key={piece.id}
+            block={piece}
+            after={blocks.slice(blocks.indexOf(piece) + 1)}
+            {...around}
           />
-        ));
-      })}
+        ),
+      )}
     </>
   );
 }
@@ -84,28 +76,19 @@ function Heard() {
   return <Report {...notice} />;
 }
 
-type BlocksProps = AnswerBlocksProps & {
-  blocks: TimelineBlock[];
-  /** The person came to see the work itself: every step stands there. */
-  steps?: boolean;
-  /** Only the steps, without the line that counts them. */
-  bare?: boolean;
-};
-
 /** Blocks in a panel, with all the steps of the work. */
-export const StoryBlocks = (props: Omit<BlocksProps, "steps">) => <Blocks {...props} steps />;
-
-function Blocks({ blocks, ...rest }: BlocksProps) {
+export function StoryBlocks({
+  blocks,
+  ...around
+}: AnswerBlocksProps & { blocks: TimelineBlock[] }) {
   const alone = blocks.filter(({ kind }) => kind === "thinking").length === 1;
-  return blocks.map((block, index) => (
-    <BlockView
-      key={block.id}
-      block={block}
-      after={blocks.slice(index + 1)}
-      alone={alone}
-      {...rest}
-    />
-  ));
+  return blocks.map((block, index) =>
+    block.kind === "thinking" ? (
+      <Steps key={block.id} block={block} going={around.running} open={alone} />
+    ) : (
+      <BlockView key={block.id} block={block} after={blocks.slice(index + 1)} {...around} />
+    ),
+  );
 }
 
 /** An agent's text, with the sites its sentences come from. */
@@ -123,30 +106,15 @@ export function AnswerText({ text, running = false }: { text: string; running?: 
   );
 }
 
-type BlockViewProps = Omit<BlocksProps, "blocks"> & {
-  block: TimelineBlock;
+type BlockViewProps = AnswerBlocksProps & {
+  block: Exclude<TimelineBlock, ThinkingBlock>;
   after: TimelineBlock[];
-  /** The only stretch of steps among them. */
-  alone: boolean;
 };
 
-function BlockView({
-  block,
-  after,
-  alone,
-  timeline,
-  running,
-  steps = false,
-  bare,
-}: BlockViewProps) {
+/** All but the agent's steps. */
+function BlockView({ block, after, timeline, running }: BlockViewProps) {
   const { t } = useTranslation();
   switch (block.kind) {
-    case "thinking":
-      return steps ? (
-        <Steps block={block} going={running} open={alone} bare={bare} />
-      ) : (
-        <WorkBlock block={block} timeline={timeline} running={running} />
-      );
     case "content":
       return <AnswerText text={block.text} running={running} />;
     case "chart":

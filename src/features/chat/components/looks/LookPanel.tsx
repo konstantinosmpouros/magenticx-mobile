@@ -16,8 +16,9 @@ import { useTasks, type AgentMessage, type ChatMessage } from "@/shared/workspac
 import { drawnBlocks } from "../../answer";
 import { ServerNames } from "../../hooks/useServers";
 import { AnswerPlace, type useLooks } from "../../look";
-import { longestTask, stretchAt, stretchTitle } from "../../worked";
+import { stretchAt, stretchTitle } from "../../worked";
 import { helperName, titled } from "../HelperCard";
+import { Steps } from "../Steps";
 import { HelperLook } from "./HelperLook";
 import { Parts } from "./Part";
 import { ReadLook } from "./ReadLook";
@@ -25,7 +26,6 @@ import { ResearchLook } from "./ResearchLook";
 import { SourcesLook } from "./SourcesLook";
 import { TaskLook } from "./TaskLook";
 import { WorkflowLook } from "./WorkflowLook";
-import { WorkLook } from "./WorkLook";
 
 const NONE: AttachmentOut[] = [];
 
@@ -80,12 +80,8 @@ export function LookPanel({ looks, conversationId, messages }: LookPanelProps) {
       case "work": {
         const { timeline, running = false } = message ?? {};
         const stretch = timeline && stretchAt(drawnBlocks(timeline, running), current.id);
-        const last = stretch?.blocks.at(-1);
-        const going = running && last?.kind === "thinking" && last.endedAt === undefined;
-        const said =
-          stretch && !going
-            ? stretchTitle(stretch, timeline, longestTask(stretch, tree?.tasks), { t, serverOf })
-            : null;
+        const going = running && stretch?.block.endedAt === undefined;
+        const said = stretch && !going ? stretchTitle(stretch, timeline, { t, serverOf }) : null;
         return (
           <Sheet
             {...frame}
@@ -93,7 +89,11 @@ export function LookPanel({ looks, conversationId, messages }: LookPanelProps) {
             title={said?.title ?? t("helper.running")}
             under={said?.did ?? undefined}
           >
-            {message && stretch ? <WorkLook message={message} stretch={stretch} /> : null}
+            {stretch ? (
+              <Parts>
+                <Steps block={stretch.block} going={running} open bare />
+              </Parts>
+            ) : null}
           </Sheet>
         );
       }
