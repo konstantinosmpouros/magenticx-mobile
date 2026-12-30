@@ -443,6 +443,8 @@ it("takes an answer that went on after a sub-agent's report as one: given again,
   expect(copied).toHaveBeenCalledWith("Both are at work.\n\nRome is ready.\n\nVienna is ready.");
   await fireEvent.press(screen.getByRole("button", { name: "Earlier version" }));
   expect(turn).toHaveBeenCalledWith("brief", "old");
+  // The number answers the touch, before the other version is drawn.
+  expect(screen.getByLabelText("Version 1 of 2")).toBeTruthy();
   await fireEvent.press(screen.getByRole("button", { name: "Try again" }));
   expect(retry).toHaveBeenCalledWith("brief", "begun");
 });

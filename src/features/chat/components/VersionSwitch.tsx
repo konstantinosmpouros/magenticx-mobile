@@ -1,4 +1,5 @@
 /** Between what was said or answered before and after a change. */
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 
@@ -9,10 +10,16 @@ import { ActionButton } from "./ActionButton";
 
 type SwitchProps = { versions: Versions; conversationId: string };
 
-export function VersionSwitch({ versions: { at, ids }, conversationId }: SwitchProps) {
+export function VersionSwitch({ versions: { at: drawn, ids }, conversationId }: SwitchProps) {
   const { t } = useTranslation();
   const turn = useWorkspace((work) => work.turn);
-  const go = (to: number) => () => turn(conversationId, ids[to]);
+  // A long one takes a moment to be drawn (`useConversation`). The number says at once that it comes.
+  const [asked, setAsked] = useState({ from: drawn, to: drawn });
+  const at = asked.from === drawn ? asked.to : drawn;
+  const go = (to: number) => () => {
+    setAsked({ from: drawn, to });
+    turn(conversationId, ids[to]);
+  };
   return (
     <View style={styles.row}>
       <ActionButton
