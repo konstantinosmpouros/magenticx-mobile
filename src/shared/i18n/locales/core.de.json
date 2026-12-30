@@ -1,6 +1,18 @@
 {
   "approvalAction": {
-    "fileData": "Dateidaten, {{size}}"
+    "fileData": "Dateidaten, {{size}}",
+    "item": {
+      "email": "E-Mail",
+      "draft": "Entwurf",
+      "event": "Termin",
+      "file": "Datei",
+      "from": "Von",
+      "to": "An",
+      "received": "Empfangen",
+      "when": "Wann"
+    },
+    "lines_one": "{{count}} Zeile",
+    "lines_other": "{{count}} Zeilen"
   },
   "approvalSummary": {
     "generic": "Der Agent bittet um deine Freigabe",

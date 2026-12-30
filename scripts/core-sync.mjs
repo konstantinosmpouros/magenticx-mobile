@@ -32,7 +32,7 @@ const HEADER =
 const BROWSER =
   /(?<![\w.$])(?:document|window|navigator|localStorage|sessionStorage|indexedDB)\s*(?:\.|\[(?!\d))|\bimport\.meta\b/;
 
-const IMPORT = /((?:\bfrom|\bimport)\s*\(?\s*)(["'])([^"'\n]+)\2/g;
+const IMPORT = /((?<!["'.])(?:\bfrom|\bimport)\s*\(?\s*)(["'])([^"'\n]+)\2/g;
 
 class SyncError extends Error {}
 

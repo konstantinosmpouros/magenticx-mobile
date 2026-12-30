@@ -17,7 +17,7 @@ import { HINT_HEIGHT, useDock } from "@/shared/ui/dock";
 import { usePanels } from "@/shared/ui/panels";
 import { Screen } from "@/shared/ui/Screen";
 import { Txt } from "@/shared/ui/Txt";
-import { useProblem, useRequest, useWhere } from "@/shared/ui/waiting";
+import { dotted, useProblem, useRequest, useWhere } from "@/shared/ui/waiting";
 import { useWorkspace, type ApprovalRequest } from "@/shared/workspace";
 
 import { RequestDetail } from "./RequestDetail";
@@ -136,7 +136,7 @@ export function ApprovalScreen({ requestId, fromNotifications = false }: Approva
           {t("question.step", { number: made.length + 1, total: summaries.length })}
         </Txt>
       ) : null}
-      <Txt {...title}>{summary.title}</Txt>
+      <Txt {...title}>{dotted(summary.title)}</Txt>
       {problem ? (
         <Txt color="muted" accessibilityLiveRegion="polite" style={styles.problem}>
           {problem}

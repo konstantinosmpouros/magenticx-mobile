@@ -200,6 +200,7 @@ export { prepareStreamingMarkdown } from "./platform/shared/lib/streaming-markdo
 export {
   looksLikeMarkdown,
   presentApprovalActions,
+  type ApprovalAction,
 } from "./platform/features/chat/lib/approvalActions";
 export {
   approvalHeadline,
@@ -308,6 +309,7 @@ export {
 } from "./platform/features/chat/lib/workedRow";
 export {
   findMcpToolOrigin,
+  type McpToolOrigin,
   type McpToolOriginOf,
 } from "./platform/features/chat/lib/mcpToolDirectory";
 export { mcpToolTitle } from "./platform/features/chat/lib/mcpToolPresentation";

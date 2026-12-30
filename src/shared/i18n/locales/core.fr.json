@@ -1,6 +1,18 @@
 {
   "approvalAction": {
-    "fileData": "Données de fichier, {{size}}"
+    "fileData": "Données de fichier, {{size}}",
+    "item": {
+      "email": "E-mail",
+      "draft": "Brouillon",
+      "event": "Événement",
+      "file": "Fichier",
+      "from": "De",
+      "to": "À",
+      "received": "Reçu",
+      "when": "Quand"
+    },
+    "lines_one": "{{count}} ligne",
+    "lines_other": "{{count}} lignes"
   },
   "approvalSummary": {
     "generic": "L’agent demande votre approbation",

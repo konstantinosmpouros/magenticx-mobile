@@ -1,6 +1,18 @@
 {
   "approvalAction": {
-    "fileData": "Dati del file, {{size}}"
+    "fileData": "Dati del file, {{size}}",
+    "item": {
+      "email": "Email",
+      "draft": "Bozza",
+      "event": "Evento",
+      "file": "File",
+      "from": "Da",
+      "to": "A",
+      "received": "Ricevuta",
+      "when": "Quando"
+    },
+    "lines_one": "{{count}} riga",
+    "lines_other": "{{count}} righe"
   },
   "approvalSummary": {
     "generic": "L'agente chiede la tua approvazione",

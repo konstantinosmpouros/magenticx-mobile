@@ -8,6 +8,7 @@ import { useTheme } from "@/shared/theme/useTheme";
 import { Icon } from "@/shared/ui/Icon";
 import { Markdown } from "@/shared/ui/markdown";
 import { Txt } from "@/shared/ui/Txt";
+import { dotted } from "@/shared/ui/waiting";
 
 import { beginningOf } from "../reading";
 
@@ -34,7 +35,7 @@ function Field({ field, onRead }: { field: ApprovalField; onRead: () => void }) 
   const { colors } = useTheme();
   const label = field.label ? (
     <Txt variant="small" color="muted" style={field.kind === "text" && styles.label}>
-      {field.label}
+      {dotted(field.label)}
     </Txt>
   ) : null;
   if (field.kind === "text")
@@ -68,7 +69,7 @@ function Field({ field, onRead }: { field: ApprovalField; onRead: () => void }) 
           style={({ pressed }) => [styles.more, { opacity: pressed ? 0.5 : 1 }]}
         >
           <Txt variant="small" style={styles.strong}>
-            {t("markdown.all", { count: beginning.lines })}
+            {beginning.lines > 1 ? t("markdown.all", { count: beginning.lines }) : t("results.all")}
           </Txt>
           <Icon name="next" size={16} color={colors.ink} />
         </Pressable>
@@ -86,7 +87,8 @@ const styles = StyleSheet.create({
     gap: spacing.md,
   },
   row: { flexDirection: "row", gap: 14 },
-  label: { minWidth: 56 },
+  // One column for all of them, whatever the names: then the values can be read down.
+  label: { width: "34%" },
   value: { flex: 1, fontFamily: fonts.medium },
   block: { gap: 6 },
   mono: { fontFamily: fonts.mono },

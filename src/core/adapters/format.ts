@@ -9,6 +9,11 @@ export const formatDate = (
   options: Intl.DateTimeFormatOptions = { dateStyle: "medium" },
 ): string => new Intl.DateTimeFormat(i18n.language, options).format(new Date(value));
 
+export const formatDateTime = (
+  value: Date | string | number,
+  options: Intl.DateTimeFormatOptions = { dateStyle: "medium", timeStyle: "short" },
+): string => formatDate(value, options);
+
 const BYTE_UNITS = ["byte", "kilobyte", "megabyte", "gigabyte", "terabyte"] as const;
 
 /** A size in the largest unit it fills: "512 byte", "1.5 MB". */

@@ -1,6 +1,18 @@
 {
   "approvalAction": {
-    "fileData": "Datos de archivo, {{size}}"
+    "fileData": "Datos de archivo, {{size}}",
+    "item": {
+      "email": "Correo",
+      "draft": "Borrador",
+      "event": "Evento",
+      "file": "Archivo",
+      "from": "De",
+      "to": "Para",
+      "received": "Recibido",
+      "when": "Cuándo"
+    },
+    "lines_one": "{{count}} línea",
+    "lines_other": "{{count}} líneas"
   },
   "approvalSummary": {
     "generic": "El agente te pide aprobación",

@@ -8,7 +8,7 @@ import { useTheme } from "@/shared/theme/useTheme";
 import { Txt } from "@/shared/ui/Txt";
 import type { ApprovalRequest } from "@/shared/workspace";
 
-import { useRequest, useWhere } from "./texts";
+import { dotted, useRequest, useWhere } from "./texts";
 
 type ApprovalCardProps = {
   request: ApprovalRequest;
@@ -44,7 +44,7 @@ export function ApprovalCard({ request, onPress, named = false }: ApprovalCardPr
         ) : null}
       </View>
       <Txt variant="heading" color="onInk" numberOfLines={4}>
-        {ask}
+        {dotted(ask)}
       </Txt>
     </Pressable>
   );

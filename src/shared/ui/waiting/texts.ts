@@ -5,7 +5,9 @@ import { useTranslation } from "react-i18next";
 
 import {
   asToolArgs,
+  findMcpToolOrigin,
   hitlActionRequests,
+  humaniseName,
   isConversationChange,
   LIST_CONVERSATIONS_TOOL,
   looksLikeMarkdown,
@@ -14,9 +16,13 @@ import {
   presentInterrupt,
   START_CONVERSATION_TOOL,
   toTitleCase,
+  type ApprovalAction,
   type ApprovalField,
   type ApprovalSummary,
+  type McpToolOrigin,
+  type McpToolOriginOf,
 } from "@/core";
+import { useServerList } from "@/shared/servers";
 import { useWorkspace, type WaitingItem } from "@/shared/workspace";
 
 /**
@@ -44,26 +50,27 @@ function aboutConversations(tool: string, args: unknown, t: TFunction): Approval
 
 /** Longer than this, or with a line break, a value takes the full width under its name. */
 const INLINE_MAX = 60;
+const isInline = (value: string): boolean => value.length <= INLINE_MAX && !value.includes("\n");
 
 /**
  * What a tool without words of its own is about to do (an email to Outlook), as one row for each
- * value, never as code. A tool the summary knows (a command, a file) keeps its fields, only with
- * the brief it hands over drawn as the Markdown it is.
+ * value, never as code. A tool the summary knows (a command, a file) keeps its fields.
  */
 function readable(
   { fields }: ApprovalSummary,
-  content: unknown,
-  index: number,
+  detail: ApprovalAction["detail"],
   t: TFunction,
 ): ApprovalField[] {
-  const detail = presentApprovalActions(content)[index]?.detail;
-  if (detail?.kind === "markdown")
-    return fields.map((field) =>
-      field.value.trim() === detail.text
-        ? { kind: "markdown", label: field.label, value: field.value }
-        : field,
-    );
-  if (detail?.kind !== "fields") return fields;
+  if (detail?.kind !== "fields")
+    return fields.map((field) => {
+      const { kind, label, value } = field;
+      // A brief is drawn as the Markdown it is, unless it is one short plain line.
+      const brief = detail?.kind === "markdown" && value.trim() === detail.text;
+      if (kind !== "markdown" && !brief) return field;
+      return label && isInline(value) && !looksLikeMarkdown(value)
+        ? { kind: "text", label, value }
+        : { kind: "markdown", label, value };
+    });
   return detail.fields.map(({ label, value, mono }) => {
     if (mono && (value === "true" || value === "false")) {
       const said = t(value === "true" ? "approvalSummary.yes" : "approvalSummary.no", {
@@ -72,21 +79,36 @@ function readable(
       return { kind: "text", label, value: said };
     }
     if (!mono && looksLikeMarkdown(value)) return { kind: "markdown", label, value };
-    if (value.length <= INLINE_MAX && !value.includes("\n"))
-      return { kind: "text", label, value, mono };
+    // A number is a value like the others, not code.
+    if (isInline(value))
+      return { kind: "text", label, value, mono: mono && !/^-?[\d.]+$/.test(value) };
     return mono
       ? { kind: "code", label, value, language: "text" }
       : { kind: "prose", label, value };
   });
 }
 
-function summariesOf(content: unknown, t: TFunction): ApprovalSummary[] {
+/** "Gmail · Trash message". A tool that repeats its connector ("tavily_search") says it once. */
+function titleOf({ tool, serverName }: McpToolOrigin): string {
+  const name = humaniseName(tool);
+  const repeats = name.toLowerCase().startsWith(`${serverName.toLowerCase()} `);
+  return `${serverName} · ${repeats ? humaniseName(name.slice(serverName.length)) : name}`;
+}
+
+/** The dot between two names stays with the first one, so no line begins with it. */
+export const dotted = (text: string): string => text.replaceAll(" · ", "\u00a0· ");
+
+function summariesOf(content: unknown, t: TFunction, originOf: McpToolOriginOf): ApprovalSummary[] {
   const requests = hitlActionRequests(content);
+  const actions = presentApprovalActions(content, originOf);
   return presentInterrupt(content).map((summary, index) => {
-    const { toolName, args } = requests[index] ?? {};
-    const fields =
-      aboutConversations(toolName ?? "", args, t) ?? readable(summary, content, index, t);
-    return { ...summary, fields };
+    const { toolName = "", args } = requests[index] ?? {};
+    const action = actions[index];
+    // Most connectors' tools come without theirs ("trash_message"), and a yes has to know whose it is.
+    const origin = action?.server ? originOf(toolName) : null;
+    const title = origin ? titleOf(origin) : summary.title;
+    const fields = aboutConversations(toolName, args, t) ?? readable(summary, action?.detail, t);
+    return { ...summary, title, fields };
   });
 }
 
@@ -94,8 +116,12 @@ function summariesOf(content: unknown, t: TFunction): ApprovalSummary[] {
 export function useRequest(content: unknown): ApprovalSummary[] {
   const { t, i18n } = useTranslation();
   const { language } = i18n;
-  // The core reads the language by itself, so a change of it has to be said here.
-  return useMemo(() => (language ? summariesOf(content, t) : []), [content, language, t]);
+  const servers = useServerList();
+  return useMemo(
+    // The core reads the language by itself, so a change of it has to be said here.
+    () => (language ? summariesOf(content, t, (tool) => findMcpToolOrigin(tool, servers)) : []),
+    [content, language, servers, t],
+  );
 }
 
 /** Who waits, and in which conversation. Work in the background waits by its own name. */

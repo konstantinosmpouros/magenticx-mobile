@@ -4,6 +4,9 @@ import { renderHook } from "@testing-library/react-native";
 import { showLanguage, startI18n } from "@/shared/i18n";
 import { useRequest } from "@/shared/ui/waiting";
 
+let mockServers: object | null = null;
+jest.mock("@/shared/servers", () => ({ useServerList: () => mockServers }));
+
 const A = { id: "id-a", title: "Trip to Rome" };
 const B = { id: "id-b", title: "Bills" };
 const asked = async (name: string, args: object) => {
@@ -14,6 +17,7 @@ const asked = async (name: string, args: object) => {
 };
 
 beforeEach(async () => {
+  mockServers = null;
   startI18n();
   await showLanguage("en");
 });
@@ -103,4 +107,36 @@ it("draws a short text's bold words, not their markers", async () => {
 it("keeps a file of data as the file it is", async () => {
   const file = { file_path: "a.json", content: '{"a": {"b": 1}}' };
   expect((await asked("write_file", file)).said).toContainEqual(["Content", file.content]);
+});
+
+it("says whose tool it is, though most connectors' tools come without a name", async () => {
+  const server = (name: string, ...tools: string[]) => ({
+    ...{ id: name.toLowerCase(), name },
+    tools: tools.map((tool) => ({ name: tool })),
+  });
+  mockServers = {
+    catalogue: [],
+    servers: [
+      server("Gmail", "trash_message"),
+      server("GitMCP", "search_code"),
+      server("Wolfram", "WolframLanguageEvaluator"),
+    ],
+  };
+  const title = async (name: string) => (await asked(name, { id: "1" })).title;
+  expect(await title("trash_message")).toBe("Gmail · Trash message");
+  expect(await title("search_code")).toBe("GitMCP · Search code");
+  expect(await title("WolframLanguageEvaluator")).toBe("Wolfram · Language evaluator");
+  // Not a connector's: it keeps its own words.
+  expect(await title("execute")).not.toContain("·");
+});
+
+it("draws a number as any other value, and code as code", async () => {
+  const content = {
+    value: { action_requests: [{ name: "x__y", args: { page: 5, more: { rules: {} } } }] },
+  };
+  const { result } = await renderHook(() => useRequest(content));
+  expect(result.current[0].fields).toMatchObject([
+    { kind: "text", value: "5", mono: false },
+    { kind: "text", value: "{}", mono: true },
+  ]);
 });

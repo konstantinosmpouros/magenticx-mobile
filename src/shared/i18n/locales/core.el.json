@@ -1,6 +1,18 @@
 {
   "approvalAction": {
-    "fileData": "Δεδομένα αρχείου, {{size}}"
+    "fileData": "Δεδομένα αρχείου, {{size}}",
+    "item": {
+      "email": "Email",
+      "draft": "Πρόχειρο",
+      "event": "Συμβάν",
+      "file": "Αρχείο",
+      "from": "Από",
+      "to": "Προς",
+      "received": "Λήψη",
+      "when": "Πότε"
+    },
+    "lines_one": "{{count}} γραμμή",
+    "lines_other": "{{count}} γραμμές"
   },
   "approvalSummary": {
     "generic": "Ο agent ζητά την έγκρισή σου",
