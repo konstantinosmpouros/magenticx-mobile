@@ -178,7 +178,7 @@ export function Sheet({
               ) : null}
               <View style={styles.title}>
                 {under ? (
-                  <Txt variant="small" color="muted" numberOfLines={1} ellipsizeMode="head">
+                  <Txt variant="small" color="muted" numberOfLines={2}>
                     {under}
                   </Txt>
                 ) : null}
