@@ -180,7 +180,7 @@ it("says how long it worked once it is done, and keeps the steps behind that", a
   await show([...WORK, say("All good.")]);
   expect(screen.queryByText("Run the tests")).toBeNull();
   expect(screen.getByText("All good.")).toBeTruthy();
-  await fireEvent.press(screen.getByText("Worked for 1m 12s"));
+  await fireEvent.press(screen.getByLabelText("Worked for 1m 12s · Ran 1 command"));
   // What it did, what came of it, and why it did not work.
   expect(screen.getByLabelText("Run the tests, 4s")).toBeTruthy();
   expect(screen.getByLabelText("Couldn't read house.md, file not found")).toBeTruthy();
@@ -467,17 +467,17 @@ it("counts what was done, and reads an old conversation's names the same", async
     ),
     say("Done."),
   ]);
-  // The answer says only how long it took. What was done stands inside, over its steps.
-  await fireEvent.press(screen.getByText(/^Worked[^·]*$/));
-  const did = screen.getByRole("button", {
-    name: "Read 1 file, searched the web, messaged 1 agent",
-  });
+  await fireEvent.press(
+    screen.getByRole("button", {
+      name: "Worked for <1s · Read 1 file, searched the web, messaged 1 agent",
+    }),
+  );
+  // The panel says it once, over its steps.
+  expect(screen.getByText("Read 1 file, searched the web, messaged 1 agent")).toBeTruthy();
   expect(screen.getByLabelText(/^Update a background task/)).toBeTruthy();
-  await fireEvent.press(did);
-  expect(did).toBeCollapsed();
 });
 
-it("counts each stretch of steps for itself, and opens the one that is asked for", async () => {
+it("keeps all the agent wrote in view, and folds each stretch of work between for itself", async () => {
   await show([
     ...together(
       call("read_file", { file_path: "/a.md" }, "a"),
@@ -490,13 +490,72 @@ it("counts each stretch of steps for itself, and opens the one that is asked for
     ),
     say("Done."),
   ]);
-  await fireEvent.press(screen.getByText(/^Worked/));
-  const first = screen.getByRole("button", { name: "Read 1 file, searched the web" });
-  expect(first).toBeCollapsed();
-  expect(screen.getByRole("button", { name: "Ran 1 command, drew 1 chart" })).toBeCollapsed();
-  await fireEvent.press(first);
+  expect(screen.getByText("Now the numbers.")).toBeTruthy();
+  expect(screen.getByLabelText("Worked for <1s · Ran 1 command, drew 1 chart")).toBeTruthy();
+  await fireEvent.press(screen.getByLabelText("Worked for <1s · Read 1 file, searched the web"));
   expect(screen.getByLabelText(/^Read a\.md/)).toBeTruthy();
   expect(screen.queryByText("Count them")).toBeNull();
+});
+
+it("says of nothing but thoughts how long it thought", async () => {
+  await show([
+    { type: "THINKING_START", timestamp: AT },
+    { type: "THINKING_TEXT_MESSAGE_START", timestamp: AT },
+    { type: "THINKING_TEXT_MESSAGE_CONTENT", delta: "Which month?", timestamp: AT },
+    { type: "THINKING_TEXT_MESSAGE_END", timestamp: AT + 4000 },
+    { type: "THINKING_END", timestamp: AT + 4000 },
+    say("July."),
+  ]);
+  expect(screen.getByLabelText("Thought for 4s")).toBeTruthy();
+  expect(screen.queryByText(/Worked/)).toBeNull();
+});
+
+it("keeps every report in view, and the sub-agents it came from behind one line", async () => {
+  helpers(
+    { id: "r1", name: "researcher", status: "success" },
+    { id: "r2", name: "writer", status: "success" },
+  );
+  const launched = (task_id: string, name: string) =>
+    custom("TASK_LAUNCHED", { task_id, name, description: "Rome", action: "start" });
+  const ended = (task_id: string, name: string) =>
+    custom("TASK_SETTLED_INLINE", { task_id, name, status: "success", text: "hello" });
+  await show([
+    ...[launched("r1", "researcher"), launched("r2", "writer"), say("Both are on it.")],
+    ...[ended("r1", "researcher"), ended("r2", "writer"), say("Both are back.")],
+  ]);
+  expect(screen.getByText("Both are on it.")).toBeTruthy();
+  expect(screen.getByLabelText("Received report from Researcher, hello")).toBeTruthy();
+  expect(screen.getByLabelText("Received report from Writer, hello")).toBeTruthy();
+  expect(screen.queryByLabelText("Researcher, Done")).toBeNull();
+  await fireEvent.press(screen.getByLabelText(/^Worked.*Started 2 agents$/));
+  expect(screen.getByLabelText("Researcher, Done")).toBeTruthy();
+});
+
+it("leaves the time it waited for the person out of each stretch", async () => {
+  const asks = (id: string, from: number) => [
+    { type: "THINKING_START", timestamp: from },
+    { type: "TOOL_CALL_START", toolCallId: id, toolCallName: "execute", timestamp: from },
+    { type: "TOOL_CALL_END", toolCallId: id, timestamp: from },
+    {
+      ...custom("HITL_INTERRUPT", {
+        thread_id: "t",
+        interrupt: { id: `i${id}`, value: { action_requests: [{ name: "execute", args: {} }] } },
+      }),
+      timestamp: from,
+    },
+    {
+      ...custom("BRIDGE_HITL_RESOLVED", {
+        ...{ interrupt_id: `i${id}`, decision: "approve", reason: null, decisions: null },
+      }),
+      timestamp: from + 60_000,
+    },
+    { type: "TOOL_CALL_START", toolCallId: id, toolCallName: "execute", timestamp: from + 60_000 },
+    { type: "TOOL_CALL_END", toolCallId: id, timestamp: from + 60_000 },
+    { type: "TOOL_CALL_RESULT", toolCallId: id, content: "ok", timestamp: from + 63_000 },
+    { type: "THINKING_END", timestamp: from + 63_000 },
+  ];
+  await show([...asks("a", AT), say("One."), ...asks("b", AT + 70_000), say("Two.")]);
+  expect(screen.getAllByLabelText("Worked for 3s · Ran 1 command")).toHaveLength(2);
 });
 
 it("opens each sub-agent as itself, three deep, under the names of those above it", async () => {

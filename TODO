@@ -13,7 +13,7 @@ App
 - Move the character's mouth with the real sound of the answer
 - Bring the characters through core:sync once the platform's feat/voice-avatar is merged
 - Bring a found word itself before the eyes in a long answer, not only its message
-- Show one time for an answer that several runs wrote, as the platform does
+- Take the rule for what folds in an answer (`features/chat/worked.ts`) from the platform once it has it
 - Follow live answers on a real phone: through a locked screen, a change of network and a long wait
 - Try files, research and background work on a real phone: the reading page with a long report, and handing a file to another app
 - Try the camera from the plus on a real phone

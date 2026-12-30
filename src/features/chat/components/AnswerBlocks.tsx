@@ -9,7 +9,6 @@ import {
   isMessageNotice,
   isTaskSettled,
   prepareStreamingMarkdown,
-  splitWorkedBlocks,
   type RunTimeline,
   type TimelineBlock,
 } from "@/core";
@@ -19,11 +18,12 @@ import { DrawPicture, DrawSource, Markdown } from "@/shared/ui/markdown";
 import { Txt } from "@/shared/ui/Txt";
 import { useTasks } from "@/shared/workspace";
 
-import { drawnBlocks, workedLine } from "../answer";
+import { drawnBlocks } from "../answer";
 import { useHeard } from "../hooks/useHeard";
 import { Sources } from "../hooks/useSources";
 import { usePlace } from "../look";
 import { cited } from "../sources";
+import { piecesOf } from "../worked";
 import { ChartBlockView } from "./ChartBlockView";
 import { FileCard } from "./FileCard";
 import { HelperCard, TaskCard } from "./HelperCard";
@@ -31,30 +31,43 @@ import { ResearchCard } from "./ResearchCard";
 import { sourceChip } from "./SourceChip";
 import { EndedRow, StartedRow } from "./StartedRow";
 import { Steps } from "./Steps";
+import { StretchLine } from "./StretchLine";
 import { Received, Report, Talk } from "./TalkRow";
 import { webPicture } from "./WebPicture";
 import { WorkBlock } from "./WorkBlock";
-import { WorkLine } from "./WorkLine";
 import { WorkflowCard } from "./WorkflowCard";
 
 type AnswerBlocksProps = { timeline: RunTimeline; running: boolean };
 
-/** The answer in the conversation. How it came about is one line over it, once it is done. */
+/**
+ * The answer in the conversation. All that was written stays in view. Each stretch of work between
+ * is one line once it is done; until then its latest step and its sub-agents stand there.
+ */
 export function AnswerBlocks({ timeline, running }: AnswerBlocksProps) {
-  const { t } = useTranslation();
   const { conversationId, messageId } = usePlace();
   /** Work it handed on goes on, and may still add to the answer. */
   const waits = useTasks(({ trees }) =>
     groupHasRunningTask(trees[conversationId]?.tasks, messageId ? [messageId] : []),
   );
   const blocks = drawnBlocks(timeline, running);
-  const split = running || waits ? null : splitWorkedBlocks(blocks, true);
-  const shown = split ? split.final.map((index) => blocks[index]) : blocks;
   return (
     <>
       <Heard />
-      {split ? <WorkLine label={workedLine(timeline, t)} /> : null}
-      <Blocks blocks={shown} timeline={timeline} running={running} />
+      {piecesOf(blocks).flatMap((piece) => {
+        const stretch = piece.kind === "stretch" ? piece : null;
+        if (stretch && !running && !waits)
+          return <StretchLine key={piece.id} stretch={stretch} timeline={timeline} />;
+        return (stretch?.blocks ?? [piece as TimelineBlock]).map((block) => (
+          <BlockView
+            key={block.id}
+            block={block}
+            after={blocks.slice(blocks.findIndex(({ id }) => id === block.id) + 1)}
+            alone={false}
+            timeline={timeline}
+            running={running}
+          />
+        ));
+      })}
     </>
   );
 }
@@ -75,6 +88,8 @@ type BlocksProps = AnswerBlocksProps & {
   blocks: TimelineBlock[];
   /** The person came to see the work itself: every step stands there. */
   steps?: boolean;
+  /** Only the steps, without the line that counts them. */
+  bare?: boolean;
 };
 
 /** Blocks in a panel, with all the steps of the work. */
@@ -115,14 +130,22 @@ type BlockViewProps = Omit<BlocksProps, "blocks"> & {
   alone: boolean;
 };
 
-function BlockView({ block, after, alone, timeline, running, steps = false }: BlockViewProps) {
+function BlockView({
+  block,
+  after,
+  alone,
+  timeline,
+  running,
+  steps = false,
+  bare,
+}: BlockViewProps) {
   const { t } = useTranslation();
   switch (block.kind) {
     case "thinking":
       return steps ? (
-        <Steps block={block} going={running} open={alone} />
+        <Steps block={block} going={running} open={alone} bare={bare} />
       ) : (
-        <WorkBlock block={block} running={running} />
+        <WorkBlock block={block} timeline={timeline} running={running} />
       );
     case "content":
       return <AnswerText text={block.text} running={running} />;

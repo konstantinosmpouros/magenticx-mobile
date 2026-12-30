@@ -1,6 +1,4 @@
 /** What an answer comes to for the reader, beyond its blocks. */
-import type { TFunction } from "i18next";
-
 import {
   answerText,
   formatWorkedDuration,
@@ -70,14 +68,6 @@ export function workedFor({ timing, terminalStatus }: RunTimeline): string | nul
   if (terminalStatus === "completed" && timing?.waitingSince != null) return null;
   const ms = workedDurationMs({ timing });
   return ms === null ? null : formatWorkedDuration(ms);
-}
-
-/** "Worked for 1m 12s" */
-export function workedLine(timeline: RunTimeline, t: TFunction): string {
-  const time = workedFor(timeline);
-  return time === null
-    ? t("worked.worked", { ns: "chat" })
-    : `${t("worked.workedFor", { ns: "chat" })} ${time}`;
 }
 
 /** The one line under an answer that the reader has to know, or none. `count` is in minutes. */

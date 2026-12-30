@@ -1,21 +1,16 @@
-/** All that an agent did on its way to an answer, in its order: its steps, what it said meanwhile and whom it called. */
-import { splitWorkedBlocks } from "@/core";
+/** What an agent did in one stretch of its work, in its order: its steps, and whom it called. */
 import type { AgentMessage } from "@/shared/workspace";
 
-import { drawnBlocks } from "../../answer";
+import type { Stretch } from "../../worked";
 import { StoryBlocks } from "../AnswerBlocks";
 import { Parts } from "./Part";
 
-export function WorkLook({ message: { timeline, running } }: { message: AgentMessage }) {
-  const blocks = drawnBlocks(timeline, running);
-  const steps = splitWorkedBlocks(blocks, true)?.steps ?? [];
+type WorkLookProps = { message: AgentMessage; stretch: Stretch };
+
+export function WorkLook({ message: { timeline, running }, stretch }: WorkLookProps) {
   return (
     <Parts>
-      <StoryBlocks
-        blocks={steps.map((index) => blocks[index])}
-        timeline={timeline}
-        running={running}
-      />
+      <StoryBlocks blocks={stretch.blocks} bare timeline={timeline} running={running} />
     </Parts>
   );
 }

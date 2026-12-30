@@ -270,6 +270,7 @@ export {
   thoughtTitle,
   withoutThoughtTitle,
 } from "./platform/features/chat/lib/cotTitle";
+export { stepDone } from "./platform/features/chat/lib/workSummary";
 export {
   executeOutcome,
   executeTitle,
@@ -311,7 +312,6 @@ export {
 export {
   formatWorkedDuration,
   groupHasRunningTask,
-  splitWorkedBlocks,
   workedDurationMs,
 } from "./platform/features/chat/lib/workedRow";
 export {

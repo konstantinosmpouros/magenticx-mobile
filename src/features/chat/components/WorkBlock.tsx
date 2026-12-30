@@ -13,12 +13,14 @@ import Animated, {
   ReduceMotion,
 } from "react-native-reanimated";
 
+import type { RunTimeline } from "@/core";
 import { useTheme } from "@/shared/theme/useTheme";
 import { FadingLine } from "@/shared/ui/FadingLine";
 
 import { ServerNames } from "../hooks/useServers";
-import { chainTitle, doingNow, stepsOf, type ThinkingBlock } from "../steps";
+import { doingNow, stepsOf, type ThinkingBlock } from "../steps";
 import { StepMark } from "./StepMark";
+import { StretchLine } from "./StretchLine";
 import { WorkLine } from "./WorkLine";
 
 const MS = 340;
@@ -38,22 +40,28 @@ const LEAVE = new Keyframe({
 
 type WorkBlockProps = {
   block: ThinkingBlock;
+  timeline: RunTimeline;
   /** The agent is still at work, here or further down. */
   running: boolean;
 };
 
-export function WorkBlock({ block, running }: WorkBlockProps) {
+export function WorkBlock({ block, timeline, running }: WorkBlockProps) {
   const { t } = useTranslation();
   const { colors } = useTheme();
   const serverOf = use(ServerNames);
   if (!running || block.endedAt !== undefined)
-    return <WorkLine label={chainTitle(block, { t, serverOf })} />;
+    return (
+      <StretchLine
+        stretch={{ kind: "stretch", id: block.id, blocks: [block], ids: [block.id] }}
+        timeline={timeline}
+      />
+    );
 
   const step = stepsOf(block, { going: running, t, serverOf }).at(-1);
   const id = step?.id ?? "none";
   const title = step ? doingNow(block, step) : t("chat.thinking");
   return (
-    <WorkLine label={title} live>
+    <WorkLine id={block.id} label={title} live>
       <LayoutAnimationConfig skipEntering>
         <View style={styles.window}>
           <Animated.View key={id} entering={RISE} exiting={LEAVE} style={styles.step}>

@@ -1,4 +1,5 @@
 /** The panel of what is being looked at. What is in it goes on living while it is open. */
+import { use } from "react";
 import { useTranslation } from "react-i18next";
 
 import {
@@ -12,8 +13,10 @@ import {
 import { Sheet } from "@/shared/ui/panels";
 import { useTasks, type AgentMessage, type ChatMessage } from "@/shared/workspace";
 
-import { workedLine } from "../../answer";
+import { drawnBlocks } from "../../answer";
+import { ServerNames } from "../../hooks/useServers";
 import { AnswerPlace, type useLooks } from "../../look";
+import { longestTask, stretchAt, stretchTitle } from "../../worked";
 import { helperName, titled } from "../HelperCard";
 import { HelperLook } from "./HelperLook";
 import { Parts } from "./Part";
@@ -35,6 +38,7 @@ type LookPanelProps = {
 export function LookPanel({ looks, conversationId, messages }: LookPanelProps) {
   const { t } = useTranslation();
   const { open, current, depth, look, back, close } = looks;
+  const serverOf = use(ServerNames);
   const tree = useTasks(({ trees }) => trees[conversationId]);
   if (!current) return null;
 
@@ -73,18 +77,26 @@ export function LookPanel({ looks, conversationId, messages }: LookPanelProps) {
             <SourcesLook message={message} ids={current.ids} />
           </Sheet>
         );
-      case "work":
+      case "work": {
+        const { timeline, running = false } = message ?? {};
+        const stretch = timeline && stretchAt(drawnBlocks(timeline, running), current.id);
+        const last = stretch?.blocks.at(-1);
+        const going = running && last?.kind === "thinking" && last.endedAt === undefined;
+        const said =
+          stretch && !going
+            ? stretchTitle(stretch, timeline, longestTask(stretch, tree?.tasks), { t, serverOf })
+            : null;
         return (
           <Sheet
             {...frame}
-            page="work"
-            title={
-              !message || message.running ? t("helper.running") : workedLine(message.timeline, t)
-            }
+            page={`work ${current.id}`}
+            title={said?.title ?? t("helper.running")}
+            under={said?.did ?? undefined}
           >
-            {message ? <WorkLook message={message} /> : null}
+            {message && stretch ? <WorkLook message={message} stretch={stretch} /> : null}
           </Sheet>
         );
+      }
       case "page":
         return (
           <Sheet

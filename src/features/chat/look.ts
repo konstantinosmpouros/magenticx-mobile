@@ -18,8 +18,8 @@ export type Look =
     }
   /** Without `ids`, all the sources of the answer. */
   | { kind: "sources"; messageId?: string; ids?: string[] }
-  /** How the answer came about. */
-  | { kind: "work"; messageId: string }
+  /** What it did in one stretch of its work: the one with this block. */
+  | { kind: "work"; messageId: string; id: string }
   | { kind: "research"; messageId: string; id: string }
   | { kind: "workflow"; messageId: string; id: string }
   | { kind: "helper"; messageId: string; id: string }

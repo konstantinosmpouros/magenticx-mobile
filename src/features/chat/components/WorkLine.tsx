@@ -1,4 +1,4 @@
-/** The one quiet line that stands for the agent's work in the conversation. A tap opens all of its steps, in a panel. */
+/** The one quiet line that stands for a stretch of the agent's work in the conversation. A tap opens its steps, in a panel. */
 import type { ReactNode } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 
@@ -10,6 +10,8 @@ import { usePlace } from "../look";
 import { Breathing } from "./Breathing";
 
 type WorkLineProps = {
+  /** A block of the stretch. */
+  id: string;
   /** What it says, also when it is only heard. */
   label: string;
   /** Still going on. */
@@ -18,7 +20,7 @@ type WorkLineProps = {
   children?: ReactNode;
 };
 
-export function WorkLine({ label, live = false, children }: WorkLineProps) {
+export function WorkLine({ id, label, live = false, children }: WorkLineProps) {
   const { colors } = useTheme();
   const { messageId, look } = usePlace();
   return (
@@ -27,7 +29,7 @@ export function WorkLine({ label, live = false, children }: WorkLineProps) {
       accessibilityLabel={label}
       accessibilityState={{ busy: live }}
       accessibilityLiveRegion={live ? "polite" : "none"}
-      onPress={() => look({ kind: "work", messageId })}
+      onPress={() => look({ kind: "work", messageId, id })}
       hitSlop={10}
       style={({ pressed }) => [styles.line, { opacity: pressed ? 0.5 : 1 }]}
     >

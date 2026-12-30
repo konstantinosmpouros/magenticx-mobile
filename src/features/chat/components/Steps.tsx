@@ -30,9 +30,11 @@ type StepsProps = {
   going: boolean;
   /** Its steps are in view from the start. */
   open: boolean;
+  /** What stands over them has said already what was done: only the steps. */
+  bare?: boolean;
 };
 
-export function Steps({ block, going, open: atFirst }: StepsProps) {
+export function Steps({ block, going, open: atFirst, bare = false }: StepsProps) {
   const { t } = useTranslation();
   const { colors } = useTheme();
   const serverOf = use(ServerNames);
@@ -45,7 +47,7 @@ export function Steps({ block, going, open: atFirst }: StepsProps) {
     <StepRow key={step.id} step={step} last={index === steps.length - 1} />
   ));
   // One step says it all itself.
-  if (live || steps.length < 2) return <View>{rows}</View>;
+  if (bare || live || steps.length < 2) return <View>{rows}</View>;
   return (
     <View>
       <Pressable
