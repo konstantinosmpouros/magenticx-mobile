@@ -152,6 +152,8 @@
     "approve": "Approve",
     "deny": "Deny",
     "hint": "Hold Approve to confirm",
+    "yes": "Approved",
+    "no": "Denied",
     "approved": "Approved. {{agent}} goes on.",
     "denied": "Denied. {{agent}} will not do it.",
     "mixed": "Your answers are in. {{agent}} goes on.",

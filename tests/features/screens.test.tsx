@@ -18,9 +18,10 @@ import { createTimeline } from "@/core";
 import { startI18n } from "@/shared/i18n";
 import { usePreferences } from "@/shared/preferences";
 import { useSession } from "@/shared/session";
-import { Dock } from "@/shared/ui/dock";
+import { Dock, nod } from "@/shared/ui/dock";
 import { useDockStore } from "@/shared/ui/dock/dockStore";
 import { isCall } from "@/shared/ui/dock/geometry";
+import { useNodStore } from "@/shared/ui/dock/useNod";
 import { MenuHost } from "@/shared/ui/menu";
 import { usePanels } from "@/shared/ui/panels";
 import { useVoice } from "@/shared/voice";
@@ -250,6 +251,8 @@ it("shows each request in full, approves only by holding, and sends the decision
   await act(async () => dock()?.actions?.right.onPress());
   expect(mockResume).not.toHaveBeenCalled();
   expect(screen.getByText("rm -r drafts")).toBeTruthy();
+  expect(useNodStore.getState().now).toMatchObject({ yes: true, word: "Approved · 1 of 2" });
+  expect(announced).toHaveBeenLastCalledWith("Approved · 1 of 2");
   await act(async () => dock()?.actions?.left.onPress());
   expect(mockResume.mock.calls[0].slice(1)).toEqual([
     "bill-answer",
@@ -259,6 +262,7 @@ it("shows each request in full, approves only by holding, and sends the decision
     },
   ]);
   expect(announced).toHaveBeenLastCalledWith(expect.stringMatching(/Your answers are in/));
+  expect(useNodStore.getState().now).toMatchObject({ yes: false, word: "Denied · 2 of 2" });
   // Settled, and nothing is shown in between: ten of them would take a minute.
   expect(useWorkspace.getState().waiting.map((item) => item.id)).toEqual(["scope"]);
   expect(mockRouter.back).toHaveBeenCalled();
@@ -291,7 +295,9 @@ it("asks again when the decision did not arrive", async () => {
   await render(<ApprovalScreen requestId="offer" />);
   await act(async () => dock()?.actions?.right.onPress());
   await act(async () => dock()?.actions?.right.onPress());
-  expect(announced).not.toHaveBeenCalled();
+  // Only the first one was taken: nobody is told that the last one was.
+  expect(announced.mock.calls).toEqual([["Approved · 1 of 2"]]);
+  expect(useNodStore.getState().now?.word).toBe("Approved · 1 of 2");
   expect(mockRouter.back).not.toHaveBeenCalled();
   expect(screen.getByText(/did not arrive/)).toBeTruthy();
   await act(async () => dock()?.actions?.right.onPress());
@@ -447,4 +453,19 @@ it("takes an answer that went on after a sub-agent's report as one: given again,
   expect(screen.getByLabelText("Version 1 of 2")).toBeTruthy();
   await fireEvent.press(screen.getByRole("button", { name: "Try again" }));
   expect(retry).toHaveBeenCalledWith("brief", "begun");
+});
+
+it("lets the pet answer over whatever stands there, and gives its line back", async () => {
+  await render(
+    <>
+      <ApprovalScreen requestId="offer" />
+      <Dock />
+    </>,
+  );
+  await act(async () => nod(true, "Approved"));
+  expect(screen.getByText("Approved", { includeHiddenElements: true })).toBeTruthy();
+  expect(screen.queryByText("Hold Approve to confirm")).toBeNull();
+  await act(async () => jest.advanceTimersByTime(1200));
+  expect(useNodStore.getState().now).toBeNull();
+  expect(screen.getByText("Hold Approve to confirm")).toBeTruthy();
 });

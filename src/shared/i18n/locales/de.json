@@ -152,6 +152,8 @@
     "approve": "Freigeben",
     "deny": "Ablehnen",
     "hint": "Zum Bestätigen „Freigeben“ gedrückt halten",
+    "yes": "Freigegeben",
+    "no": "Abgelehnt",
     "approved": "Freigegeben. {{agent}} macht weiter.",
     "denied": "Abgelehnt. {{agent}} wird es nicht tun.",
     "mixed": "Deine Antworten sind da. {{agent}} macht weiter.",

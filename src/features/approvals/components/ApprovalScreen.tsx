@@ -5,18 +5,20 @@
  * thumb that slips cannot approve. An agent may ask for several things at once:
  * each gets its own yes or no, and they leave together after the last one.
  *
- * Someone may have ten of these to answer, so nothing is shown in between: once
- * it has arrived, the next one of the conversation stands here, or the
- * conversation itself.
+ * Someone may have ten of these to answer, so nothing stands in between: once
+ * it has arrived, the next one of the conversation comes in here, or the
+ * conversation itself. Two of them can look the same, so the pet answers each
+ * yes and no over what comes next (`nod`), and the next one comes in from the side.
  */
 import { useRouter } from "expo-router";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { AccessibilityInfo, StyleSheet, View } from "react-native";
+import Animated, { FadeInRight } from "react-native-reanimated";
 
 import { hasApprovalDetail } from "@/core";
 import { BackBar } from "@/shared/ui/BackBar";
-import { HINT_HEIGHT, useDock } from "@/shared/ui/dock";
+import { HINT_HEIGHT, nod, useDock } from "@/shared/ui/dock";
 import { usePanels } from "@/shared/ui/panels";
 import { Screen } from "@/shared/ui/Screen";
 import { ServerMark } from "@/shared/ui/ServerMark";
@@ -54,12 +56,28 @@ export function ApprovalScreen({ requestId, fromNotifications = false }: Approva
   const summary = summaries[Math.min(made.length, summaries.length - 1)];
   const sending = Boolean(held) && !problem;
 
+  /** The word over the pet. Of several, also which one it was. */
+  const answered = (decision: Decision) => {
+    const yes = decision === "approve";
+    const word = t(yes ? "approval.yes" : "approval.no");
+    const step = t("question.step", { number: made.length + 1, total: summaries.length });
+    const said = summaries.length > 1 ? `${word} · ${step}` : word;
+    nod(yes, said);
+    return said;
+  };
+
   const say = async (decision: Decision) => {
     if (!request || sending) return;
     const decisions = [...made, decision];
-    if (decisions.length < summaries.length) return setMade(decisions);
+    if (decisions.length < summaries.length) {
+      AccessibilityInfo.announceForAccessibility(answered(decision));
+      return setMade(decisions);
+    }
     setHeld(request);
-    if (await decide(request.id, decisions)) setDone(outcomeOf(decisions));
+    if (await decide(request.id, decisions)) {
+      answered(decision);
+      setDone(outcomeOf(decisions));
+    }
     // It did not arrive: the last question is asked again, with the reason.
     else setHeld(null);
   };
@@ -102,7 +120,7 @@ export function ApprovalScreen({ requestId, fromNotifications = false }: Approva
         }
       : undefined,
     pet: {
-      state: done && done !== "denied" ? "happy" : sending ? "thinking" : "idle",
+      state: sending && !done ? "thinking" : "idle",
       label: t("voice.talk"),
       onPress: () => router.push("/voice"),
     },
@@ -119,6 +137,8 @@ export function ApprovalScreen({ requestId, fromNotifications = false }: Approva
   }
   return (
     <Screen
+      // Each one is read from its top.
+      key={made.length}
       header={
         <BackBar
           title={agent}
@@ -129,33 +149,35 @@ export function ApprovalScreen({ requestId, fromNotifications = false }: Approva
       }
       above={HINT_HEIGHT}
     >
-      {summaries.length > 1 ? (
-        <Txt variant="small" color="muted" style={styles.step}>
-          {t("question.step", { number: made.length + 1, total: summaries.length })}
-        </Txt>
-      ) : null}
-      <View style={styles.what}>
-        {summary.site ? <ServerMark site={summary.site} size={34} /> : null}
-        <Txt {...title} style={styles.words}>
-          {dotted(summary.title)}
-        </Txt>
-      </View>
-      {problem ? (
-        <Txt color="muted" accessibilityLiveRegion="polite" style={styles.problem}>
-          {problem}
-        </Txt>
-      ) : null}
-      {hasApprovalDetail(summary) ? (
-        <RequestDetail
-          summary={summary}
-          onRead={(field) =>
-            router.push({
-              pathname: "/approvals/text",
-              params: { id: requestId, at: summaries.indexOf(summary), field },
-            })
-          }
-        />
-      ) : null}
+      <Animated.View entering={made.length > 0 ? FadeInRight.duration(220) : undefined}>
+        {summaries.length > 1 ? (
+          <Txt variant="small" color="muted" style={styles.step}>
+            {t("question.step", { number: made.length + 1, total: summaries.length })}
+          </Txt>
+        ) : null}
+        <View style={styles.what}>
+          {summary.site ? <ServerMark site={summary.site} size={34} /> : null}
+          <Txt {...title} style={styles.words}>
+            {dotted(summary.title)}
+          </Txt>
+        </View>
+        {problem ? (
+          <Txt color="muted" accessibilityLiveRegion="polite" style={styles.problem}>
+            {problem}
+          </Txt>
+        ) : null}
+        {hasApprovalDetail(summary) ? (
+          <RequestDetail
+            summary={summary}
+            onRead={(field) =>
+              router.push({
+                pathname: "/approvals/text",
+                params: { id: requestId, at: summaries.indexOf(summary), field },
+              })
+            }
+          />
+        ) : null}
+      </Animated.View>
     </Screen>
   );
 }

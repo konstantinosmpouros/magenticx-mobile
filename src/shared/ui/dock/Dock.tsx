@@ -33,6 +33,7 @@ import { useScreenSize } from "../useScreenSize";
 import { DockActionButton } from "./DockActionButton";
 import { DockCallButton } from "./DockCallButton";
 import { DockModes } from "./DockModes";
+import { DockNod } from "./DockNod";
 import { DockTextField } from "./DockTextField";
 import { DockFiles, useFilesHeight } from "./DockFiles";
 import { useDockStore, type DockConfig } from "./dockStore";
@@ -62,6 +63,7 @@ import {
 import { sizeAt } from "./play";
 import { ABOVE_GAP, useDockAbove, useDockGrowth } from "./useDockGrowth";
 import { useIntro } from "./useIntro";
+import { useNod } from "./useNod";
 import { usePlay } from "./usePlay";
 import { useBar } from "./writing";
 
@@ -80,6 +82,9 @@ const ROOM_IN = 220;
 const ROOM_OUT = 180;
 /** Room for the one line above the dock, so the page has faded out before it. */
 export const HINT_HEIGHT = 72;
+/** How far the pet jumps for a yes, and shakes its head for a no. */
+const JUMP = 22;
+const SHAKE = 7;
 
 /** The shapes with a text field. */
 const holdsText = (shape: DockShape) => shape === "field" || shape === "composer";
@@ -195,6 +200,7 @@ function DockView({ config }: { config: DockConfig }) {
   );
   const playing = config.shape === "play";
   const { pose, mood, poke } = usePlay(playing);
+  const { now: said, jump, shake } = useNod();
   // The keyboard covers the choice of modes: the dock comes down onto the keys.
   const taken = useKeyboardRoom(stand);
 
@@ -248,17 +254,22 @@ function DockView({ config }: { config: DockConfig }) {
     return {
       opacity: Math.min(1, (1 - hidden) * 5) * (1 - turned.value),
       transform: [
-        { translateX: petX - PET_SIZE / 2 + x * reach * play },
+        { translateX: petX - PET_SIZE / 2 + x * reach * play + SHAKE * shake.get() },
         {
           translateY:
-            petY - PET_SIZE / 2 - (lift + rise * climb) * play + (taken.value / 2) * yields,
+            petY -
+            PET_SIZE / 2 -
+            (lift + rise * climb) * play +
+            (taken.value / 2) * yields -
+            JUMP * jump.get(),
         },
         {
           scale:
             smaller *
             (petSize / PET_SIZE) *
             (1 + (sizeAt(rise) - 1) * play) *
-            (1 - 0.35 * turned.value),
+            (1 - 0.35 * turned.value) *
+            (1 + 0.12 * jump.get()),
         },
         { scaleX: 1 - stretch * 0.7 * play },
         { scaleY: 1 + stretch * play },
@@ -295,7 +306,8 @@ function DockView({ config }: { config: DockConfig }) {
   // The strip of the screen the magnet is drawn in, with room for the tallest text.
   const reachUp = DOCK_CLEARANCE - 2 + (writes ? growthFor(TEXT_MOST) : 0);
   const strip = reachUp + CAPTION + 12;
-  const floor = target.bottom - DOCK_CLEARANCE - (config.hint ? HINT_HEIGHT : 0) - above;
+  const clear = target.bottom - DOCK_CLEARANCE - above;
+  const floor = clear - (config.hint ? HINT_HEIGHT : 0);
   /** Before what stands over the bar has lifted it (`room`). */
   const ground = floor + lift;
 
@@ -363,7 +375,7 @@ function DockView({ config }: { config: DockConfig }) {
         >
           <Pet
             size={PET_SIZE}
-            state={playing ? mood : config.pet.state}
+            state={playing ? mood : said?.yes ? "happy" : config.pet.state}
             glow={free}
             carried={playing || config.shape === "mark"}
             // Somebody else is seen instead of it, or the button it turned into.
@@ -438,7 +450,8 @@ function DockView({ config }: { config: DockConfig }) {
 
       {config.mode ? <DockModes mode={config.mode} taken={taken} /> : null}
 
-      {config.hint ? (
+      {said ? <DockNod key={said.count} yes={said.yes} word={said.word} top={clear - 24} /> : null}
+      {config.hint && !said ? (
         <Animated.View
           entering={FadeIn.delay(300)}
           exiting={FadeOut.duration(80)}

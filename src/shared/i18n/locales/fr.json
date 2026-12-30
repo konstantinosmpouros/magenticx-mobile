@@ -152,6 +152,8 @@
     "approve": "Approuver",
     "deny": "Refuser",
     "hint": "Maintenez Approuver pour confirmer",
+    "yes": "Approuvé",
+    "no": "Refusé",
     "approved": "Approuvé. {{agent}} continue.",
     "denied": "Refusé. {{agent}} ne le fera pas.",
     "mixed": "Vos réponses sont envoyées. {{agent}} continue.",
