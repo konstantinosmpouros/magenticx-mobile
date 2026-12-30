@@ -21,7 +21,7 @@ export function SiteMark({ url, size = 24, whole = false }: SiteMarkProps) {
   const site = citationHostname(url);
   const picture = useSmallPicture(
     userId && site
-      ? `${FAVICONS_BASE_PATH}/${encodeURIComponent(userId)}?host=${encodeURIComponent(site)}&v=2`
+      ? `${FAVICONS_BASE_PATH}/${encodeURIComponent(userId)}?host=${encodeURIComponent(site)}&v=3`
       : null,
   );
   const round = { width: size, height: size, borderRadius: whole ? size / 4 : size / 2 };

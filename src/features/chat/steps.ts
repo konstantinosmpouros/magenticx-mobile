@@ -59,6 +59,8 @@ export type Step = {
   failed?: boolean;
   /** The server whose tool it is. */
   server?: string;
+  /** The host whose picture stands for that server. */
+  site?: string;
   /** A thought in full, in the agent's own prose. */
   prose?: string;
   /** The call itself, once it is past: what it brought may have a page (`toolPage`). */
@@ -111,16 +113,17 @@ export function readOf(tool: TimelineToolExecution): Read {
 }
 
 /** Whose tool it is, and what it is called there. */
-function serverTool(name: string, serverOf: ServerOf): { server?: string; title: string } {
+function serverTool(name: string, serverOf: ServerOf): Pick<Step, "server" | "site" | "title"> {
   const known = serverOf(name);
+  const site = known?.site ?? undefined;
   const named = known ? mcpToolTitle(known.tool, known.serverName) : toolTitle(name, null);
   const at = named.indexOf(" · ");
   const server = known?.serverName ?? (at > 0 ? named.slice(0, at) : undefined);
   const title = at > 0 ? named.slice(at + 3) : humaniseName(named);
   // `web_search_exa` of Exa: said once.
   return server && !isMcpTool(name) && title.toLowerCase().endsWith(` ${server.toLowerCase()}`)
-    ? { server, title: title.slice(0, -server.length - 1) }
-    : { server, title };
+    ? { server, site, title: title.slice(0, -server.length - 1) }
+    : { server, site, title };
 }
 
 /** How a command that did not go well ended. Nothing for one that did. */
@@ -189,7 +192,7 @@ function toolStep(tool: TimelineToolExecution, { going, t, serverOf }: Around): 
           ? humaniseName(named)
           : named);
   const mark = (server ? "mcp" : drawn(toolIconFor(tool.name, args))) ?? "tool";
-  const step: Step = { id: tool.id, icon: mark, title, server };
+  const step: Step = { id: tool.id, icon: mark, title, server, site: theirs?.site };
 
   if (tool.approval?.status === "rejected")
     return { ...step, icon: "refused", note: joined([t("steps.declined"), tool.approval.reason]) };

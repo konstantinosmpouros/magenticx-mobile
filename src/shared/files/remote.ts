@@ -33,11 +33,22 @@ export const smallPictureOf = (fileId: string, width: number): string =>
 const pictures = new Map<string, string>();
 const KEPT = 80;
 
-async function bringPicture(path: string): Promise<string> {
-  const address = await asAddress(await authorized(path));
-  if (pictures.size >= KEPT) pictures.delete([...pictures.keys()][0]);
-  pictures.set(path, address);
-  return address;
+/** Those on their way: ten steps with one server's logo ask for it once. */
+const coming = new Map<string, Promise<string>>();
+
+function bringPicture(path: string): Promise<string> {
+  const asked = coming.get(path);
+  if (asked) return asked;
+  const bringing = authorized(path)
+    .then(asAddress)
+    .then((address) => {
+      if (pictures.size >= KEPT) pictures.delete([...pictures.keys()][0]);
+      pictures.set(path, address);
+      return address;
+    })
+    .finally(() => coming.delete(path));
+  coming.set(path, bringing);
+  return bringing;
 }
 
 /** A small picture of something, as an address to show. `undefined` until it is here, `null` when there is none. */

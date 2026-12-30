@@ -56,7 +56,11 @@ const isInline = (value: string): boolean => value.length <= INLINE_MAX && !valu
 
 /** A row of the request: `group` is what it is a part of, `files` what a tap on it opens. */
 export type RequestField = ApprovalField & { group?: string; files?: RequestFile[] };
-export type RequestSummary = Omit<ApprovalSummary, "fields"> & { fields: RequestField[] };
+export type RequestSummary = Omit<ApprovalSummary, "fields"> & {
+  fields: RequestField[];
+  /** The host whose picture stands for the server the tool is from. */
+  site?: string;
+};
 
 /** A list the core has written, one short item on each line. A text of the call itself is no list. */
 const isList = (value: string, args: unknown): boolean =>
@@ -126,7 +130,8 @@ function summariesOf(content: unknown, t: TFunction, originOf: McpToolOriginOf):
     const origin = action?.server ? originOf(toolName) : null;
     const title = origin ? titleOf(origin) : summary.title;
     const fields = aboutConversations(toolName, args, t) ?? readable(summary, action?.detail, args);
-    return { ...summary, title, fields: withFiles(fields, args, t) };
+    const site = origin?.site ?? undefined;
+    return { ...summary, title, site, fields: withFiles(fields, args, t) };
   });
 }
 

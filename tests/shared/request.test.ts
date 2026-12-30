@@ -12,8 +12,8 @@ const B = { id: "id-b", title: "Bills" };
 const asked = async (name: string, args: object) => {
   const content = { value: { action_requests: [{ name, args }] } };
   const { result } = await renderHook(() => useRequest(content));
-  const [{ title, fields }] = result.current;
-  return { title, said: fields.map(({ label, value }) => [label, value].filter(Boolean)) };
+  const [{ title, site, fields }] = result.current;
+  return { title, site, said: fields.map(({ label, value }) => [label, value].filter(Boolean)) };
 };
 
 beforeEach(async () => {
@@ -111,7 +111,7 @@ it("keeps a file of data as the file it is", async () => {
 
 it("says whose tool it is, though most connectors' tools come without a name", async () => {
   const server = (name: string, ...tools: string[]) => ({
-    ...{ id: name.toLowerCase(), name },
+    ...{ id: name.toLowerCase(), name, logoHost: `${name.toLowerCase()}.com` },
     tools: tools.map((tool) => ({ name: tool })),
   });
   mockServers = {
@@ -126,6 +126,8 @@ it("says whose tool it is, though most connectors' tools come without a name", a
   expect(await title("trash_message")).toBe("Gmail · Trash message");
   expect(await title("search_code")).toBe("GitMCP · Search code");
   expect(await title("WolframLanguageEvaluator")).toBe("Wolfram · Language evaluator");
+  expect((await asked("trash_message", { id: "1" })).site).toBe("gmail.com");
+  expect((await asked("execute", {})).site).toBeUndefined();
   // Not a connector's: it keeps its own words.
   expect(await title("execute")).not.toContain("·");
 });

@@ -20,6 +20,7 @@ import { usePlace } from "../look";
 import { chainTitle, stepsOf, type Step, type ThinkingBlock } from "../steps";
 import { Breathing } from "./Breathing";
 import { Drop } from "./Drop";
+import { StepMark } from "./StepMark";
 import { toolPage } from "./results/toolPage";
 
 const MARK = 20;
@@ -96,7 +97,7 @@ function StepRow({ step, last }: { step: Step; last: boolean }) {
           {live ? (
             <Breathing style={[styles.dot, { backgroundColor: colors.ink }]} />
           ) : icon ? (
-            <Icon name={icon} size={17} color={failed ? colors.ink : colors.muted} />
+            <StepMark step={step} color={failed ? colors.ink : colors.muted} />
           ) : (
             <View style={[styles.dot, { backgroundColor: colors.line }]} />
           )}

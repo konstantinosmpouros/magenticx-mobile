@@ -5,6 +5,7 @@ import { Pressable, StyleSheet, View } from "react-native";
 import { approvalHeadline } from "@/core";
 import { radius } from "@/shared/theme/tokens";
 import { useTheme } from "@/shared/theme/useTheme";
+import { ServerMark } from "@/shared/ui/ServerMark";
 import { Txt } from "@/shared/ui/Txt";
 import type { ApprovalRequest } from "@/shared/workspace";
 
@@ -21,7 +22,9 @@ export function ApprovalCard({ request, onPress, named = false }: ApprovalCardPr
   const { t } = useTranslation();
   const { colors } = useTheme();
   const { agent, title } = useWhere(request);
-  const ask = approvalHeadline(useRequest(request.content));
+  const asks = useRequest(request.content);
+  const ask = approvalHeadline(asks);
+  const site = asks[0]?.site;
   return (
     <Pressable
       accessibilityRole="button"
@@ -43,9 +46,12 @@ export function ApprovalCard({ request, onPress, named = false }: ApprovalCardPr
           </Txt>
         ) : null}
       </View>
-      <Txt variant="heading" color="onInk" numberOfLines={4}>
-        {dotted(ask)}
-      </Txt>
+      <View style={styles.ask}>
+        {site ? <ServerMark site={site} size={28} /> : null}
+        <Txt variant="heading" color="onInk" numberOfLines={4} style={styles.words}>
+          {dotted(ask)}
+        </Txt>
+      </View>
     </Pressable>
   );
 }
@@ -54,4 +60,6 @@ const styles = StyleSheet.create({
   card: { borderRadius: radius.card, paddingVertical: 20, paddingHorizontal: 22, gap: 14 },
   who: { flexDirection: "row", justifyContent: "space-between", gap: 14 },
   title: { flexShrink: 1, opacity: 0.7 },
+  ask: { flexDirection: "row", gap: 12 },
+  words: { flex: 1 },
 });

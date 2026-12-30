@@ -16,6 +16,7 @@ import { BackBar } from "@/shared/ui/BackBar";
 import { HINT_HEIGHT, useDock } from "@/shared/ui/dock";
 import { usePanels } from "@/shared/ui/panels";
 import { Screen } from "@/shared/ui/Screen";
+import { ServerMark } from "@/shared/ui/ServerMark";
 import { Txt } from "@/shared/ui/Txt";
 import { dotted, useProblem, useRequest, useWhere } from "@/shared/ui/waiting";
 import { useWorkspace, type ApprovalRequest } from "@/shared/workspace";
@@ -136,7 +137,12 @@ export function ApprovalScreen({ requestId, fromNotifications = false }: Approva
           {t("question.step", { number: made.length + 1, total: summaries.length })}
         </Txt>
       ) : null}
-      <Txt {...title}>{dotted(summary.title)}</Txt>
+      <View style={styles.what}>
+        {summary.site ? <ServerMark site={summary.site} size={34} /> : null}
+        <Txt {...title} style={styles.words}>
+          {dotted(summary.title)}
+        </Txt>
+      </View>
       {problem ? (
         <Txt color="muted" accessibilityLiveRegion="polite" style={styles.problem}>
           {problem}
@@ -160,5 +166,7 @@ export function ApprovalScreen({ requestId, fromNotifications = false }: Approva
 const styles = StyleSheet.create({
   bar: { height: 52 },
   step: { marginBottom: 6 },
+  what: { flexDirection: "row", gap: 12 },
+  words: { flex: 1 },
   problem: { marginTop: 10 },
 });

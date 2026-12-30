@@ -39,7 +39,9 @@ function Around({ children }: { children: ReactNode }) {
   const looks = useLooks();
   return (
     <ServerNames
-      value={(tool) => (SERVERS[tool] ? { ...ORIGIN, serverName: SERVERS[tool], tool } : null)}
+      value={(tool) =>
+        SERVERS[tool] ? { ...ORIGIN, site: "github.com", serverName: SERVERS[tool], tool } : null
+      }
     >
       <AnswerPlace value={{ conversationId: "c", messageId: "", made: [], look: looks.look }}>
         {children}
@@ -148,6 +150,18 @@ it("keeps on the line what a server said in one sentence, or that it wants atten
   expect(opens("Move, Acme, Issue PLAT-412 moved.")).toBe(false);
   expect(opens("Find, Acme, found nothing")).toBe(false);
   expect(opens("Get me, GitHub, needs to be connected again")).toBe(false);
+});
+
+it("carries the logo of the server a tool is from, unless it failed", async () => {
+  // Nobody is signed in here, so the first letter of its site stands for the picture.
+  await show(
+    { name: "search_repositories", result: "[]" },
+    { name: "acme__move", result: "Done." },
+  );
+  expect(screen.getAllByText("G")).toHaveLength(1);
+  await screen.unmount();
+  await show({ name: "get_me", result: "Tool 'get_me' failed: 401", error: true });
+  expect(screen.queryByText("G")).toBeNull();
 });
 
 it("knows what an answer is, whoever gave it", () => {

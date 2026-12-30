@@ -15,10 +15,10 @@ import Animated, {
 
 import { useTheme } from "@/shared/theme/useTheme";
 import { FadingLine } from "@/shared/ui/FadingLine";
-import { Icon } from "@/shared/ui/Icon";
 
 import { ServerNames } from "../hooks/useServers";
 import { chainTitle, doingNow, stepsOf, type ThinkingBlock } from "../steps";
+import { StepMark } from "./StepMark";
 import { WorkLine } from "./WorkLine";
 
 const MS = 340;
@@ -50,14 +50,14 @@ export function WorkBlock({ block, running }: WorkBlockProps) {
     return <WorkLine label={chainTitle(block, { t, serverOf })} />;
 
   const step = stepsOf(block, { going: running, t, serverOf }).at(-1);
-  const { id, icon } = step ?? { id: "none" };
+  const id = step?.id ?? "none";
   const title = step ? doingNow(block, step) : t("chat.thinking");
   return (
     <WorkLine label={title} live>
       <LayoutAnimationConfig skipEntering>
         <View style={styles.window}>
           <Animated.View key={id} entering={RISE} exiting={LEAVE} style={styles.step}>
-            {icon ? <Icon name={icon} size={17} color={colors.muted} /> : null}
+            {step ? <StepMark step={step} color={colors.muted} /> : null}
             <FadingLine pieces={title} color="ink" />
           </Animated.View>
         </View>
