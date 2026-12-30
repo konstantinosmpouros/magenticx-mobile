@@ -1,10 +1,12 @@
 /** What the next message is for: a command, or going on with a research. */
-import { act, renderHook, waitFor } from "@testing-library/react-native";
+import { act, fireEvent, render, renderHook, screen, waitFor } from "@testing-library/react-native";
 
 import { transformConversationDetail } from "@/core/platform/shared/lib/consts/transforms/conversation";
+import { AttachSheet } from "@/features/attachments/components/AttachSheet";
 import { forgetCommand, useAim, useDraftCommand } from "@/shared/commands";
 import { startI18n } from "@/shared/i18n";
 import { SessionAnswerSchema, useSession } from "@/shared/session";
+import { usePanels } from "@/shared/ui/panels";
 import { useWorkspace } from "@/shared/workspace";
 
 import { answer, platform } from "../platform";
@@ -19,6 +21,7 @@ const command = (name: string, kind: string, more = {}) => ({
 const LIST = [
   command("research", "agent"),
   command("deep-research", "agent", { available: false, unavailableCode: "web_search" }),
+  command("workflow", "agent"),
   command("explain", "prompt"),
   command("my-way", "prompt", { source: "skill" }),
   command("btw", "action", { argumentHint: "[your question]" }),
@@ -63,11 +66,29 @@ beforeEach(async () => {
   useWorkspace.setState({ agent: "a1" });
 });
 
-const aimed = async (id?: string, offered = 4) => {
+const aimed = async (id?: string, offered = 5) => {
   const { result } = await renderHook(() => useAim(id));
   await waitFor(() => expect(result.current.commands).toHaveLength(offered));
   return result;
 };
+
+it("has the ones used most outside, and every one of them as it is written behind Commands", async () => {
+  researched();
+  useWorkspace.setState({ front: "c1" });
+  await act(async () => usePanels.getState().openSheet("attach"));
+  await render(<AttachSheet />);
+  for (const name of ["Ask on the side", "Research", "Deep research", "Workflow"])
+    expect(await screen.findByText(name)).toBeTruthy();
+  await fireEvent.press(screen.getByText("Commands"));
+  const written = screen.getAllByText(/^\//).map(({ props }) => props.children);
+  expect(written).toEqual([
+    ...["/btw", "/explain", "/my-way", "/research", "/workflow"],
+    // It cannot run now, and says why.
+    "/deep-research",
+  ]);
+  await fireEvent.press(screen.getByText("/workflow"));
+  expect(useDraftCommand.getState().chosen?.name).toBe("workflow");
+});
 
 it("offers what goes with a message, not the web's own actions", async () => {
   const now = await aimed();
@@ -98,7 +119,7 @@ it("reads a command that was written, and only one the agent has", async () => {
 
 it("goes on with the research of the last answer, until the person leaves it", async () => {
   researched();
-  const now = await aimed("c1", 5);
+  const now = await aimed("c1", 6);
   expect(now.current.aim).toMatchObject({
     ...{ command: "research", placeholder: "Ask for changes" },
   });
@@ -117,7 +138,7 @@ it("asks on the side only where there is a conversation", async () => {
   expect(home.current.direct("/btw why")).toEqual({ text: "/btw why" });
 
   researched();
-  const now = await aimed("c1", 5);
+  const now = await aimed("c1", 6);
   expect(now.current.direct("/btw why")).toEqual({ text: "why", command: "btw" });
   await act(async () => now.current.toggle({ name: "btw", kind: "action" }));
   expect(now.current.aim).toMatchObject({ label: "On the side", icon: "commentReply" });

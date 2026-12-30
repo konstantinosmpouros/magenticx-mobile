@@ -8,7 +8,7 @@ import { Pressable, StyleSheet, View } from "react-native";
 
 import { APPROVAL_MODES, filterCommands, type ApprovalMode, type SlashCommand } from "@/core";
 import { useDraftFiles } from "@/shared/attachments";
-import { aboutOf, lookOf, refusalOf, RESEARCHES, SIDE, useAim } from "@/shared/commands";
+import { aboutOf, lookOf, refusalOf, RESEARCHES, SIDE, useAim, WORKFLOW } from "@/shared/commands";
 import { radius } from "@/shared/theme/tokens";
 import { useTheme } from "@/shared/theme/useTheme";
 import { Icon, type IconName } from "@/shared/ui/Icon";
@@ -105,19 +105,15 @@ function AttachPages({ page, onPage, onDone }: AttachPagesProps) {
     onDone();
   };
 
-  /** The ones with a place of their own, each with its line under it. */
-  const first = [SIDE, ...RESEARCHES].flatMap(
+  /** Shortcuts to the ones used most. Behind Commands stands every one, as it is written. */
+  const first = [SIDE, ...RESEARCHES, WORKFLOW].flatMap(
     (name) => commands.find((item) => item.name === name) ?? [],
   );
-  const others = filterCommands(
-    commands.filter((command) => !first.includes(command)),
-    "",
-  );
   if (page === "commands")
-    return others.map((command) => (
+    return filterCommands(commands, "").map((command) => (
       <Line
         key={command.name}
-        {...lookOf(command.name, t)}
+        label={`/${command.name}`}
         line={command.available ? aboutOf(command, t) : refusalOf(command, t)}
         off={!command.available}
         on={aim?.command === command.name}
@@ -181,14 +177,12 @@ function AttachPages({ page, onPage, onDone }: AttachPagesProps) {
               onPress={() => take(command)}
             />
           ))}
-          {others.length > 0 ? (
-            <Line
-              icon="slash"
-              label={t("commands.title")}
-              further
-              onPress={() => onPage("commands")}
-            />
-          ) : null}
+          <Line
+            icon="slash"
+            label={t("commands.title")}
+            further
+            onPress={() => onPage("commands")}
+          />
         </>
       ) : null}
       <View style={[styles.line, { backgroundColor: colors.line }]} />
