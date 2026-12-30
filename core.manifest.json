@@ -81,12 +81,12 @@
     "platejs",
     "shiki"
   ],
-  "commit": "90371a484cf638ce08c2eeb3b30df91f25b6d10c",
+  "commit": "07cdf42bff7a680b331c91781c6569a8c4e047c3",
   "files": {
     "src/core/platform/features/chat/lib/agentCommandTurns.ts": "b7e8e1a9ba611cb4990f801bef0b75d241d8bd545fc19f9d51cb6dd3d026298a",
     "src/core/platform/features/chat/lib/agentTalk.ts": "4403837c3942c3d7b7575e14ac45df4f8d904c040bd72dbb12e96178fff8b6e6",
     "src/core/platform/features/chat/lib/answerSources.ts": "a1a8ace0d0066783a64fe094b0a4691544b3afcb636274e84f9a6e8cd614dab4",
-    "src/core/platform/features/chat/lib/approvalActions.ts": "45309c61484d46f1ffe5c169f935d0b3d00eacf863b02950f4604e9715118c09",
+    "src/core/platform/features/chat/lib/approvalActions.ts": "093b596f3c740d5986de8f88847becfcd0a98248f93674555e6e4dcebfddffe4",
     "src/core/platform/features/chat/lib/approvalPresentation.ts": "3d0c1ae71886fdf1b0dd00ad986952df81a40003b7eccca42906bf7bea0bf737",
     "src/core/platform/features/chat/lib/contextUsage.ts": "f9678aa9a72dd1d1e130dc9c1b635a7d8ecc6ee3dd1efd48bd6ade0717cbd5f0",
     "src/core/platform/features/chat/lib/conversationTools.ts": "42d9a21011314544fc1ba2a1a39b820b897a44cb797f9abb7f4a21ca6f83548b",

@@ -46,22 +46,37 @@ function aboutConversations(tool: string, args: unknown, t: TFunction): Approval
 const INLINE_MAX = 60;
 
 /**
- * Values that arrive one inside the other (an email to Outlook), as one row for each instead of
- * code. Nothing when the summary has none: its own fields say it better.
+ * What a tool without words of its own is about to do (an email to Outlook), as one row for each
+ * value, never as code. A tool the summary knows (a command, a file) keeps its fields, only with
+ * the brief it hands over drawn as the Markdown it is.
  */
-function nestedAsRows(
+function readable(
   { fields }: ApprovalSummary,
   content: unknown,
   index: number,
-): ApprovalField[] | null {
-  if (!fields.some((field) => field.kind === "code" && field.language === "json")) return null;
+  t: TFunction,
+): ApprovalField[] {
   const detail = presentApprovalActions(content)[index]?.detail;
-  if (detail?.kind !== "fields") return null;
+  if (detail?.kind === "markdown")
+    return fields.map((field) =>
+      field.value.trim() === detail.text
+        ? { kind: "markdown", label: field.label, value: field.value }
+        : field,
+    );
+  if (detail?.kind !== "fields") return fields;
   return detail.fields.map(({ label, value, mono }) => {
+    if (mono && (value === "true" || value === "false")) {
+      const said = t(value === "true" ? "approvalSummary.yes" : "approvalSummary.no", {
+        ns: "chat",
+      });
+      return { kind: "text", label, value: said };
+    }
+    if (!mono && looksLikeMarkdown(value)) return { kind: "markdown", label, value };
     if (value.length <= INLINE_MAX && !value.includes("\n"))
       return { kind: "text", label, value, mono };
-    if (mono) return { kind: "code", label, value, language: "json" };
-    return { kind: looksLikeMarkdown(value) ? "markdown" : "prose", label, value };
+    return mono
+      ? { kind: "code", label, value, language: "text" }
+      : { kind: "prose", label, value };
   });
 }
 
@@ -70,8 +85,8 @@ function summariesOf(content: unknown, t: TFunction): ApprovalSummary[] {
   return presentInterrupt(content).map((summary, index) => {
     const { toolName, args } = requests[index] ?? {};
     const fields =
-      aboutConversations(toolName ?? "", args, t) ?? nestedAsRows(summary, content, index);
-    return fields ? { ...summary, fields } : summary;
+      aboutConversations(toolName ?? "", args, t) ?? readable(summary, content, index, t);
+    return { ...summary, fields };
   });
 }
 

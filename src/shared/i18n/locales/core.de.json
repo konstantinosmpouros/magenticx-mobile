@@ -1,4 +1,7 @@
 {
+  "approvalAction": {
+    "fileData": "Dateidaten, {{size}}"
+  },
   "approvalSummary": {
     "generic": "Der Agent bittet um deine Freigabe",
     "yes": "Ja",

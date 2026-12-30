@@ -1,4 +1,7 @@
 {
+  "approvalAction": {
+    "fileData": "Δεδομένα αρχείου, {{size}}"
+  },
   "approvalSummary": {
     "generic": "Ο agent ζητά την έγκρισή σου",
     "yes": "Ναι",

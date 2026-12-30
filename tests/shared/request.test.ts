@@ -57,15 +57,47 @@ it("reads an email that arrives inside other values as rows, and leaves nothing 
   ]);
 });
 
-it("says where a value belongs when its name is there twice", async () => {
+it("says where a value belongs, without the names that say nothing", async () => {
   const at = (dateTime: string) => ({ dateTime, timeZone: "UTC" });
-  const event = { start: at("10:00"), end: at("11:00") };
-  expect((await asked("outlook__create-event", event)).said).toEqual([
-    ["Start · Date time", "10:00"],
+  const event = { eventId: "e1", body: { start: at("10:00"), end: at("11:00"), isAllDay: false } };
+  expect((await asked("outlook__update-calendar-event", event)).said).toEqual([
+    ["Event id", "e1"],
+    ["Start", "10:00"],
     ["Start · Time zone", "UTC"],
-    ["End · Date time", "11:00"],
+    ["End", "11:00"],
     ["End · Time zone", "UTC"],
+    ["Is all day", "No"],
   ]);
+  const move = { messageId: "m1", body: { DestinationId: "archive" } };
+  expect((await asked("outlook__move-mail-message", move)).said).toEqual([
+    ["Message id", "m1"],
+    ["Destination id", "archive"],
+  ]);
+});
+
+it("reads people and files as a line each, and a file by its size", async () => {
+  const content = "JVBERi0xLjQK".repeat(1024);
+  const mail = {
+    toRecipients: [{ emailAddress: { name: "Maria", address: "maria@example.com" } }],
+    attendees: [{ emailAddress: { address: "nikos@example.com" }, type: "required" }],
+    attachments: [{ filename: "offer.pdf", content }],
+  };
+  expect((await asked("outlook__send-mail", mail)).said).toEqual([
+    ["To recipients", "Maria, maria@example.com"],
+    ["Attendees", "nikos@example.com, required"],
+    ["Attachments", expect.stringMatching(/^offer\.pdf, File data, 9 kB$/)],
+  ]);
+  expect((await asked("drive__create_file", { title: "offer.pdf", content })).said[1]).toEqual([
+    "Content",
+    "File data, 9 kB",
+  ]);
+});
+
+it("draws a short text's bold words, not their markers", async () => {
+  const args = { subagent_type: "researcher", description: "Compare **three**." };
+  const content = { value: { action_requests: [{ name: "start_async_task", args }] } };
+  const { result } = await renderHook(() => useRequest(content));
+  expect(result.current[0].fields[1]).toMatchObject({ kind: "markdown", value: args.description });
 });
 
 it("keeps a file of data as the file it is", async () => {

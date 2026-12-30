@@ -1,4 +1,7 @@
 {
+  "approvalAction": {
+    "fileData": "Datos de archivo, {{size}}"
+  },
   "approvalSummary": {
     "generic": "El agente te pide aprobación",
     "yes": "Sí",
