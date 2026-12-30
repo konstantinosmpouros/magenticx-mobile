@@ -25,6 +25,8 @@ import {
 import { useServerList } from "@/shared/servers";
 import { useWorkspace, type WaitingItem } from "@/shared/workspace";
 
+import { filesByLabel, type RequestFile } from "./files";
+
 /**
  * What a request about the person's own conversations is about, beyond its title. Nothing for any
  * other tool: the core has the words for those.
@@ -52,6 +54,16 @@ function aboutConversations(tool: string, args: unknown, t: TFunction): Approval
 const INLINE_MAX = 60;
 const isInline = (value: string): boolean => value.length <= INLINE_MAX && !value.includes("\n");
 
+/** A row of the request: `group` is what it is a part of, `files` what a tap on it opens. */
+export type RequestField = ApprovalField & { group?: string; files?: RequestFile[] };
+export type RequestSummary = Omit<ApprovalSummary, "fields"> & { fields: RequestField[] };
+
+/** A list the core has written, one short item on each line. A text of the call itself is no list. */
+const isList = (value: string, args: unknown): boolean =>
+  !value.includes("\n\n") &&
+  value.split("\n").every(isInline) &&
+  !JSON.stringify(args ?? "").includes(JSON.stringify(value).slice(1, -1));
+
 /**
  * What a tool without words of its own is about to do (an email to Outlook), as one row for each
  * value, never as code. A tool the summary knows (a command, a file) keeps its fields.
@@ -59,8 +71,8 @@ const isInline = (value: string): boolean => value.length <= INLINE_MAX && !valu
 function readable(
   { fields }: ApprovalSummary,
   detail: ApprovalAction["detail"],
-  t: TFunction,
-): ApprovalField[] {
+  args: unknown,
+): RequestField[] {
   if (detail?.kind !== "fields")
     return fields.map((field) => {
       const { kind, label, value } = field;
@@ -71,20 +83,26 @@ function readable(
         ? { kind: "text", label, value }
         : { kind: "markdown", label, value };
     });
-  return detail.fields.map(({ label, value, mono }) => {
-    if (mono && (value === "true" || value === "false")) {
-      const said = t(value === "true" ? "approvalSummary.yes" : "approvalSummary.no", {
-        ns: "chat",
-      });
-      return { kind: "text", label, value: said };
-    }
-    if (!mono && looksLikeMarkdown(value)) return { kind: "markdown", label, value };
+  return detail.fields.map(({ label, value, mono, group }) => {
+    if (!mono && looksLikeMarkdown(value)) return { kind: "markdown", label, value, group };
     // A number is a value like the others, not code.
-    if (isInline(value))
-      return { kind: "text", label, value, mono: mono && !/^-?[\d.]+$/.test(value) };
+    if (isInline(value) || isList(value, args))
+      return { kind: "text", label, value, group, mono: mono && !/^-?[\d.]+$/.test(value) };
     return mono
-      ? { kind: "code", label, value, language: "text" }
-      : { kind: "prose", label, value };
+      ? { kind: "code", label, value, group, language: "text" }
+      : { kind: "prose", label, value, group };
+  });
+}
+
+/** The row that says how many files there are opens them. One that shows their text already does not. */
+function withFiles(fields: RequestField[], args: unknown, t: TFunction): RequestField[] {
+  const known = filesByLabel(args);
+  const ours = t("approvalSummary.files", { ns: "chat" });
+  return fields.map((field) => {
+    const { label = "", value, group } = field;
+    const files = known.get(label) ?? (label === ours ? known.get("Files") : undefined);
+    if (group || !files?.length || files.every(({ text }) => value.includes(text))) return field;
+    return { kind: "text", label, value, files };
   });
 }
 
@@ -98,7 +116,7 @@ function titleOf({ tool, serverName }: McpToolOrigin): string {
 /** The dot between two names stays with the first one, so no line begins with it. */
 export const dotted = (text: string): string => text.replaceAll(" · ", "\u00a0· ");
 
-function summariesOf(content: unknown, t: TFunction, originOf: McpToolOriginOf): ApprovalSummary[] {
+function summariesOf(content: unknown, t: TFunction, originOf: McpToolOriginOf): RequestSummary[] {
   const requests = hitlActionRequests(content);
   const actions = presentApprovalActions(content, originOf);
   return presentInterrupt(content).map((summary, index) => {
@@ -107,13 +125,13 @@ function summariesOf(content: unknown, t: TFunction, originOf: McpToolOriginOf):
     // Most connectors' tools come without theirs ("trash_message"), and a yes has to know whose it is.
     const origin = action?.server ? originOf(toolName) : null;
     const title = origin ? titleOf(origin) : summary.title;
-    const fields = aboutConversations(toolName, args, t) ?? readable(summary, action?.detail, t);
-    return { ...summary, title, fields };
+    const fields = aboutConversations(toolName, args, t) ?? readable(summary, action?.detail, args);
+    return { ...summary, title, fields: withFiles(fields, args, t) };
   });
 }
 
 /** The things an agent asks to do, in the language on the screen. */
-export function useRequest(content: unknown): ApprovalSummary[] {
+export function useRequest(content: unknown): RequestSummary[] {
   const { t, i18n } = useTranslation();
   const { language } = i18n;
   const servers = useServerList();

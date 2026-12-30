@@ -12,7 +12,10 @@
       "when": "Πότε"
     },
     "lines_one": "{{count}} γραμμή",
-    "lines_other": "{{count}} γραμμές"
+    "lines_other": "{{count}} γραμμές",
+    "empty": "Κενό",
+    "files_one": "{{count}} αρχείο",
+    "files_other": "{{count}} αρχεία"
   },
   "approvalSummary": {
     "generic": "Ο agent ζητά την έγκρισή σου",

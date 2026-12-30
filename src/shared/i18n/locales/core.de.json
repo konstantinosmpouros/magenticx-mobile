@@ -12,7 +12,10 @@
       "when": "Wann"
     },
     "lines_one": "{{count}} Zeile",
-    "lines_other": "{{count}} Zeilen"
+    "lines_other": "{{count}} Zeilen",
+    "empty": "Leer",
+    "files_one": "{{count}} Datei",
+    "files_other": "{{count}} Dateien"
   },
   "approvalSummary": {
     "generic": "Der Agent bittet um deine Freigabe",

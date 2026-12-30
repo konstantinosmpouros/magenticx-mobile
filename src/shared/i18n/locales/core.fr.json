@@ -12,7 +12,10 @@
       "when": "Quand"
     },
     "lines_one": "{{count}} ligne",
-    "lines_other": "{{count}} lignes"
+    "lines_other": "{{count}} lignes",
+    "empty": "Vide",
+    "files_one": "{{count}} fichier",
+    "files_other": "{{count}} fichiers"
   },
   "approvalSummary": {
     "generic": "L’agent demande votre approbation",

@@ -12,7 +12,10 @@
       "when": "Cuándo"
     },
     "lines_one": "{{count}} línea",
-    "lines_other": "{{count}} líneas"
+    "lines_other": "{{count}} líneas",
+    "empty": "Vacío",
+    "files_one": "{{count}} archivo",
+    "files_other": "{{count}} archivos"
   },
   "approvalSummary": {
     "generic": "El agente te pide aprobación",

@@ -3,7 +3,16 @@ import { useLocalSearchParams } from "expo-router";
 
 import { ReadScreen } from "@/features/approvals/components/ReadScreen";
 
+type Params = { id: string; at: string; field: string; file?: string };
+
 export default function ApprovalTextRoute() {
-  const { id = "", at, field } = useLocalSearchParams<{ id: string; at: string; field: string }>();
-  return <ReadScreen requestId={id} at={Number(at)} field={Number(field)} />;
+  const { id = "", at, field, file } = useLocalSearchParams<Params>();
+  return (
+    <ReadScreen
+      requestId={id}
+      at={Number(at)}
+      field={Number(field)}
+      file={file === undefined ? undefined : Number(file)}
+    />
+  );
 }

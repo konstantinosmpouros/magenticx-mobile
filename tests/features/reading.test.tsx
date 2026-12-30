@@ -69,3 +69,30 @@ it("keeps every letter of a file, however long its lines are", () => {
   expect(beginningOf({ kind: "prose", value: packed })).toMatchObject({ lines: 3 });
   expect(beginningOf({ kind: "prose", value: "short" })).toBeNull();
 });
+
+it("opens the files of a push: how many, then their names, then what is in one", async () => {
+  const files = ["a.ts", "b.ts"].map((path) => ({ path, content: `${path} begins\nends` }));
+  ask("push_files", { branch: "main", files });
+  const { unmount } = await render(<ApprovalScreen requestId="ask" />);
+  await fireEvent.press(screen.getByRole("button", { name: /2 files, 4 lines/ }));
+  const params = { id: "ask", at: 0, field: 1 };
+  expect(mockPush).toHaveBeenLastCalledWith({ pathname: "/approvals/text", params });
+  await unmount();
+
+  await render(<ReadScreen requestId="ask" at={0} field={1} />);
+  await fireEvent.press(screen.getByRole("button", { name: /b\.ts/ }));
+  expect(mockPush).toHaveBeenLastCalledWith({
+    pathname: "/approvals/text",
+    params: { ...params, file: 1 },
+  });
+  await screen.rerender(<ReadScreen requestId="ask" at={0} field={1} file={1} />);
+  expect(screen.getByText("b.ts begins")).toBeTruthy();
+});
+
+it("does not open files it cannot show", async () => {
+  const packed = "JVBERi0xLjQK".repeat(1024);
+  ask("send", { attachments: [{ filename: "a.pdf", content: packed }] });
+  await render(<ApprovalScreen requestId="ask" />);
+  expect(screen.getByText(/a\.pdf/)).toBeTruthy();
+  expect(screen.queryByRole("button", { name: /a\.pdf/ })).toBeNull();
+});

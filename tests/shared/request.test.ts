@@ -53,23 +53,23 @@ it("reads an email that arrives inside other values as rows, and leaves nothing 
   };
   expect((await asked("outlook__send-mail", { body })).said).toEqual([
     ["Subject", "Offer"],
-    ["Content type", "text"],
-    ["Content", text],
+    ["Body", text],
     ["To recipients", "maria@example.com"],
     // It can mean "clear them", so it is said.
-    ["Cc recipients", "[]"],
+    ["Cc recipients", "Empty"],
   ]);
 });
 
 it("says where a value belongs, without the names that say nothing", async () => {
   const at = (dateTime: string) => ({ dateTime, timeZone: "UTC" });
-  const event = { eventId: "e1", body: { start: at("10:00"), end: at("11:00"), isAllDay: false } };
+  const event = {
+    eventId: "e1",
+    body: { start: at("2027-01-08T10:00:00"), end: at("2027-01-08T11:00:00"), isAllDay: false },
+  };
   expect((await asked("outlook__update-calendar-event", event)).said).toEqual([
     ["Event id", "e1"],
-    ["Start", "10:00"],
-    ["Start · Time zone", "UTC"],
-    ["End", "11:00"],
-    ["End · Time zone", "UTC"],
+    ["Start", expect.stringMatching(/January 8, 2027 at 10:00\sAM \(UTC\)$/)],
+    ["End", expect.stringMatching(/January 8, 2027 at 11:00\sAM \(UTC\)$/)],
     ["Is all day", "No"],
   ]);
   const move = { messageId: "m1", body: { DestinationId: "archive" } };
@@ -137,6 +137,42 @@ it("draws a number as any other value, and code as code", async () => {
   const { result } = await renderHook(() => useRequest(content));
   expect(result.current[0].fields).toMatchObject([
     { kind: "text", value: "5", mono: false },
-    { kind: "text", value: "{}", mono: true },
+    { kind: "text", value: "Empty" },
+  ]);
+});
+
+it("says how many files and lines a push has, not each of them", async () => {
+  const files = [1, 2, 3].map((at) => ({ path: `src/${at}.ts`, content: "a line\n".repeat(1000) }));
+  expect((await asked("push_files", { branch: "main", files })).said).toEqual([
+    ["Branch", "main"],
+    ["Files", "3 files, 3000 lines"],
+  ]);
+});
+
+it("shows only the new recipient of a changed draft, in every language", async () => {
+  await showLanguage("el");
+  const item = { kind: "draft", arg: "draftId", title: "Trip", from: "", to: "old@example.com" };
+  const action = {
+    name: "update_draft",
+    args: { draftId: "1", to: ["new@example.com"] },
+    description: `Tool execution requires approval\n\nTool: update_draft\nItem: ${JSON.stringify(item)}`,
+  };
+  const content = { value: { action_requests: [action] } };
+  const { result } = await renderHook(() => useRequest(content));
+  const said = result.current[0].fields.map(({ value }) => value);
+  expect(said).toEqual(["Trip", "new@example.com"]);
+});
+
+it("names the part a value belongs to, and keeps a short list beside its name", async () => {
+  const args = {
+    criteria: { from: "news@example.com", hasAttachment: false },
+    urls: ["https://example.com/one/page", "https://example.com/another/page"],
+  };
+  const content = { value: { action_requests: [{ name: "gmail__create_filter", args }] } };
+  const { result } = await renderHook(() => useRequest(content));
+  expect(result.current[0].fields).toMatchObject([
+    { group: "Criteria", label: "From", value: "news@example.com" },
+    { group: "Criteria", label: "Has attachment", value: "No" },
+    { kind: "text", label: "Urls", value: args.urls.join("\n") },
   ]);
 });

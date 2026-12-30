@@ -81,12 +81,12 @@
     "platejs",
     "shiki"
   ],
-  "commit": "07cdf42bff7a680b331c91781c6569a8c4e047c3",
+  "commit": "6126a1e3b34e935ec4644fdb471c7652b708da93",
   "files": {
     "src/core/platform/features/chat/lib/agentCommandTurns.ts": "b7e8e1a9ba611cb4990f801bef0b75d241d8bd545fc19f9d51cb6dd3d026298a",
     "src/core/platform/features/chat/lib/agentTalk.ts": "4403837c3942c3d7b7575e14ac45df4f8d904c040bd72dbb12e96178fff8b6e6",
     "src/core/platform/features/chat/lib/answerSources.ts": "a1a8ace0d0066783a64fe094b0a4691544b3afcb636274e84f9a6e8cd614dab4",
-    "src/core/platform/features/chat/lib/approvalActions.ts": "093b596f3c740d5986de8f88847becfcd0a98248f93674555e6e4dcebfddffe4",
+    "src/core/platform/features/chat/lib/approvalActions.ts": "6473cfe1618f5fd3e59d231112ad59ae44f425f0768ccea052630a9f5f908915",
     "src/core/platform/features/chat/lib/approvalPresentation.ts": "3d0c1ae71886fdf1b0dd00ad986952df81a40003b7eccca42906bf7bea0bf737",
     "src/core/platform/features/chat/lib/contextUsage.ts": "f9678aa9a72dd1d1e130dc9c1b635a7d8ecc6ee3dd1efd48bd6ade0717cbd5f0",
     "src/core/platform/features/chat/lib/conversationTools.ts": "42d9a21011314544fc1ba2a1a39b820b897a44cb797f9abb7f4a21ca6f83548b",
@@ -108,7 +108,7 @@
     "src/core/platform/features/chat/lib/workflowBuilds.ts": "3df16428ec486d57ab46b8a91dfe2a0690facd7382177e84d504c883fdcc06c7",
     "src/core/platform/features/inference/agui.ts": "1eac592aa6a6c21af9a621baaaa8b226a7e40144ecc72e609e8d019e77d1182b",
     "src/core/platform/features/inference/decisionsInFlight.ts": "ebe264eac321c08d76e07bbc0ea89344be8096ac809fde5f43e0c238bc831f2c",
-    "src/core/platform/features/inference/hitl.ts": "355f308574d49c7c969d35e109e0936e90199c65db0021465ff906024b9ba61a",
+    "src/core/platform/features/inference/hitl.ts": "e4e6b2773834139c8d7344833abd0bb4ad93862bc65068cc60b0d005c846d91e",
     "src/core/platform/features/inference/planTiming.ts": "8cff92f032a5034f9c1267f6f3dede95f6614eb46a34ebf0f91d3484a5876112",
     "src/core/platform/features/inference/runState.ts": "fe1fd0a91df9895f6b2f7fd02ade00ee3354859eb9aec637b63d0c6c3b2d8338",
     "src/core/platform/features/inference/runTiming.ts": "30be566d51ba129dfbfe1e48cda7da13bafa908e99d2da8092dff9d378747696",
