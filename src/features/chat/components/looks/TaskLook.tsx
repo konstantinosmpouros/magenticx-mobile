@@ -13,12 +13,12 @@ import {
 } from "@/core";
 import { useTheme } from "@/shared/theme/useTheme";
 import { TOUCH } from "@/shared/theme/tokens";
-import { toast } from "@/shared/ui/toast";
 import { Txt } from "@/shared/ui/Txt";
 import { ApprovalCard, QuestionCard } from "@/shared/ui/waiting";
-import { stopTask, useTasks, useWorkspace, viewTask } from "@/shared/workspace";
+import { useTasks, useWorkspace, viewTask } from "@/shared/workspace";
 
 import { drawnBlocks, workedFor } from "../../answer";
+import { useStopTask } from "../../hooks/useStopTask";
 import { AnswerText, StoryBlocks } from "../AnswerBlocks";
 import { Asked } from "../Asked";
 import { TaskCard } from "../HelperCard";
@@ -42,6 +42,7 @@ export function TaskLook({ conversationId, taskId, onLeave }: TaskLookProps) {
     if (focused) return viewTask(conversationId, taskId);
   }, [focused, conversationId, taskId]);
 
+  const stop = useStopTask(conversationId, taskId);
   const task = tree?.tasks[taskId];
   if (!tree || !task) return <Txt color="muted">{t("load.loading")}</Txt>;
   const status = taskDisplayStatus(tree, taskId);
@@ -56,9 +57,6 @@ export function TaskLook({ conversationId, taskId, onLeave }: TaskLookProps) {
   const inside = (taskChildrenIndex(tree).get(taskId) ?? []).filter(
     (one) => !known.has(one.taskId),
   );
-  const stop = async () => {
-    if (!(await stopTask(conversationId, taskId))) toast(t("manage.problem.failed"));
-  };
   return (
     <Parts>
       {status ? (
@@ -95,7 +93,7 @@ export function TaskLook({ conversationId, taskId, onLeave }: TaskLookProps) {
       {canStopTask(status) ? (
         <Pressable
           accessibilityRole="button"
-          onPress={() => void stop()}
+          onPress={stop}
           style={({ pressed }) => [
             styles.stop,
             { borderColor: colors.ink, opacity: pressed ? 0.5 : 1 },

@@ -6,6 +6,7 @@ import { StyleSheet, View } from "react-native";
 import {
   groupHasRunningTask,
   hideUnclosedCitationMarker,
+  isMessageNotice,
   isTaskSettled,
   prepareStreamingMarkdown,
   splitWorkedBlocks,
@@ -19,18 +20,18 @@ import { Txt } from "@/shared/ui/Txt";
 import { useTasks } from "@/shared/workspace";
 
 import { drawnBlocks, workedLine } from "../answer";
-import { useEnded, useHeard } from "../hooks/useHeard";
+import { useHeard } from "../hooks/useHeard";
 import { Sources } from "../hooks/useSources";
 import { usePlace } from "../look";
 import { cited } from "../sources";
 import { ChartBlockView } from "./ChartBlockView";
 import { FileCard } from "./FileCard";
-import { HelperCard, TaskCard, titled } from "./HelperCard";
+import { HelperCard, TaskCard } from "./HelperCard";
 import { ResearchCard } from "./ResearchCard";
 import { sourceChip } from "./SourceChip";
 import { EndedRow, StartedRow } from "./StartedRow";
 import { Steps } from "./Steps";
-import { Received, Talk } from "./TalkRow";
+import { Received, Report, Talk } from "./TalkRow";
 import { webPicture } from "./WebPicture";
 import { WorkBlock } from "./WorkBlock";
 import { WorkLine } from "./WorkLine";
@@ -46,17 +47,28 @@ export function AnswerBlocks({ timeline, running }: AnswerBlocksProps) {
   const waits = useTasks(({ trees }) =>
     groupHasRunningTask(trees[conversationId]?.tasks, messageId ? [messageId] : []),
   );
-  const ended = useEnded(conversationId, messageId);
-  const blocks = [...useHeard(conversationId, messageId), ...drawnBlocks(timeline, running)];
+  const blocks = drawnBlocks(timeline, running);
   const split = running || waits ? null : splitWorkedBlocks(blocks, true);
   const shown = split ? split.final.map((index) => blocks[index]) : blocks;
   return (
     <>
-      {ended ? <EndedRow {...ended} /> : null}
+      <Heard />
       {split ? <WorkLine label={workedLine(timeline, t)} /> : null}
       <Blocks blocks={shown} timeline={timeline} running={running} />
     </>
   );
+}
+
+/** What the agent goes on from, when it was not the person who wrote. */
+function Heard() {
+  const { conversationId, messageId } = usePlace();
+  const notice = useHeard(conversationId, messageId);
+  if (!notice) return null;
+  // It works on: this is not its end.
+  if (isMessageNotice(notice))
+    return notice.text ? <Received {...notice} sender="subagent" text={notice.text} /> : null;
+  if (notice.conversationId) return <EndedRow id={notice.conversationId} notice={notice} />;
+  return <Report {...notice} />;
 }
 
 type BlocksProps = AnswerBlocksProps & {
@@ -161,13 +173,10 @@ function BlockView({ block, after, alone, timeline, running, steps = false }: Bl
 
 /** Work in the background came to its end. One that another sub-agent started is that one's concern: its card says it. */
 function Ended({ block }: { block: Extract<TimelineBlock, { kind: "task_settled" }> }) {
-  const { t } = useTranslation();
   const { conversationId } = usePlace();
   const deeper = useTasks(({ trees }) => trees[conversationId]?.tasks[block.taskId]?.parentTaskId);
   if (deeper || !isTaskSettled(block.status)) return null;
-  const how =
-    block.status === "success" ? "done" : block.status === "error" ? "failed" : "cancelled";
-  return <Quiet text={`${titled(block.name)}: ${t(`helper.${how}`)}`} />;
+  return <Report {...block} />;
 }
 
 /** Something that happened on the way, which asks for nothing. */

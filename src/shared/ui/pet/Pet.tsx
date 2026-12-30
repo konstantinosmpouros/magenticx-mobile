@@ -35,6 +35,8 @@ export type PetProps = {
   hidden?: boolean;
   /** Shown no larger than a button, whatever its `size`: its liquid is drawn less often. */
   small?: boolean;
+  /** It holds its mood without moving: what it stands for is over. */
+  held?: boolean;
 };
 
 /** The dock takes this long at most to carry the pet out of sight. */
@@ -61,8 +63,10 @@ export function Pet({
   carried = false,
   hidden = false,
   small = false,
+  held = false,
 }: PetProps) {
-  const still = useReducedMotion();
+  const reduced = useReducedMotion();
+  const still = reduced || held;
   const gone = useGone(hidden);
   const running = useAppInFront() && !still && !gone;
   const motion = usePetMotion(state, { still, running, carried, small });

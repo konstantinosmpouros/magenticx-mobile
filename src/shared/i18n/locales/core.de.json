@@ -301,7 +301,8 @@
       "workflow_read": "Einen Workflow lesen",
       "workflow_tools": "Tools für den Workflow finden",
       "write_file": "Eine Datei schreiben",
-      "write_todos": "Aufgabenliste aktualisieren"
+      "write_todos": "Aufgabenliste aktualisieren",
+      "check_subagent": "In die Sitzung eines Subagents schauen"
     },
     "personalities": {
       "default": {
@@ -442,5 +443,18 @@
       "charts": "Diagramme",
       "skills": "Skills"
     }
+  },
+  "subagentCard": {
+    "typing": "Schreibt"
+  },
+  "agentMap": {
+    "writing": "Schreibt seine Antwort",
+    "starting": "Fängt gerade an"
+  },
+  "agentDuration": {
+    "lessThanSecond": "<1 s",
+    "s": "{{s}} s",
+    "ms": "{{m}} min {{s}} s",
+    "hm": "{{h}} h {{m}} min"
   }
 }

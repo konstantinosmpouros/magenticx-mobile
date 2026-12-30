@@ -2,6 +2,7 @@
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
 
 import {
+  applyTaskActivity,
   createTaskTree,
   createTimeline,
   finalizeTimeline,
@@ -27,6 +28,19 @@ jest.mock("@/core", () => ({
   ...jest.requireActual("@/core"),
   requestJson: (...asked: unknown[]) => mockLoad(...asked),
 }));
+
+const mockStop = jest.fn(async (..._task: string[]) => true);
+jest.mock("@/shared/workspace", () => ({
+  ...jest.requireActual("@/shared/workspace"),
+  stopTask: (...task: string[]) => mockStop(...task),
+}));
+/** The person's MCP servers. */
+let mockServers: object | null = null;
+jest.mock("@/shared/servers", () => ({
+  ...jest.requireActual("@/shared/servers"),
+  useServerList: () => mockServers,
+}));
+const GITHUB = { servers: [{ id: "g", name: "GitHub", tools: [{ name: "list_commits" }] }] };
 
 const AT = Date.UTC(2026, 11, 23, 9);
 const custom = (name: string, value: object) => ({ type: "CUSTOM", name, value, timestamp: AT });
@@ -89,6 +103,7 @@ async function show(events: Record<string, unknown>[], more: Partial<AgentMessag
 beforeEach(() => {
   jest.useFakeTimers();
   mockLoad.mockReset().mockRejectedValue(new Error("Nobody answers"));
+  mockServers = null;
   startI18n();
   useSession.setState({ user: { id: "u1" } as never });
   showSample();
@@ -196,15 +211,18 @@ it("leaves a plain answer without a line about work", async () => {
 
 const heard = (sender: "parent" | "subagent", text: string) =>
   custom("TASK_MESSAGE", { message_id: text, task_id: "r1", name: "researcher", sender, text });
-/** As the platform's `check_session` writes it. */
-const SESSION = `Researcher is running. 7 steps so far, 2 of them tool runs.
+/** As the platform's `check_subagent` writes it. */
+const SESSION = `Researcher is running. 7 actions so far, 3 of them tool runs.
 <session>
 [1] received: Three days in Rome.
-[2] said: Let me think.
+[2] thought: Let me think.
 [3] tool read_file {"file_path": "/rome.md"}
   result: The secret of the file
 [4] tool web_search {"query": "day 2"}
   error: timed out
+[5] tool list_commits {"repo": "rome"}
+  result: (1,234 characters)
+[6] said: Nearly there.
 </session>`;
 const helpers = (...tasks: { id: string; name: string; parent?: string; status?: string }[]) =>
   useTasks.setState({
@@ -213,7 +231,7 @@ const helpers = (...tasks: { id: string; name: string; parent?: string; status?:
         createTaskTree("bill"),
         tasks.map(({ id, name, parent = null, status = "running" }) => ({
           ...{ taskId: id, conversationId: "bill", parentTaskId: parent, name, status },
-          description: `The work of ${name}`,
+          ...{ startedAt: null, settledAt: null, description: `The work of ${name}` },
         })) as never,
         0,
         AT,
@@ -241,27 +259,117 @@ it("shows what agents say to each other on a line that opens, and leads to the o
 
 it("opens a look into another agent's work to what it did, without its thoughts and results", async () => {
   helpers({ id: "r1", name: "researcher" });
-  await show(call("check_session", { task_id: "r1" }, SESSION), { running: true });
-  await fireEvent.press(screen.getByLabelText("Looked into the session of Researcher, 7 steps"));
+  mockServers = GITHUB;
+  await show(call("check_subagent", { task_id: "r1", show: "tools" }, SESSION), { running: true });
+  await fireEvent.press(screen.getByLabelText("Checked on Researcher, 4 actions"));
   expect(screen.getByText("Received a message")).toBeTruthy();
   expect(screen.getByText("Read rome.md")).toBeTruthy();
-  expect(screen.getByText("Search the web for “day 2”, Not completed")).toBeTruthy();
-  expect(screen.queryByText(/Let me think|secret/)).toBeNull();
+  expect(screen.getByText("Search the web for “day 2”, Failed")).toBeTruthy();
+  // A connector's tool by its service and its name in words.
+  expect(screen.getByText("GitHub · List commits")).toBeTruthy();
+  expect(screen.queryByText(/Let me think|Nearly|secret|characters/)).toBeNull();
 });
 
-it("begins with the message that woke the agent up, and never takes it for an end", async () => {
-  helpers({ id: "r1", name: "researcher" });
+/** The platform's note over the answer. */
+const wokenBy = (more: object) => {
   const notice = { taskId: "r1", name: "researcher", status: "running", durationMs: null };
   const tree = [
-    { id: "n1", kind: "task_notification", taskNotice: { ...notice, text: "June or July?" } },
+    { id: "n1", kind: "task_notification", taskNotice: { ...notice, ...more } },
     { id: "bill-answer", parentMessageId: "n1" },
   ];
   useWorkspace.setState(({ conversations }) => ({
     conversations: { bill: { ...conversations.bill, tree: tree as never } },
   }));
-  await show([say("July is hot.")], { running: true });
+};
+
+it("begins with the message that woke the agent up, and never takes it for an end", async () => {
+  helpers({ id: "r1", name: "researcher" });
+  wokenBy({ text: "June or July?" });
+  await show([say("July is hot.")]);
   expect(screen.getByLabelText("Received message from Researcher, June or July?")).toBeTruthy();
-  expect(screen.queryByText(/^Researcher: /)).toBeNull();
+  expect(screen.queryByText(/report|Worked/)).toBeNull();
+});
+
+it("begins with the report of the one that finished, in plain words until it is opened", async () => {
+  helpers({ id: "r1", name: "researcher", status: "success" });
+  wokenBy({ status: "success", text: "## Rome\n\n**July** is [hot](https://a.b)." });
+  await show([say("Go in May.")]);
+  const row = screen.getByLabelText(/^Received report from Researcher, Rome\s+July is hot\.$/);
+  await fireEvent.press(row);
+  expect(screen.getByText("Rome")).toBeTruthy();
+  await fireEvent.press(screen.getAllByText("Researcher")[0]);
+  expect(screen.getByText("The work of researcher")).toBeTruthy();
+});
+
+it("says on a line alone that one failed, was stopped, or left no report", async () => {
+  helpers({ id: "r1", name: "researcher", status: "success" });
+  const ended = (task_id: string, status: string, name: string) =>
+    custom("TASK_SETTLED_INLINE", { task_id, name, status });
+  await show(
+    [
+      ended("a", "error", "writer"),
+      ended("b", "cancelled", "critic"),
+      ended("r1", "success", "researcher"),
+    ],
+    { running: true },
+  );
+  expect(screen.getByLabelText("Writer failed")).toBeTruthy();
+  expect(screen.getByLabelText("Critic was stopped")).toBeTruthy();
+  expect(screen.getByLabelText("Received report from Researcher")).toBeTruthy();
+});
+
+it("says on a sub-agent's card what it does now, and stops it from there", async () => {
+  helpers({ id: "r1", name: "researcher" });
+  mockServers = GITHUB;
+  const does = (activity: Parameters<typeof applyTaskActivity>[2]) =>
+    act(async () =>
+      useTasks.setState(({ trees }) => ({
+        trees: { bill: applyTaskActivity(trees.bill, "r1", activity) },
+      })),
+    );
+  const launched = { task_id: "r1", name: "researcher", description: "Find a month" };
+  await show([custom("TASK_LAUNCHED", { ...launched, action: "start" })], { running: true });
+  // Until its first action it is known by what it was asked.
+  expect(screen.getByLabelText("Researcher, Find a month")).toBeTruthy();
+  await does({ kind: "tool", name: "list_commits", args: {} });
+  expect(screen.getByLabelText("Researcher, Using GitHub · List commits")).toBeTruthy();
+  await does({ kind: "writing" });
+  expect(screen.getByLabelText("Researcher, Typing")).toBeTruthy();
+  await fireEvent.press(screen.getByLabelText("Stop Researcher"));
+  expect(mockStop).toHaveBeenCalledWith("bill", "r1");
+});
+
+it("leaves an agreed start to the card of the one that started, and keeps a refused one", async () => {
+  const starts = (id: string, decision: string, ...names: string[]) => [
+    { type: "THINKING_START", timestamp: AT },
+    custom("HITL_INTERRUPT", {
+      thread_id: "t",
+      interrupt: {
+        id,
+        value: {
+          action_requests: names.map((name) => ({
+            name,
+            args: { agent_name: "researcher", description: "Rome", command: "ls" },
+          })),
+        },
+      },
+    }),
+    custom("BRIDGE_HITL_RESOLVED", { interrupt_id: id, decision, reason: null, decisions: null }),
+    { type: "THINKING_END", timestamp: AT },
+  ];
+  expect(kinds(starts("a", "approve", "start_async_task"))).toEqual([]);
+  expect(kinds(starts("b", "reject", "start_async_task"))).toEqual(["thinking"]);
+  const why = "User rejected the tool call for `start_async_task` with reason: No.";
+  const [begin, ...refused] = starts("d", "reject", "start_async_task");
+  const attempt = call("start_async_task", { agent_name: "researcher" }, why);
+  await show([begin, ...attempt.slice(1, -1), ...refused, say("As you wish.")]);
+  await fireEvent.press(screen.getByText(/^Worked/));
+  expect(screen.getAllByLabelText(/declined/)).toHaveLength(1);
+  expect(screen.queryByText(/start_async_task/)).toBeNull();
+  await screen.unmount();
+  await show([...starts("c", "approve", "start_async_task", "execute"), say("Done.")]);
+  await fireEvent.press(screen.getByText(/^Worked/));
+  expect(screen.getByLabelText("Run a shell command, You approved")).toBeTruthy();
 });
 
 /** A conversation the agent began, as the list has it. */
@@ -346,8 +454,8 @@ it("tells the end only of a sub-agent the agent itself started", async () => {
   const ended = (id: string, name: string) =>
     custom("TASK_SETTLED_INLINE", { task_id: id, name, status: "success" });
   await show([ended("r1", "researcher"), ended("c1", "checker")], { running: true });
-  expect(screen.getByText("Researcher: Done")).toBeTruthy();
-  expect(screen.queryByText("Checker: Done")).toBeNull();
+  expect(screen.getByLabelText("Received report from Researcher")).toBeTruthy();
+  expect(screen.queryByLabelText(/Checker/)).toBeNull();
 });
 
 it("counts what was done, and reads an old conversation's names the same", async () => {
@@ -394,7 +502,8 @@ it("counts each stretch of steps for itself, and opens the one that is asked for
 it("opens each sub-agent as itself, three deep, under the names of those above it", async () => {
   const task = (id: string, name: string, parent: string | null) => ({
     ...{ taskId: id, conversationId: "bill", parentTaskId: parent, name, status: "success" },
-    ...{ description: "Test the chain.", resultPreview: `The ${name}'s words.` },
+    ...{ startedAt: null, settledAt: null, description: "Test the chain." },
+    ...{ resultPreview: `The ${name}'s words.` },
   });
   const tree = hydrateTaskTree(
     createTaskTree("bill"),
@@ -414,9 +523,9 @@ it("opens each sub-agent as itself, three deep, under the names of those above i
   await fireEvent.press(screen.getByText(/^Worked/));
   await fireEvent.press(screen.getByText("Coordinator"));
   expect(screen.getByText("The coordinator's words.")).toBeTruthy();
-  await fireEvent.press(screen.getByLabelText("Analyst, Test the chain."));
+  await fireEvent.press(screen.getByLabelText("Analyst, Done"));
   expect(screen.getByText("The analyst's words.")).toBeTruthy();
-  await fireEvent.press(screen.getByLabelText("Checker, Test the chain."));
+  await fireEvent.press(screen.getByLabelText("Checker, Done"));
   expect(screen.getByText("The checker's words.")).toBeTruthy();
   expect(screen.getByText("Coordinator › Analyst")).toBeTruthy();
   expect(screen.queryByText("The analyst's words.")).toBeNull();

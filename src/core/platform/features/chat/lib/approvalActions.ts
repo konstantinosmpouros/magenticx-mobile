@@ -491,6 +491,13 @@ const conversationPresented = (tool: string, args: ToolArgs): Presented => {
   };
 };
 
+const subagentCheck = (a: ToolArgs): Presented => ({
+  icon: ScanSearch,
+  tone: "neutral",
+  verb: i18n.t("chat:approvalAction.checkSession"),
+  meta: [shortId(str(a, "task_id"))].filter(Boolean),
+});
+
 const BUILT_IN: Record<string, (a: ToolArgs) => Presented> = {
   write_file: (a) => {
     const path = str(a, "file_path");
@@ -601,12 +608,9 @@ const BUILT_IN: Record<string, (a: ToolArgs) => Presented> = {
     meta: [str(a, "to") === PARENT_AGENT ? "" : shortId(str(a, "to"))].filter(Boolean),
     detail: markdown(str(a, "message")),
   }),
-  check_session: (a) => ({
-    icon: ScanSearch,
-    tone: "neutral",
-    verb: i18n.t("chat:approvalAction.checkSession"),
-    meta: [shortId(str(a, "task_id"))].filter(Boolean),
-  }),
+  check_subagent: subagentCheck,
+  // Its earlier name, in saved conversations.
+  check_session: subagentCheck,
   update_async_task: (a) => ({
     icon: Bot,
     tone: "info",

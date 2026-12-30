@@ -608,12 +608,13 @@
     "pending": "Iniciando",
     "running": "Trabajando",
     "awaiting_approval": "Necesita tu aprobación",
-    "waiting_children": "Sus propios subagentes están trabajando",
+    "waiting_children": "Esperando a sus subagentes",
     "waiting_parent": "Esperando respuesta",
     "stopping": "Deteniendo",
     "done": "Hecho",
-    "failed": "No completado",
-    "cancelled": "Detenido"
+    "failed": "Ha fallado",
+    "cancelled": "Detenido",
+    "stop": "Detener {{name}}"
   },
   "talk": {
     "from": {
@@ -626,12 +627,17 @@
       "main": "Mensaje al <who>agente principal</who>",
       "any": "Mensaje a <who>otro agente</who>"
     },
-    "looked": {
-      "named": "Consultó la sesión de <who>{{name}}</who>",
-      "any": "Consultó la sesión de <who>un subagente</who>"
+    "settled": {
+      "success": "Informe recibido de <who>{{name}}</who>",
+      "error": "<who>{{name}}</who> ha fallado",
+      "cancelled": "<who>{{name}}</who> se ha detenido"
     },
-    "steps_one": "{{count}} paso",
-    "steps_other": "{{count}} pasos",
+    "looked": {
+      "named": "Revisó a <who>{{name}}</who>",
+      "any": "Revisó a <who>un subagente</who>"
+    },
+    "actions_one": "{{count}} acción",
+    "actions_other": "{{count}} acciones",
     "received": "Recibió un mensaje",
     "sent": "Envió un mensaje"
   },

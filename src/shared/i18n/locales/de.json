@@ -608,12 +608,13 @@
     "pending": "Startet",
     "running": "Arbeitet",
     "awaiting_approval": "Braucht deine Freigabe",
-    "waiting_children": "Seine eigenen Subagents arbeiten",
+    "waiting_children": "Wartet auf seine Subagents",
     "waiting_parent": "Wartet auf Antwort",
     "stopping": "Wird gestoppt",
     "done": "Fertig",
-    "failed": "Nicht abgeschlossen",
-    "cancelled": "Gestoppt"
+    "failed": "Fehlgeschlagen",
+    "cancelled": "Gestoppt",
+    "stop": "{{name}} stoppen"
   },
   "talk": {
     "from": {
@@ -626,12 +627,17 @@
       "main": "Nachricht an den <who>Hauptagent</who>",
       "any": "Nachricht an <who>einen anderen Agent</who>"
     },
-    "looked": {
-      "named": "Hat in die Sitzung von <who>{{name}}</who> geschaut",
-      "any": "Hat in die Sitzung <who>eines Subagents</who> geschaut"
+    "settled": {
+      "success": "Bericht erhalten von <who>{{name}}</who>",
+      "error": "<who>{{name}}</who> ist fehlgeschlagen",
+      "cancelled": "<who>{{name}}</who> wurde gestoppt"
     },
-    "steps_one": "{{count}} Schritt",
-    "steps_other": "{{count}} Schritte",
+    "looked": {
+      "named": "Hat <who>{{name}}</who> überprüft",
+      "any": "Hat <who>einen Subagent</who> überprüft"
+    },
+    "actions_one": "{{count}} Aktion",
+    "actions_other": "{{count}} Aktionen",
     "received": "Hat eine Nachricht erhalten",
     "sent": "Hat eine Nachricht gesendet"
   },

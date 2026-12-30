@@ -301,7 +301,8 @@
       "workflow_read": "Ανάγνωση ροής εργασίας",
       "workflow_tools": "Εύρεση εργαλείων για τη ροή εργασίας",
       "write_file": "Εγγραφή αρχείου",
-      "write_todos": "Ενημέρωση της λίστας εργασιών"
+      "write_todos": "Ενημέρωση της λίστας εργασιών",
+      "check_subagent": "Έλεγχος του session ενός sub-agent"
     },
     "personalities": {
       "default": {
@@ -442,5 +443,18 @@
       "charts": "Γραφήματα",
       "skills": "Δεξιότητες"
     }
+  },
+  "subagentCard": {
+    "typing": "Πληκτρολογεί"
+  },
+  "agentMap": {
+    "writing": "Γράφει την απάντησή του",
+    "starting": "Μόλις ξεκίνησε"
+  },
+  "agentDuration": {
+    "lessThanSecond": "<1δ",
+    "s": "{{s}}δ",
+    "ms": "{{m}}λ {{s}}δ",
+    "hm": "{{h}}ώ {{m}}λ"
   }
 }

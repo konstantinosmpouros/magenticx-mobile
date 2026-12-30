@@ -32,7 +32,7 @@ export type PetMotion = {
   time: SharedValue<number>;
   pose: SharedValue<PetPose>;
   liquid: SharedValue<LiquidFrame>;
-  /** Reduced motion: each state's pose, held. */
+  /** Reduced motion, or a pet that is held: each state's pose, without its loops. */
   still: boolean;
 };
 
@@ -58,7 +58,7 @@ function liquidOf(pose: PetPose, phase: number, at: number): LiquidFrame {
 }
 
 type PetMotionOptions = {
-  /** Reduced motion. */
+  /** Reduced motion, or held. */
   still: boolean;
   running: boolean;
   carried: boolean;
@@ -118,9 +118,11 @@ export function usePetMotion(
   useEffect(() => {
     target.set(poseOf(state, carried));
     if (!still) return;
+    // The start of every loop: it would otherwise hold in the middle of a hop.
+    time.set(0);
     pose.set(poseOf(state, carried));
     liquid.set(liquidOf(poseOf(state, carried), 0, 0));
-  }, [state, still, carried, target, pose, liquid]);
+  }, [state, still, carried, time, target, pose, liquid]);
 
   return { time, pose, liquid, still };
 }

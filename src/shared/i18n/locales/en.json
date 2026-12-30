@@ -608,12 +608,13 @@
     "pending": "Starting",
     "running": "Working",
     "awaiting_approval": "Needs your approval",
-    "waiting_children": "Its own sub-agents are working",
+    "waiting_children": "Waiting for its sub-agents",
     "waiting_parent": "Waiting for a reply",
     "stopping": "Stopping",
     "done": "Done",
-    "failed": "Not completed",
-    "cancelled": "Stopped"
+    "failed": "Failed",
+    "cancelled": "Stopped",
+    "stop": "Stop {{name}}"
   },
   "talk": {
     "from": {
@@ -626,12 +627,17 @@
       "main": "Message to <who>the main agent</who>",
       "any": "Message to <who>another agent</who>"
     },
-    "looked": {
-      "named": "Looked into the session of <who>{{name}}</who>",
-      "any": "Looked into the session of <who>a sub-agent</who>"
+    "settled": {
+      "success": "Received report from <who>{{name}}</who>",
+      "error": "<who>{{name}}</who> failed",
+      "cancelled": "<who>{{name}}</who> was stopped"
     },
-    "steps_one": "{{count}} step",
-    "steps_other": "{{count}} steps",
+    "looked": {
+      "named": "Checked on <who>{{name}}</who>",
+      "any": "Checked on <who>a sub-agent</who>"
+    },
+    "actions_one": "{{count}} action",
+    "actions_other": "{{count}} actions",
     "received": "Received a message",
     "sent": "Sent a message"
   },

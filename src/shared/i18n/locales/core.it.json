@@ -301,7 +301,8 @@
       "workflow_read": "Leggi un flusso di lavoro",
       "workflow_tools": "Trova strumenti per il flusso",
       "write_file": "Scrivi un file",
-      "write_todos": "Aggiorna l'elenco delle attività"
+      "write_todos": "Aggiorna l'elenco delle attività",
+      "check_subagent": "Controlla la sessione di un sotto-agente"
     },
     "personalities": {
       "default": {
@@ -442,5 +443,18 @@
       "charts": "Grafici",
       "skills": "Skill"
     }
+  },
+  "subagentCard": {
+    "typing": "Sta scrivendo"
+  },
+  "agentMap": {
+    "writing": "Sta scrivendo la risposta",
+    "starting": "Sta iniziando"
+  },
+  "agentDuration": {
+    "lessThanSecond": "<1s",
+    "s": "{{s}}s",
+    "ms": "{{m}}m {{s}}s",
+    "hm": "{{h}}h {{m}}m"
   }
 }

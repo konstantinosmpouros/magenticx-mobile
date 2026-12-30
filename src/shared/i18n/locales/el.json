@@ -608,12 +608,13 @@
     "pending": "Ξεκινάει",
     "running": "Δουλεύει",
     "awaiting_approval": "Χρειάζεται την έγκρισή σου",
-    "waiting_children": "Δουλεύουν οι δικοί του sub-agents",
+    "waiting_children": "Περιμένει τους sub-agents του",
     "waiting_parent": "Περιμένει απάντηση",
     "stopping": "Σταματάει",
     "done": "Ολοκληρώθηκε",
-    "failed": "Δεν ολοκληρώθηκε",
-    "cancelled": "Διακόπηκε"
+    "failed": "Απέτυχε",
+    "cancelled": "Διακόπηκε",
+    "stop": "Διακοπή: {{name}}"
   },
   "talk": {
     "from": {
@@ -626,12 +627,17 @@
       "main": "Μήνυμα προς <who>τον κύριο agent</who>",
       "any": "Μήνυμα προς <who>άλλον agent</who>"
     },
-    "looked": {
-      "named": "Κοίταξε το session του <who>{{name}}</who>",
-      "any": "Κοίταξε το session <who>ενός sub-agent</who>"
+    "settled": {
+      "success": "Έλαβε αναφορά από <who>{{name}}</who>",
+      "error": "<who>{{name}}</who>: απέτυχε",
+      "cancelled": "<who>{{name}}</who>: διακόπηκε"
     },
-    "steps_one": "{{count}} βήμα",
-    "steps_other": "{{count}} βήματα",
+    "looked": {
+      "named": "Έλεγξε τον <who>{{name}}</who>",
+      "any": "Έλεγξε <who>έναν sub-agent</who>"
+    },
+    "actions_one": "{{count}} ενέργεια",
+    "actions_other": "{{count}} ενέργειες",
     "received": "Έλαβε ένα μήνυμα",
     "sent": "Έστειλε ένα μήνυμα"
   },

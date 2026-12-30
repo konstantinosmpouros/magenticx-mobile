@@ -301,7 +301,8 @@
       "workflow_read": "Lire un workflow",
       "workflow_tools": "Trouver des outils pour le workflow",
       "write_file": "Écrire un fichier",
-      "write_todos": "Mettre à jour la liste de tâches"
+      "write_todos": "Mettre à jour la liste de tâches",
+      "check_subagent": "Consulter la session d’un sous-agent"
     },
     "personalities": {
       "default": {
@@ -442,5 +443,18 @@
       "charts": "Graphiques",
       "skills": "Skills"
     }
+  },
+  "subagentCard": {
+    "typing": "Écrit"
+  },
+  "agentMap": {
+    "writing": "Rédige sa réponse",
+    "starting": "Démarre"
+  },
+  "agentDuration": {
+    "lessThanSecond": "<1 s",
+    "s": "{{s}} s",
+    "ms": "{{m}} min {{s}} s",
+    "hm": "{{h}} h {{m}} min"
   }
 }

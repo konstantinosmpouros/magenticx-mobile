@@ -11,6 +11,7 @@
 import { create } from "zustand";
 
 import {
+  applyTaskActivity,
   applyTaskFrame,
   applyTaskSocketFrame,
   cancelAsyncTask,
@@ -202,6 +203,9 @@ export function watchTasks(conversationId: string): () => void {
       if (end.signal.aborted) return;
       if (frame.type === "task")
         change(conversationId, (tree) => applyTaskFrame(tree, frame.task, frame.event, Date.now()));
+      // Never kept by the platform: known only from what is heard.
+      if (frame.type === "task_activity")
+        change(conversationId, (tree) => applyTaskActivity(tree, frame.taskId, frame.activity));
       if (frame.type === "queue") hearQueue(conversationId, frame.queuedMessages);
       if (frame.type === "run_started") told.began(frame.run);
       if (frame.type === "conversations") told.moved(frame.conversations, frame.run);

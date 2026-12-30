@@ -212,11 +212,12 @@ export {
   type ApprovalSummary,
 } from "./platform/features/chat/lib/approvalPresentation";
 export {
-  CHECK_SESSION_TOOL,
   isMessageNotice,
+  isSubagentCheck,
   MESSAGE_AGENT_TOOL,
   parseSessionLook,
   withAgentTalk,
+  withoutMarks,
   type SessionLook,
 } from "./platform/features/chat/lib/agentTalk";
 export {
@@ -258,7 +259,11 @@ export {
 export { messageResearchIn, researchCommandSpec } from "./platform/features/chat/lib/researchRuns";
 export { filterCommands, findCommand } from "./platform/features/chat/lib/slashCommands";
 export { messageBuild, WORKFLOW_COMMAND_SPEC } from "./platform/features/chat/lib/workflowBuilds";
-export { canStopTask, taskSubagentStatus } from "./platform/features/chat/lib/taskTreeAdapter";
+export {
+  buildTaskCardTree,
+  canStopTask,
+  taskSubagentStatus,
+} from "./platform/features/chat/lib/taskTreeAdapter";
 export {
   finalCoTTitle,
   latestStepTitle,
@@ -343,10 +348,16 @@ export {
   settleDecisionsForRun,
   type DecisionsInFlight,
 } from "./platform/features/inference/decisionsInFlight";
-export { hitlActionRequests, isAskUserAnswered } from "./platform/features/inference/hitl";
+export {
+  actionsToTell,
+  hitlActionRequests,
+  isAskUserAnswered,
+  isToldByAgentCards,
+} from "./platform/features/inference/hitl";
 export { isActiveRun, mergeRunEvent } from "./platform/features/inference/runState";
 export { settledTimeline } from "./platform/features/inference/settledTimeline";
 export {
+  applyTaskActivity,
   applyTaskFrame,
   applyTaskSocketFrame,
   createTaskTree,

@@ -3,7 +3,7 @@ import { renderHook } from "@testing-library/react-native";
 import { AppState } from "react-native";
 
 import { SessionAnswerSchema, useSession } from "@/shared/session";
-import { useWorkspace, useWorkspaceSync } from "@/shared/workspace";
+import { useTasks, useWorkspace, useWorkspaceSync } from "@/shared/workspace";
 
 import { answer, LiveAnswer, platform } from "../platform";
 
@@ -139,5 +139,19 @@ it("does not call the conversation on the screen unread, and says when it is no 
   channel.say("message", { type: "conversation_removed", conversation_id: "c1" });
   await wait();
   expect(work().conversations.c1.state).toBe("missing");
+  leave();
+});
+
+it("hears what a sub-agent does now, next to what else the line tells", async () => {
+  const leave = work().face("c1");
+  await wait();
+  const does = async (activity: object) => {
+    channel.say("message", { type: "task_activity", task_id: "t1", activity });
+    await wait();
+    return useTasks.getState().trees.c1.activity.t1;
+  };
+  const search = { kind: "tool", name: "web_search", args: { query: "Rome" } };
+  expect(await does(search)).toEqual(search);
+  expect(await does({ kind: "writing" })).toEqual({ kind: "writing" });
   leave();
 });

@@ -1,14 +1,15 @@
 /**
- * What agents say to each other while they work: a message received, a message sent, or a look into
- * what another one did. One line that opens where it stands. The name in it leads to that agent.
+ * What agents say to each other while they work: a message received, a message sent, a report at the
+ * end, or a look into what another one did. One line that opens where it stands. The name in it leads to that agent.
  */
-import { useState, type ReactNode } from "react";
+import { use, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Pressable, StyleSheet, View } from "react-native";
 
 import {
   asToolArgs,
-  CHECK_SESSION_TOOL,
+  isSubagentCheck,
+  mcpToolTitle,
   MESSAGE_AGENT_TOOL,
   PARENT_AGENT,
   parseSessionLook,
@@ -16,26 +17,40 @@ import {
   partialToolArgs,
   toolIconFor,
   toolTitle,
+  withoutMarks,
   type AgentMessageBlock,
   type SessionLook,
+  type TaskNotice,
   type TimelineToolExecution,
 } from "@/core";
 import { spacing } from "@/shared/theme/tokens";
 import { useTheme } from "@/shared/theme/useTheme";
 import { FadingLine, type Piece } from "@/shared/ui/FadingLine";
 import { Icon, type IconName } from "@/shared/ui/Icon";
-import { Markdown } from "@/shared/ui/markdown";
+import { DrawSource, Markdown } from "@/shared/ui/markdown";
 import { useTasks } from "@/shared/workspace";
 
+import { withoutMarks as withoutSources } from "../answer";
+import { ServerNames } from "../hooks/useServers";
+import { Sources } from "../hooks/useSources";
 import { usePlace } from "../look";
+import { cited } from "../sources";
 import { drawn } from "../steps";
 import { Drop } from "./Drop";
 import { titled } from "./HelperCard";
 import { Fold, isLong } from "./results/bits";
+import { sourceChip } from "./SourceChip";
+import { StepMark } from "./StepMark";
 
 const MARK = 20;
 /** More of a closed message than any phone has room for. */
 const PREVIEW = 160;
+
+const ENDED: Record<"success" | "error" | "cancelled", IconName> = {
+  success: "arrowIn",
+  error: "failed",
+  cancelled: "stopped",
+};
 
 /** Without a name: the agent the person talks to, or one that is not known here. */
 type Other = { name?: string; main?: boolean; id?: string };
@@ -120,18 +135,23 @@ function Row({ icon, words, who, more, children }: RowProps) {
   );
 }
 
-function Message({ received, who, text }: { received: boolean; who: Other; text: string }) {
+type MessageProps = { as: "from" | "to" | "report"; who: Other; text: string };
+
+function Message({ as, who, text }: MessageProps) {
   const { t } = useTranslation();
+  const registry = use(Sources);
   const how = who.name ? "named" : who.main ? "main" : "any";
   return (
     <Row
-      icon={received ? "arrowIn" : "arrowOut"}
-      words={t(`talk.${received ? "from" : "to"}.${how}`, { name: who.name })}
+      icon={as === "to" ? "arrowOut" : "arrowIn"}
+      words={t(as === "report" ? "talk.settled.success" : `talk.${as}.${how}`, { name: who.name })}
       who={who}
-      more={text.trim().slice(0, PREVIEW)}
+      more={withoutMarks(withoutSources(text)).trim().slice(0, PREVIEW)}
     >
       <Fold long={isLong(text)}>
-        <Markdown text={text} small />
+        <DrawSource value={sourceChip}>
+          <Markdown text={cited(text, registry)} small />
+        </DrawSource>
       </Fold>
     </Row>
   );
@@ -147,7 +167,27 @@ export function Received({
   Partial<Pick<AgentMessageBlock, "taskId" | "name">>) {
   const { known, parent } = useAgents();
   const who = sender === "parent" ? parent : { name: titled(name ?? ""), ...known(taskId) };
-  return <Message received who={who} text={text} />;
+  return <Message as="from" who={who} text={text} />;
+}
+
+/**
+ * One came to its end: its report, or that it failed or was stopped. A report nobody brought along
+ * (from before they were kept) is what its task says of it, or the line alone.
+ */
+export function Report({
+  taskId,
+  name,
+  status,
+  text,
+}: Pick<TaskNotice, "taskId" | "name" | "status" | "text">) {
+  const { t } = useTranslation();
+  const { conversationId } = usePlace();
+  const task = useTasks(({ trees }) => trees[conversationId]?.tasks[taskId]);
+  const who: Other = { name: titled(name), id: task?.taskId };
+  const how = status === "error" || status === "cancelled" ? status : "success";
+  const report = how === "success" ? (text ?? task?.resultPreview) : null;
+  if (report) return <Message as="report" who={who} text={report} />;
+  return <Row icon={ENDED[how]} words={t(`talk.settled.${how}`, who)} who={who} />;
 }
 
 /** A message this agent sent, or its look into another one's work. */
@@ -155,34 +195,30 @@ export function Talk({ tool }: { tool: TimelineToolExecution }) {
   const { known, parent } = useAgents();
   const args = asToolArgs(parseToolArgs(tool.argsText));
   const word = (key: string) => (typeof args?.[key] === "string" ? args[key].trim() : "");
-  if (tool.name === CHECK_SESSION_TOOL)
+  if (isSubagentCheck(tool.name))
     return <Session who={known(word("task_id"))} seen={parseSessionLook(tool.result)} />;
   const to = word("to");
   // One that started none of its own can leave it out: it only has its parent to write to.
   return (
-    <Message
-      received={false}
-      who={!to || to === PARENT_AGENT ? parent : known(to)}
-      text={word("message")}
-    />
+    <Message as="to" who={!to || to === PARENT_AGENT ? parent : known(to)} text={word("message")} />
   );
 }
 
-/** What another agent did, a line each. What it thought and what its tools brought stay with it. */
-function Session({ who, seen: { total, steps } }: { who: Other; seen: SessionLook }) {
+/** What another agent did, a line each. What it thought and said, and what its tools brought, stay with it. */
+function Session({ who, seen: { actions } }: { who: Other; seen: SessionLook }) {
   const { t } = useTranslation();
-  const did = steps.filter(({ kind }) => kind !== "said");
+  const did = actions.filter(({ kind }) => kind === "received" || kind === "tool");
   return (
     <Row
       icon="scan"
       words={t(`talk.looked.${who.name ? "named" : "any"}`, { name: who.name })}
       who={who}
-      more={total === null ? undefined : t("talk.steps", { count: total })}
+      more={did.length ? t("talk.actions", { count: did.length }) : undefined}
     >
       {did.length ? (
         <View style={styles.did}>
-          {did.map((step) => (
-            <Did key={step.n} step={step} />
+          {did.map((action) => (
+            <Did key={action.n} action={action} />
           ))}
         </View>
       ) : null}
@@ -190,11 +226,13 @@ function Session({ who, seen: { total, steps } }: { who: Other; seen: SessionLoo
   );
 }
 
-function Did({ step }: { step: SessionLook["steps"][number] }) {
+function Did({ action }: { action: SessionLook["actions"][number] }) {
   const { t } = useTranslation();
   const { colors } = useTheme();
-  const { kind, tool = "", text, failed } = step;
+  const { kind, tool = "", text, failed } = action;
   const sent = tool === MESSAGE_AGENT_TOOL;
+  /** A connector's tool: with the logo and the name of its service. */
+  const theirs = use(ServerNames)(tool);
   // Long arguments come cut short, so they may not close.
   const args = kind === "tool" && !sent ? partialToolArgs(text).values : null;
   const icon: IconName =
@@ -204,12 +242,24 @@ function Did({ step }: { step: SessionLook["steps"][number] }) {
         ? "arrowOut"
         : failed
           ? "failed"
-          : (drawn(toolIconFor(tool, args)) ?? "tool");
+          : theirs
+            ? "mcp"
+            : (drawn(toolIconFor(tool, args)) ?? "tool");
   const what =
-    kind === "received" ? t("talk.received") : sent ? t("talk.sent") : toolTitle(tool, args);
+    kind === "received"
+      ? t("talk.received")
+      : sent
+        ? t("talk.sent")
+        : theirs
+          ? mcpToolTitle(theirs.tool, theirs.serverName)
+          : toolTitle(tool, args);
   return (
     <View style={styles.head}>
-      <Icon name={icon} size={15} color={failed ? colors.ink : colors.muted} />
+      <StepMark
+        step={{ icon, site: theirs?.site ?? undefined }}
+        color={failed ? colors.ink : colors.muted}
+        size={16}
+      />
       <FadingLine pieces={failed ? `${what}, ${t("helper.failed")}` : what} />
     </View>
   );
