@@ -17,7 +17,7 @@ import {
   humanReason,
   isMcpTool,
   isPartialSuccess,
-  isToldByAgentCards,
+  isToldElsewhere,
   knownToolTitle,
   LIST_CONVERSATIONS_TOOL,
   liveStepTitle,
@@ -95,10 +95,6 @@ export const drawn = (name: string | undefined): IconName | null =>
 
 /** What the agents service writes for a call that was cut off before it ended: words for the agent. */
 const CUT_OFF = /^Tool call \S+ with id \S+ (?:did not complete|was cancelled)/;
-
-/** What a call says that the person turned down, for the agent to read. */
-const TURNED_DOWN = /^user rejected the tool call/i;
-const turnedDown = ({ result }: TimelineToolExecution) => TURNED_DOWN.test(result?.trim() ?? "");
 
 /** A second or more. What takes less is not worth a word. */
 function timeOf({ startedAt, endedAt }: TimelineToolExecution): string | null {
@@ -242,7 +238,6 @@ function toolStep(tool: TimelineToolExecution, around: Around): Step {
 
   if (tool.approval?.status === "rejected")
     return { ...step, icon: "refused", note: joined([t("steps.declined"), tool.approval.reason]) };
-  if (turnedDown(tool)) return { ...step, icon: "refused", note: t("steps.declined") };
   if (CUT_OFF.test(tool.result?.trim() ?? ""))
     return { ...step, icon: "refused", note: joined([server, t("steps.cut")]) };
   if (tool.state === "input-streaming" || tool.state === "input-available")
@@ -300,8 +295,8 @@ function askedStep(asked: TimelineHitlApproval, t: TFunction): Step | null {
   if (asked.status === "pending") return null;
   const yes = asked.status === "approved";
   const { id, questions, answers } = asked;
-  // "Approved · Start the sub-agent" says nothing its card does not.
-  if (isToldByAgentCards(asked)) return null;
+  // The card of the sub-agent it let start says it, or the step of the one it refused.
+  if (isToldElsewhere(asked)) return null;
   if (!questions) {
     const all = presentInterrupt(asked.content);
     const told = actionsToTell(asked).flatMap((index) => all[index] ?? []);
@@ -347,14 +342,7 @@ function stepOf(item: ThinkingBlockItem, around: Around): Step | null {
 
 /** `going`: the agent is still at it. */
 export const stepsOf = (block: ThinkingBlock, around: Around): Step[] =>
-  block.items.flatMap((item) => {
-    // The refusal is a step of its own: the call it was about would only say it again.
-    const told =
-      item.kind === "tool" &&
-      turnedDown(item) &&
-      block.items.some((other) => other.kind === "hitl" && other.status === "rejected");
-    return told ? [] : (stepOf(item, around) ?? []);
-  });
+  block.items.flatMap((item) => stepOf(item, around) ?? []);
 
 /** What a stretch of steps came to, counted: "Read 3 files, ran 2 commands". One of nothing but thoughts says how long it thought. */
 export function chainTitle(block: ThinkingBlock, { t, serverOf }: Omit<Around, "going">): string {
@@ -377,5 +365,5 @@ export const hasSteps = ({ items }: ThinkingBlock): boolean =>
     (item) =>
       item.kind === "tool" ||
       (item.kind === "thought" && item.text.trim() !== "") ||
-      (item.kind === "hitl" && item.status !== "pending" && !isToldByAgentCards(item)),
+      (item.kind === "hitl" && item.status !== "pending" && !isToldElsewhere(item)),
   );

@@ -352,7 +352,7 @@ export {
   actionsToTell,
   hitlActionRequests,
   isAskUserAnswered,
-  isToldByAgentCards,
+  isToldElsewhere,
 } from "./platform/features/inference/hitl";
 export { isActiveRun, mergeRunEvent } from "./platform/features/inference/runState";
 export { settledTimeline } from "./platform/features/inference/settledTimeline";
