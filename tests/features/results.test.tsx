@@ -191,6 +191,18 @@ describe("the tools an agent looks up for itself", () => {
     expect(opens("See what Gmail offers, 29 tools")).toBe(false);
   });
 
+  it("calls the service by its name also over the steps", async () => {
+    await show(
+      { name: "discover_tools", args: { words: "docs" }, result: found(["exa", "Exa", 2]) },
+      {
+        ...{ name: "discover_tools", args: { source: "deepwiki" } },
+        result: found(["deepwiki", "DeepWiki", 3]),
+      },
+    );
+    expect(screen.queryByText(/Deepwiki/)).toBeNull();
+    expect(screen.getAllByText(/See.what.DeepWiki.offers/)).toHaveLength(2);
+  });
+
   it("opens to where it looked, when that is more than one place", async () => {
     await show({
       ...{ name: "discover_tools", args: { words: "send" } },

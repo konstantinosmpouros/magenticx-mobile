@@ -342,6 +342,13 @@ export const stepsOf = (block: ThinkingBlock, around: Around): Step[] =>
 export function chainTitle(block: ThinkingBlock, { t, serverOf }: Omit<Around, "going">): string {
   const { items, startedAt, endedAt } = block;
   const did = finalCoTTitle(items, serverOf);
+  // The platform says there the service's id, its step says its name.
+  const looked = items.findLast((item) => item.kind === "tool" && item.name === DISCOVER_TOOLS);
+  if (did && looked?.kind === "tool") {
+    const plain = toolTitle(looked.name, parseToolArgs(looked.argsText));
+    if (plain.toLowerCase() === did.toLowerCase())
+      return toolStep(looked, { going: false, t, serverOf }).title;
+  }
   if (did) return did;
   const ms = startedAt !== undefined && endedAt !== undefined ? endedAt - startedAt : 0;
   return ms < 1000 ? t("steps.title") : t("steps.thoughtFor", { time: formatWorkedDuration(ms) });
