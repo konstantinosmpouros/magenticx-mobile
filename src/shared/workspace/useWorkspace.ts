@@ -659,8 +659,9 @@ export const useWorkspace = create<Workspace>()((set, get) => {
     if (rows) set({ recent: rows });
     else void get().reload();
     if (isWaiting && activeRunId) hearWaiting(id, activeRunId);
-    // It may have been answered on the other device.
+    // It may have been answered on the other device. A new name or a pin does not say.
     else if (
+      isWaiting === false &&
       waiting.some((item) => item.conversationId === id && !item.task && !live.has(item.runId))
     )
       void get().look();

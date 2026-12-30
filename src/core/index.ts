@@ -320,6 +320,7 @@ export {
   foundSources,
   LOAD_TOOLS,
   loadedTools,
+  lookTitle,
   subjectOrigin,
 } from "./platform/features/chat/lib/onDemandTools";
 export {

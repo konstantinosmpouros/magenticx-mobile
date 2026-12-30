@@ -140,9 +140,9 @@ export function connectConversationChannel(
   );
 }
 
-const toSidebarRow = (frame: { conversation: Record<string, unknown>; waiting: boolean }): SidebarFrame => ({
+const toSidebarRow = (frame: { conversation: Record<string, unknown>; waiting: boolean | null }): SidebarFrame => ({
   type: "conversation",
-  conversation: { ...transformConversationSummary(frame.conversation), isWaiting: frame.waiting },
+  conversation: { ...transformConversationSummary(frame.conversation), isWaiting: frame.waiting ?? undefined },
 });
 
 /**

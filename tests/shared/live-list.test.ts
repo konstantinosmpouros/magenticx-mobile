@@ -89,6 +89,12 @@ it("listens to an answer that waits, to show what it asks", async () => {
   expect(listening).not.toHaveBeenCalled();
   await now(list, summary("c2", 10, { isStreaming: true, activeRunId: "r2" }), true);
   expect(listening).toHaveBeenCalledTimes(1);
+  // A new name says nothing of what it waits for: it is listened to as before.
+  const row2 = summary("c2", 10, { title: "Rome", isStreaming: true, activeRunId: "r2" });
+  list.say("message", { type: "conversation", conversation: row2, waiting: null });
+  await wait();
+  expect(row("c2")).toMatchObject({ title: "Rome", running: true });
+  expect(listening).toHaveBeenCalledTimes(1);
 });
 
 it("has one line for the list: its own, or that of the conversation in front", async () => {

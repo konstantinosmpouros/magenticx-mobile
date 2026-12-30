@@ -21,6 +21,7 @@ import {
   liveStepTitle,
   LOAD_TOOLS,
   loadedTools,
+  lookTitle,
   mcpFailure,
   mcpToolTitle,
   ownFailureSentence,
@@ -189,7 +190,7 @@ function saidByOwn({ name, result = "" }: TimelineToolExecution, t: TFunction): 
 function lookedUp(
   { name, result }: TimelineToolExecution,
   args: unknown,
-  { t, serverOf }: Around,
+  serverOf: ServerOf,
 ): Partial<Step> {
   if (name !== DISCOVER_TOOLS && name !== LOAD_TOOLS) return {};
   const origin = subjectOrigin(name, args, result, serverOf);
@@ -202,10 +203,8 @@ function lookedUp(
         icon: from ? "mcp" : (drawn(icon) ?? "tool"),
       })),
     };
-  const found = foundSources(result, serverOf);
-  return found.length === 1 && asToolArgs(args)?.source
-    ? { ...mark, title: t("chat:toolTitle.seeSource", { name: found[0].name }) }
-    : mark;
+  const title = lookTitle(args, result, serverOf);
+  return title ? { ...mark, title } : mark;
 }
 
 function toolStep(tool: TimelineToolExecution, around: Around): Step {
@@ -232,7 +231,7 @@ function toolStep(tool: TimelineToolExecution, around: Around): Step {
   const mark = (server ? "mcp" : drawn(toolIconFor(tool.name, args))) ?? "tool";
   const step: Step = {
     ...{ id: tool.id, icon: mark, title, server, site: theirs?.site },
-    ...lookedUp(tool, parsed, around),
+    ...lookedUp(tool, parsed, serverOf),
   };
 
   if (tool.approval?.status === "rejected")
@@ -342,13 +341,6 @@ export const stepsOf = (block: ThinkingBlock, around: Around): Step[] =>
 export function chainTitle(block: ThinkingBlock, { t, serverOf }: Omit<Around, "going">): string {
   const { items, startedAt, endedAt } = block;
   const did = finalCoTTitle(items, serverOf);
-  // The platform says there the service's id, its step says its name.
-  const looked = items.findLast((item) => item.kind === "tool" && item.name === DISCOVER_TOOLS);
-  if (did && looked?.kind === "tool") {
-    const plain = toolTitle(looked.name, parseToolArgs(looked.argsText));
-    if (plain.toLowerCase() === did.toLowerCase())
-      return toolStep(looked, { going: false, t, serverOf }).title;
-  }
   if (did) return did;
   const ms = startedAt !== undefined && endedAt !== undefined ? endedAt - startedAt : 0;
   return ms < 1000 ? t("steps.title") : t("steps.thoughtFor", { time: formatWorkedDuration(ms) });
