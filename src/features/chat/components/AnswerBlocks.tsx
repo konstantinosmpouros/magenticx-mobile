@@ -19,11 +19,12 @@ import { useTasks } from "@/shared/workspace";
 
 import { drawnBlocks } from "../answer";
 import { useHeard } from "../hooks/useHeard";
+import { ServerNames } from "../hooks/useServers";
 import { Sources } from "../hooks/useSources";
 import { usePlace } from "../look";
 import { cited } from "../sources";
 import type { ThinkingBlock } from "../steps";
-import { piecesOf } from "../worked";
+import { lineOf, piecesOf } from "../worked";
 import { ChartBlockView } from "./ChartBlockView";
 import { FileCard } from "./FileCard";
 import { HelperCard, TaskCard } from "./HelperCard";
@@ -44,13 +45,14 @@ type AnswerBlocksProps = { timeline: RunTimeline; running: boolean };
  */
 export function AnswerBlocks({ timeline, running }: AnswerBlocksProps) {
   const blocks = drawnBlocks(timeline, running);
+  const serverOf = use(ServerNames);
   const around = { timeline, running };
   return (
     <>
       <Heard />
-      {piecesOf(blocks).map((piece) =>
+      {piecesOf(blocks, { timing: timeline.timing, serverOf }).map((piece) =>
         piece.kind === "stretch" ? (
-          <WorkBlock key={piece.id} stretch={piece} {...around} />
+          <WorkBlock key={piece.id} stretch={piece} running={running} />
         ) : (
           <BlockView
             key={piece.id}
@@ -81,12 +83,25 @@ export function StoryBlocks({
   blocks,
   ...around
 }: AnswerBlocksProps & { blocks: TimelineBlock[] }) {
-  const alone = blocks.filter(({ kind }) => kind === "thinking").length === 1;
-  return blocks.map((block, index) =>
-    block.kind === "thinking" ? (
-      <Steps key={block.id} block={block} going={around.running} open={alone} />
+  const { timing } = around.timeline;
+  const pieces = piecesOf(blocks, { timing, serverOf: use(ServerNames) });
+  const alone = pieces.filter(({ kind }) => kind === "stretch").length === 1;
+  return pieces.map((piece) =>
+    piece.kind === "stretch" ? (
+      <Steps
+        key={piece.id}
+        block={piece.block}
+        title={lineOf(piece.title)}
+        going={around.running}
+        open={alone}
+      />
     ) : (
-      <BlockView key={block.id} block={block} after={blocks.slice(index + 1)} {...around} />
+      <BlockView
+        key={piece.id}
+        block={piece}
+        after={blocks.slice(blocks.indexOf(piece) + 1)}
+        {...around}
+      />
     ),
   );
 }

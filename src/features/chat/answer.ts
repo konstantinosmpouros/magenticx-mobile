@@ -1,7 +1,6 @@
 /** What an answer comes to for the reader, beyond its blocks. */
 import {
   answerText,
-  formatWorkedDuration,
   pendingTimelineInterrupts,
   replaceCitationMarkers,
   subagentRunStatus,
@@ -9,7 +8,6 @@ import {
   withAgentTalk,
   type RunTimeline,
   type TimelineBlock,
-  workedDurationMs,
 } from "@/core";
 import type { AgentMessage, ChatMessage } from "@/shared/workspace";
 
@@ -59,15 +57,6 @@ export function drawnBlocks(timeline: RunTimeline, running: boolean): TimelineBl
     }
   });
   return withAgentTalk(seen);
-}
-
-/** How long an agent worked, without the time it waited for the person. Nothing when nobody knows. */
-export function workedFor({ timing, terminalStatus }: RunTimeline): string | null {
-  // It ended well, yet a question of it was never closed: it went on without the answer, and how
-  // long that took nobody wrote down.
-  if (terminalStatus === "completed" && timing?.waitingSince != null) return null;
-  const ms = workedDurationMs({ timing });
-  return ms === null ? null : formatWorkedDuration(ms);
 }
 
 /** The one line under an answer that the reader has to know, or none. `count` is in minutes. */

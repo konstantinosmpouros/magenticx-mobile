@@ -658,8 +658,6 @@
     "autopilot_line": "Fragt nie, auch nicht bei Code"
   },
   "steps": {
-    "title": "Die Schritte",
-    "thoughtFor": "{{time}} nachgedacht",
     "declined": "Du hast abgelehnt",
     "approved": "Du hast freigegeben",
     "asks": "Braucht deine Freigabe",

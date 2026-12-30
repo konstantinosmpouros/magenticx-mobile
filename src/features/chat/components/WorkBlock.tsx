@@ -13,15 +13,13 @@ import Animated, {
   ReduceMotion,
 } from "react-native-reanimated";
 
-import type { RunTimeline } from "@/core";
 import { useTheme } from "@/shared/theme/useTheme";
 import { FadingLine } from "@/shared/ui/FadingLine";
 
 import { ServerNames } from "../hooks/useServers";
 import { doingNow, stepsOf } from "../steps";
-import type { Stretch } from "../worked";
+import { lineOf, type Stretch } from "../worked";
 import { StepMark } from "./StepMark";
-import { StretchLine } from "./StretchLine";
 import { WorkLine } from "./WorkLine";
 
 const MS = 340;
@@ -41,18 +39,17 @@ const LEAVE = new Keyframe({
 
 type WorkBlockProps = {
   stretch: Stretch;
-  timeline: RunTimeline;
   /** The agent is still at work, here or further down. */
   running: boolean;
 };
 
-export function WorkBlock({ stretch, timeline, running }: WorkBlockProps) {
+export function WorkBlock({ stretch, running }: WorkBlockProps) {
   const { block } = stretch;
   const { t } = useTranslation();
   const { colors } = useTheme();
   const serverOf = use(ServerNames);
   if (!running || block.endedAt !== undefined)
-    return <StretchLine stretch={stretch} timeline={timeline} />;
+    return <WorkLine id={block.id} label={lineOf(stretch.title)} />;
 
   const step = stepsOf(block, { going: running, t, serverOf }).at(-1);
   const id = step?.id ?? "none";

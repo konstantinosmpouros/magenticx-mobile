@@ -658,8 +658,6 @@
     "autopilot_line": "Nunca pergunta, nem mesmo para código"
   },
   "steps": {
-    "title": "As etapas dele",
-    "thoughtFor": "Pensou por {{time}}",
     "declined": "Você recusou",
     "approved": "Você aprovou",
     "asks": "Precisa da sua aprovação",

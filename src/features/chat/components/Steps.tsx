@@ -17,7 +17,7 @@ import { Txt } from "@/shared/ui/Txt";
 
 import { ServerNames } from "../hooks/useServers";
 import { usePlace } from "../look";
-import { chainTitle, stepsOf, type Step, type ThinkingBlock } from "../steps";
+import { stepsOf, type Step, type ThinkingBlock } from "../steps";
 import { Breathing } from "./Breathing";
 import { Drop } from "./Drop";
 import { StepMark } from "./StepMark";
@@ -30,11 +30,11 @@ type StepsProps = {
   going: boolean;
   /** Its steps are in view from the start. */
   open: boolean;
-  /** What stands over them has said already what was done: only the steps. */
-  bare?: boolean;
+  /** The line over them, once they are past. Without it only the steps. */
+  title?: string;
 };
 
-export function Steps({ block, going, open: atFirst, bare = false }: StepsProps) {
+export function Steps({ block, going, open: atFirst, title }: StepsProps) {
   const { t } = useTranslation();
   const { colors } = useTheme();
   const serverOf = use(ServerNames);
@@ -47,7 +47,7 @@ export function Steps({ block, going, open: atFirst, bare = false }: StepsProps)
     <StepRow key={step.id} step={step} last={index === steps.length - 1} />
   ));
   // One step says it all itself.
-  if (bare || live || steps.length < 2) return <View>{rows}</View>;
+  if (!title || live || steps.length < 2) return <View>{rows}</View>;
   return (
     <View>
       <Pressable
@@ -60,7 +60,7 @@ export function Steps({ block, going, open: atFirst, bare = false }: StepsProps)
         }}
         style={({ pressed }) => [styles.head, { opacity: pressed ? 0.5 : 1 }]}
       >
-        <FadingLine pieces={chainTitle(block, { t, serverOf })} />
+        <FadingLine pieces={title} />
         <View style={open && styles.turned}>
           <Icon name="chevron" size={16} color={colors.muted} />
         </View>

@@ -10,7 +10,6 @@ import {
   executeTitle,
   failureLead,
   failureText,
-  finalCoTTitle,
   formatWorkedDuration,
   foundSources,
   humaniseName,
@@ -343,15 +342,6 @@ function stepOf(item: ThinkingBlockItem, around: Around): Step | null {
 /** `going`: the agent is still at it. */
 export const stepsOf = (block: ThinkingBlock, around: Around): Step[] =>
   block.items.flatMap((item) => stepOf(item, around) ?? []);
-
-/** What a stretch of steps came to, counted: "Read 3 files, ran 2 commands". One of nothing but thoughts says how long it thought. */
-export function chainTitle(block: ThinkingBlock, { t, serverOf }: Omit<Around, "going">): string {
-  const { items, startedAt, endedAt } = block;
-  const did = finalCoTTitle(items, serverOf);
-  if (did) return did;
-  const ms = startedAt !== undefined && endedAt !== undefined ? endedAt - startedAt : 0;
-  return ms < 1000 ? t("steps.title") : t("steps.thoughtFor", { time: formatWorkedDuration(ms) });
-}
 
 /** What the agent is at, as an action where there are words for it: "Running a command…" */
 export function doingNow(block: ThinkingBlock, step: Step): string {

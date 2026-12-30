@@ -136,9 +136,7 @@
   },
   "cotTitle": {
     "using": "Χρήση: {{name}}",
-    "delegatedTo": "Το ανέθεσε στον sub-agent {{name}}",
     "delegatingTo": "Το αναθέτει στον sub-agent {{name}}",
-    "delegatedAny": "Το ανέθεσε σε sub-agent",
     "delegatingAny": "Το αναθέτει σε sub-agent"
   },
   "duration": {
@@ -242,8 +240,8 @@
   "worked": {
     "cancelled": "Ακυρώθηκε",
     "failed": "Απέτυχε",
-    "worked": "Δούλεψε",
-    "workedFor": "Δούλεψε για"
+    "worked": "Εργάστηκε",
+    "workedFor": "Εργάστηκε για {{duration}}"
   },
   "lib": {
     "tools": {
@@ -358,34 +356,36 @@
     "created": "δημιουργήθηκε {{date}}"
   },
   "workSummary": {
-    "read_one": "διάβασε {{count}} αρχείο",
-    "read_other": "διάβασε {{count}} αρχεία",
-    "write_one": "έγραψε {{count}} αρχείο",
-    "write_other": "έγραψε {{count}} αρχεία",
-    "edit_one": "άλλαξε {{count}} αρχείο",
-    "edit_other": "άλλαξε {{count}} αρχεία",
-    "searchFiles_one": "έψαξε στα αρχεία",
-    "searchFiles_other": "έψαξε στα αρχεία {{count}} φορές",
-    "run_one": "έτρεξε {{count}} εντολή",
-    "run_other": "έτρεξε {{count}} εντολές",
-    "searchWeb_one": "έψαξε στο διαδίκτυο",
-    "searchWeb_other": "έψαξε στο διαδίκτυο {{count}} φορές",
-    "start_one": "ξεκίνησε {{count}} agent",
-    "start_other": "ξεκίνησε {{count}} agents",
-    "message_one": "έστειλε μήνυμα σε {{count}} agent",
-    "message_other": "έστειλε μήνυμα σε {{count}} agents",
-    "look_one": "κοίταξε {{count}} session",
-    "look_other": "κοίταξε {{count}} sessions",
-    "remember_one": "αποθήκευσε {{count}} μνήμη",
-    "remember_other": "αποθήκευσε {{count}} μνήμες",
-    "chart_one": "σχεδίασε {{count}} γράφημα",
-    "chart_other": "σχεδίασε {{count}} γραφήματα",
-    "tools_one": "χρησιμοποίησε {{count}} εργαλείο",
-    "tools_other": "χρησιμοποίησε {{count}} εργαλεία",
-    "conversation_one": "ξεκίνησε {{count}} συνομιλία",
-    "conversation_other": "ξεκίνησε {{count}} συνομιλίες",
-    "tidy_one": "τακτοποίησε {{count}} συνομιλία",
-    "tidy_other": "τακτοποίησε {{count}} συνομιλίες"
+    "read_one": "{{count}} ανάγνωση αρχείου",
+    "read_other": "{{count}} αναγνώσεις αρχείων",
+    "write_one": "{{count}} εγγραφή αρχείου",
+    "write_other": "{{count}} εγγραφές αρχείων",
+    "edit_one": "{{count}} αλλαγή αρχείου",
+    "edit_other": "{{count}} αλλαγές αρχείων",
+    "searchFiles_one": "{{count}} αναζήτηση σε αρχεία",
+    "searchFiles_other": "{{count}} αναζητήσεις σε αρχεία",
+    "run_one": "{{count}} εντολή",
+    "run_other": "{{count}} εντολές",
+    "searchWeb_one": "{{count}} αναζήτηση στο διαδίκτυο",
+    "searchWeb_other": "{{count}} αναζητήσεις στο διαδίκτυο",
+    "start_one": "{{count}} sub-agent",
+    "start_other": "{{count}} sub-agents",
+    "message_one": "{{count}} μήνυμα",
+    "message_other": "{{count}} μηνύματα",
+    "look_one": "{{count}} ματιά σε session",
+    "look_other": "{{count}} ματιές σε sessions",
+    "remember_one": "{{count}} μνήμη",
+    "remember_other": "{{count}} μνήμες",
+    "chart_one": "{{count}} γράφημα",
+    "chart_other": "{{count}} γραφήματα",
+    "mcp_one": "{{count}} εργαλείο MCP",
+    "mcp_other": "{{count}} εργαλεία MCP",
+    "tools_one": "{{count}} εργαλείο",
+    "tools_other": "{{count}} εργαλεία",
+    "conversation_one": "{{count}} νέα συνομιλία",
+    "conversation_other": "{{count}} νέες συνομιλίες",
+    "tidy_one": "{{count}} τακτοποιημένη συνομιλία",
+    "tidy_other": "{{count}} τακτοποιημένες συνομιλίες"
   },
   "conversationRow": {
     "untitled": "Νέα συνομιλία"
@@ -456,5 +456,9 @@
     "s": "{{s}}δ",
     "ms": "{{m}}λ {{s}}δ",
     "hm": "{{h}}ώ {{m}}λ"
+  },
+  "cot": {
+    "reasoning": "Συλλογισμός",
+    "thoughtForTitle": "Σκέφτηκε για {{duration}}"
   }
 }

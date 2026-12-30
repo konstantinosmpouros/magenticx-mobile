@@ -136,9 +136,7 @@
   },
   "cotTitle": {
     "using": "Usando {{name}}",
-    "delegatedTo": "Delegado al subagente {{name}}",
     "delegatingTo": "Delegando al subagente {{name}}",
-    "delegatedAny": "Delegado a un subagente",
     "delegatingAny": "Delegando a un subagente"
   },
   "duration": {
@@ -243,7 +241,7 @@
     "cancelled": "Cancelado",
     "failed": "Error",
     "worked": "Ha trabajado",
-    "workedFor": "Ha trabajado durante"
+    "workedFor": "Ha trabajado durante {{duration}}"
   },
   "lib": {
     "tools": {
@@ -358,34 +356,36 @@
     "created": "creado el {{date}}"
   },
   "workSummary": {
-    "read_one": "leyó {{count}} archivo",
-    "read_other": "leyó {{count}} archivos",
-    "write_one": "escribió {{count}} archivo",
-    "write_other": "escribió {{count}} archivos",
-    "edit_one": "editó {{count}} archivo",
-    "edit_other": "editó {{count}} archivos",
-    "searchFiles_one": "buscó en los archivos",
-    "searchFiles_other": "buscó en los archivos {{count}} veces",
-    "run_one": "ejecutó {{count}} comando",
-    "run_other": "ejecutó {{count}} comandos",
-    "searchWeb_one": "buscó en la web",
-    "searchWeb_other": "buscó en la web {{count}} veces",
-    "start_one": "inició {{count}} agente",
-    "start_other": "inició {{count}} agentes",
-    "message_one": "escribió a {{count}} agente",
-    "message_other": "escribió a {{count}} agentes",
-    "look_one": "consultó {{count}} sesión",
-    "look_other": "consultó {{count}} sesiones",
-    "remember_one": "guardó {{count}} recuerdo",
-    "remember_other": "guardó {{count}} recuerdos",
-    "chart_one": "dibujó {{count}} gráfico",
-    "chart_other": "dibujó {{count}} gráficos",
-    "tools_one": "usó {{count}} herramienta",
-    "tools_other": "usó {{count}} herramientas",
-    "conversation_one": "inició {{count}} conversación",
-    "conversation_other": "inició {{count}} conversaciones",
-    "tidy_one": "ordenó {{count}} conversación",
-    "tidy_other": "ordenó {{count}} conversaciones"
+    "read_one": "{{count}} archivo leído",
+    "read_other": "{{count}} archivos leídos",
+    "write_one": "{{count}} archivo escrito",
+    "write_other": "{{count}} archivos escritos",
+    "edit_one": "{{count}} archivo editado",
+    "edit_other": "{{count}} archivos editados",
+    "searchFiles_one": "{{count}} búsqueda en archivos",
+    "searchFiles_other": "{{count}} búsquedas en archivos",
+    "run_one": "{{count}} comando",
+    "run_other": "{{count}} comandos",
+    "searchWeb_one": "{{count}} búsqueda web",
+    "searchWeb_other": "{{count}} búsquedas web",
+    "start_one": "{{count}} subagente",
+    "start_other": "{{count}} subagentes",
+    "message_one": "{{count}} mensaje",
+    "message_other": "{{count}} mensajes",
+    "look_one": "{{count}} sesión consultada",
+    "look_other": "{{count}} sesiones consultadas",
+    "remember_one": "{{count}} recuerdo",
+    "remember_other": "{{count}} recuerdos",
+    "chart_one": "{{count}} gráfico",
+    "chart_other": "{{count}} gráficos",
+    "mcp_one": "{{count}} herramienta MCP",
+    "mcp_other": "{{count}} herramientas MCP",
+    "tools_one": "{{count}} herramienta",
+    "tools_other": "{{count}} herramientas",
+    "conversation_one": "{{count}} conversación nueva",
+    "conversation_other": "{{count}} conversaciones nuevas",
+    "tidy_one": "{{count}} conversación ordenada",
+    "tidy_other": "{{count}} conversaciones ordenadas"
   },
   "conversationRow": {
     "untitled": "Nueva conversación"
@@ -456,5 +456,9 @@
     "s": "{{s}}s",
     "ms": "{{m}}m {{s}}s",
     "hm": "{{h}}h {{m}}m"
+  },
+  "cot": {
+    "reasoning": "Razonamiento",
+    "thoughtForTitle": "Ha pensado durante {{duration}}"
   }
 }

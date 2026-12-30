@@ -262,15 +262,16 @@ export { messageBuild, WORKFLOW_COMMAND_SPEC } from "./platform/features/chat/li
 export {
   buildTaskCardTree,
   canStopTask,
+  taskElapsedLabel,
   taskSubagentStatus,
 } from "./platform/features/chat/lib/taskTreeAdapter";
 export {
-  finalCoTTitle,
   latestStepTitle,
   thoughtTitle,
   withoutThoughtTitle,
+  workTitle,
+  type WorkTitle,
 } from "./platform/features/chat/lib/cotTitle";
-export { stepDone } from "./platform/features/chat/lib/workSummary";
 export {
   executeOutcome,
   executeTitle,
@@ -309,7 +310,12 @@ export {
   toolTitle,
   undoDoubleEscaping,
 } from "./platform/features/chat/lib/toolPresentation";
-export { formatWorkedDuration, workedDurationMs } from "./platform/features/chat/lib/workedRow";
+export {
+  formatWorkedDuration,
+  stretchMs,
+  workedMs,
+  workStretches,
+} from "./platform/features/chat/lib/workedRow";
 export {
   findMcpToolOrigin,
   type McpToolOrigin,

@@ -191,7 +191,7 @@ describe("the tools an agent looks up for itself", () => {
     expect(opens("See what Gmail offers, 29 tools")).toBe(false);
   });
 
-  it("calls the service by its name also over the steps", async () => {
+  it("calls the service by its name when only its address was asked for", async () => {
     await show(
       { name: "discover_tools", args: { words: "docs" }, result: found(["exa", "Exa", 2]) },
       {
@@ -200,7 +200,7 @@ describe("the tools an agent looks up for itself", () => {
       },
     );
     expect(screen.queryByText(/Deepwiki/)).toBeNull();
-    expect(screen.getAllByText(/See.what.DeepWiki.offers/)).toHaveLength(2);
+    expect(screen.getAllByText(/See.what.DeepWiki.offers/)).toHaveLength(1);
   });
 
   it("opens to where it looked, when that is more than one place", async () => {

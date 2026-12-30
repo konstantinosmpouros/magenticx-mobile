@@ -136,9 +136,7 @@
   },
   "cotTitle": {
     "using": "Utilise {{name}}",
-    "delegatedTo": "Délégué au sous-agent {{name}}",
     "delegatingTo": "Délègue au sous-agent {{name}}",
-    "delegatedAny": "Délégué à un sous-agent",
     "delegatingAny": "Délègue à un sous-agent"
   },
   "duration": {
@@ -243,7 +241,7 @@
     "cancelled": "Annulé",
     "failed": "Échec",
     "worked": "A travaillé",
-    "workedFor": "A travaillé pendant"
+    "workedFor": "A travaillé pendant {{duration}}"
   },
   "lib": {
     "tools": {
@@ -358,34 +356,36 @@
     "created": "créé {{date}}"
   },
   "workSummary": {
-    "read_one": "a lu {{count}} fichier",
-    "read_other": "a lu {{count}} fichiers",
-    "write_one": "a écrit {{count}} fichier",
-    "write_other": "a écrit {{count}} fichiers",
-    "edit_one": "a modifié {{count}} fichier",
-    "edit_other": "a modifié {{count}} fichiers",
-    "searchFiles_one": "a cherché dans les fichiers",
-    "searchFiles_other": "a cherché {{count}} fois dans les fichiers",
-    "run_one": "a exécuté {{count}} commande",
-    "run_other": "a exécuté {{count}} commandes",
-    "searchWeb_one": "a cherché sur le web",
-    "searchWeb_other": "a cherché {{count}} fois sur le web",
-    "start_one": "a lancé {{count}} agent",
-    "start_other": "a lancé {{count}} agents",
-    "message_one": "a écrit à {{count}} agent",
-    "message_other": "a écrit à {{count}} agents",
-    "look_one": "a consulté {{count}} session",
-    "look_other": "a consulté {{count}} sessions",
-    "remember_one": "a enregistré {{count}} souvenir",
-    "remember_other": "a enregistré {{count}} souvenirs",
-    "chart_one": "a tracé {{count}} graphique",
-    "chart_other": "a tracé {{count}} graphiques",
-    "tools_one": "a utilisé {{count}} outil",
-    "tools_other": "a utilisé {{count}} outils",
-    "conversation_one": "a lancé {{count}} conversation",
-    "conversation_other": "a lancé {{count}} conversations",
-    "tidy_one": "a rangé {{count}} conversation",
-    "tidy_other": "a rangé {{count}} conversations"
+    "read_one": "{{count}} fichier lu",
+    "read_other": "{{count}} fichiers lus",
+    "write_one": "{{count}} fichier écrit",
+    "write_other": "{{count}} fichiers écrits",
+    "edit_one": "{{count}} fichier modifié",
+    "edit_other": "{{count}} fichiers modifiés",
+    "searchFiles_one": "{{count}} recherche dans les fichiers",
+    "searchFiles_other": "{{count}} recherches dans les fichiers",
+    "run_one": "{{count}} commande",
+    "run_other": "{{count}} commandes",
+    "searchWeb_one": "{{count}} recherche web",
+    "searchWeb_other": "{{count}} recherches web",
+    "start_one": "{{count}} sous-agent",
+    "start_other": "{{count}} sous-agents",
+    "message_one": "{{count}} message",
+    "message_other": "{{count}} messages",
+    "look_one": "{{count}} session consultée",
+    "look_other": "{{count}} sessions consultées",
+    "remember_one": "{{count}} souvenir",
+    "remember_other": "{{count}} souvenirs",
+    "chart_one": "{{count}} graphique",
+    "chart_other": "{{count}} graphiques",
+    "mcp_one": "{{count}} outil MCP",
+    "mcp_other": "{{count}} outils MCP",
+    "tools_one": "{{count}} outil",
+    "tools_other": "{{count}} outils",
+    "conversation_one": "{{count}} nouvelle conversation",
+    "conversation_other": "{{count}} nouvelles conversations",
+    "tidy_one": "{{count}} conversation rangée",
+    "tidy_other": "{{count}} conversations rangées"
   },
   "conversationRow": {
     "untitled": "Nouvelle conversation"
@@ -456,5 +456,9 @@
     "s": "{{s}} s",
     "ms": "{{m}} min {{s}} s",
     "hm": "{{h}} h {{m}} min"
+  },
+  "cot": {
+    "reasoning": "Raisonnement",
+    "thoughtForTitle": "A réfléchi pendant {{duration}}"
   }
 }

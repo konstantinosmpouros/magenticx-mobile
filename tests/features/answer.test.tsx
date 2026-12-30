@@ -180,7 +180,7 @@ it("says how long it worked once it is done, and keeps the steps behind that", a
   await show([...WORK, say("All good.")]);
   expect(screen.queryByText("Run the tests")).toBeNull();
   expect(screen.getByText("All good.")).toBeTruthy();
-  await fireEvent.press(screen.getByLabelText("Worked for 1m 12s · Ran 1 command"));
+  await fireEvent.press(screen.getByLabelText("Worked for 1m 16s · 1 command"));
   // What it did, what came of it, and why it did not work.
   expect(screen.getByLabelText("Run the tests, 4s")).toBeTruthy();
   expect(screen.getByLabelText("Couldn't read house.md, file not found")).toBeTruthy();
@@ -469,11 +469,11 @@ it("counts what was done, and reads an old conversation's names the same", async
   ]);
   await fireEvent.press(
     screen.getByRole("button", {
-      name: "Worked for <1s · Read 1 file, searched the web, messaged 1 agent",
+      name: "Worked · 1 file read, 1 web search, 1 message",
     }),
   );
   // The panel says it once, over its steps.
-  expect(screen.getByText("Read 1 file, searched the web, messaged 1 agent")).toBeTruthy();
+  expect(screen.getByText("1 file read, 1 web search, 1 message")).toBeTruthy();
   expect(screen.getByLabelText(/^Update a background task/)).toBeTruthy();
 });
 
@@ -491,8 +491,8 @@ it("keeps all the agent wrote in view, and folds each stretch of work between fo
     say("Done."),
   ]);
   expect(screen.getByText("Now the numbers.")).toBeTruthy();
-  expect(screen.getByLabelText("Worked for <1s · Ran 1 command, drew 1 chart")).toBeTruthy();
-  await fireEvent.press(screen.getByLabelText("Worked for <1s · Read 1 file, searched the web"));
+  expect(screen.getByLabelText("Worked · 1 command, 1 chart")).toBeTruthy();
+  await fireEvent.press(screen.getByLabelText("Worked · 1 file read, 1 web search"));
   expect(screen.getByLabelText(/^Read a\.md/)).toBeTruthy();
   expect(screen.queryByText("Count them")).toBeNull();
 });
@@ -557,7 +557,7 @@ it("leaves the time it waited for the person out of each stretch", async () => {
     { type: "THINKING_END", timestamp: from + 63_000 },
   ];
   await show([...asks("a", AT), say("One."), ...asks("b", AT + 70_000), say("Two.")]);
-  expect(screen.getAllByLabelText("Worked for 3s · Ran 1 command")).toHaveLength(2);
+  expect(screen.getAllByLabelText("Worked for 3s · 1 command")).toHaveLength(2);
 });
 
 it("opens each sub-agent as itself, three deep, under the names of those above it", async () => {

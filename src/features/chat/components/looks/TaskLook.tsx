@@ -9,6 +9,7 @@ import {
   isTaskSettled,
   taskChildrenIndex,
   taskDisplayStatus,
+  taskElapsedLabel,
   taskSubagentStatus,
 } from "@/core";
 import { useTheme } from "@/shared/theme/useTheme";
@@ -17,7 +18,7 @@ import { Txt } from "@/shared/ui/Txt";
 import { ApprovalCard, QuestionCard } from "@/shared/ui/waiting";
 import { useTasks, useWorkspace, viewTask } from "@/shared/workspace";
 
-import { drawnBlocks, workedFor } from "../../answer";
+import { drawnBlocks } from "../../answer";
 import { useStopTask } from "../../hooks/useStopTask";
 import { AnswerText, StoryBlocks } from "../AnswerBlocks";
 import { Asked } from "../Asked";
@@ -48,7 +49,7 @@ export function TaskLook({ conversationId, taskId, onLeave }: TaskLookProps) {
   const status = taskDisplayStatus(tree, taskId);
   const settled = isTaskSettled(task.status);
   const timeline = tree.nodes[taskId]?.timeline;
-  const took = settled && timeline ? workedFor(timeline) : null;
+  const took = settled ? taskElapsedLabel(task, 0) : null;
   const says = timeline?.blocks.some((block) => block.kind === "content" && block.text.trim());
   const left = task.resultPreview ?? task.error;
   const known = new Set(

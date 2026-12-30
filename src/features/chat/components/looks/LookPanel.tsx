@@ -16,7 +16,7 @@ import { useTasks, type AgentMessage, type ChatMessage } from "@/shared/workspac
 import { drawnBlocks } from "../../answer";
 import { ServerNames } from "../../hooks/useServers";
 import { AnswerPlace, type useLooks } from "../../look";
-import { stretchAt, stretchTitle } from "../../worked";
+import { stretchAt } from "../../worked";
 import { helperName, titled } from "../HelperCard";
 import { Steps } from "../Steps";
 import { HelperLook } from "./HelperLook";
@@ -79,19 +79,24 @@ export function LookPanel({ looks, conversationId, messages }: LookPanelProps) {
         );
       case "work": {
         const { timeline, running = false } = message ?? {};
-        const stretch = timeline && stretchAt(drawnBlocks(timeline, running), current.id);
+        const stretch =
+          timeline &&
+          stretchAt(drawnBlocks(timeline, running), current.id, {
+            timing: timeline.timing,
+            serverOf,
+          });
         const going = running && stretch?.block.endedAt === undefined;
-        const said = stretch && !going ? stretchTitle(stretch, timeline, { t, serverOf }) : null;
+        const said = going ? null : stretch?.title;
         return (
           <Sheet
             {...frame}
             page={`work ${current.id}`}
-            title={said?.title ?? t("helper.running")}
-            under={said?.did ?? undefined}
+            title={said?.label ?? t("helper.running")}
+            under={said?.detail ?? undefined}
           >
             {stretch ? (
               <Parts>
-                <Steps block={stretch.block} going={running} open bare />
+                <Steps block={stretch.block} going={running} open />
               </Parts>
             ) : null}
           </Sheet>
