@@ -92,6 +92,7 @@ export default function RootLayout() {
                 options={{ animation: "fade", gestureEnabled: false }}
               />
               <Stack.Screen name="approvals/[id]" />
+              <Stack.Screen name="approvals/text" />
               {/* The pet travels here from the dock, so the screen under it only fades. */}
               <Stack.Screen name="voice" options={{ animation: "fade" }} />
               <Stack.Screen name="avatar" options={{ animation: "fade" }} />

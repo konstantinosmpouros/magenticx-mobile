@@ -230,6 +230,8 @@ function DockView({ config }: { config: DockConfig }) {
   }));
   /** 1 the pet has turned into the button that sends, or that ends a dictation. */
   const button = writing && (bar.dictating || bar.ready);
+  /** Not there for a screen reader either. */
+  const unseen = button || shape === "down";
   const turned = useSharedValue(0);
   useEffect(() => {
     turned.set(withTiming(button ? 1 : 0, { duration: 260, easing: EASE }));
@@ -354,8 +356,8 @@ function DockView({ config }: { config: DockConfig }) {
         <Pressable
           accessibilityRole={onPet ? "button" : "image"}
           accessibilityLabel={writing ? t("voice.talk") : config.pet.label}
-          accessibilityElementsHidden={button}
-          importantForAccessibility={button ? "no-hide-descendants" : "auto"}
+          accessibilityElementsHidden={unseen}
+          importantForAccessibility={unseen ? "no-hide-descendants" : "auto"}
           disabled={!onPet}
           onPress={onPet}
         >

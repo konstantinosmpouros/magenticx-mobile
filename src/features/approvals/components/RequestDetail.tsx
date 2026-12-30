@@ -1,25 +1,37 @@
 /** Exactly what the agent will do, word for word: nobody can say yes to what they cannot read. */
-import { StyleSheet, View } from "react-native";
+import { useTranslation } from "react-i18next";
+import { Pressable, StyleSheet, View } from "react-native";
 
 import type { ApprovalField, ApprovalSummary } from "@/core";
-import { fonts, radius, spacing } from "@/shared/theme/tokens";
+import { fonts, radius, spacing, TOUCH } from "@/shared/theme/tokens";
 import { useTheme } from "@/shared/theme/useTheme";
+import { Icon } from "@/shared/ui/Icon";
 import { Markdown } from "@/shared/ui/markdown";
 import { Txt } from "@/shared/ui/Txt";
 
-export function RequestDetail({ summary }: { summary: ApprovalSummary }) {
+import { beginningOf } from "../reading";
+
+type RequestDetailProps = {
+  summary: ApprovalSummary;
+  /** Open one of its values on a page of its own, by its place among them. */
+  onRead: (field: number) => void;
+};
+
+export function RequestDetail({ summary, onRead }: RequestDetailProps) {
   const { colors } = useTheme();
   return (
     <View style={[styles.sheet, { backgroundColor: colors.soft }]}>
       {summary.note ? <Txt selectable>{summary.note}</Txt> : null}
       {summary.fields.map((field, index) => (
-        <Field key={`${index} ${field.label}`} field={field} />
+        <Field key={`${index} ${field.label}`} field={field} onRead={() => onRead(index)} />
       ))}
     </View>
   );
 }
 
-function Field({ field }: { field: ApprovalField }) {
+function Field({ field, onRead }: { field: ApprovalField; onRead: () => void }) {
+  const { t } = useTranslation();
+  const { colors } = useTheme();
   const label = field.label ? (
     <Txt variant="small" color="muted" style={field.kind === "text" && styles.label}>
       {field.label}
@@ -34,19 +46,33 @@ function Field({ field }: { field: ApprovalField }) {
         </Txt>
       </View>
     );
+  const beginning = beginningOf(field);
+  const value = beginning?.text ?? field.value;
   return (
     <View style={styles.block}>
       {label}
       {field.kind === "markdown" ? (
-        <Markdown text={field.value} />
+        <Markdown text={value} />
       ) : field.kind === "code" ? (
         // It wraps: a command with its end out of sight is not one that was read.
         <Txt variant="small" selectable style={styles.mono}>
-          {field.value}
+          {value}
         </Txt>
       ) : (
-        <Txt selectable>{field.value}</Txt>
+        <Txt selectable>{value}</Txt>
       )}
+      {beginning ? (
+        <Pressable
+          accessibilityRole="button"
+          onPress={onRead}
+          style={({ pressed }) => [styles.more, { opacity: pressed ? 0.5 : 1 }]}
+        >
+          <Txt variant="small" style={styles.strong}>
+            {t("markdown.all", { count: beginning.lines })}
+          </Txt>
+          <Icon name="next" size={16} color={colors.ink} />
+        </Pressable>
+      ) : null}
     </View>
   );
 }
@@ -64,4 +90,6 @@ const styles = StyleSheet.create({
   value: { flex: 1, fontFamily: fonts.medium },
   block: { gap: 6 },
   mono: { fontFamily: fonts.mono },
+  more: { flexDirection: "row", alignItems: "center", gap: 4, minHeight: TOUCH },
+  strong: { fontFamily: fonts.medium },
 });

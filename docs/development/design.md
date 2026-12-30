@@ -31,6 +31,7 @@ The app has its own look. It shares the platform's name, logo and pet, not its s
 | `call` | Voice | The magnet opens into two round controls, the microphone and end, and the pet is free and large: touching it interrupts the answer. **Nothing sits over the pet** |
 | `inside` | Avatar | The same two controls on the same spot, and the pet flies into the character |
 | `away` | Waiting for the browser, after an approval | Only the pet |
+| `down` | A long value of an approval, read whole | All of it has sunk under the edge, the pet with it, and the page has the whole screen |
 | `mark` | The start of the app | The logo in the middle, as large and in the same place as on the splash screen. Its ball is not yet the pet |
 
 **The way in is one movement, from the icon to home** (`src/shared/ui/arrival`), once per start. One rule holds for all of it: **nothing appears and nothing fades. A part comes from an edge of the screen or out of a part that is already there**, and leaves the same way.
@@ -54,7 +55,7 @@ A screen says what the dock shows with `useDock(...)`. The dock is drawn once, a
 | Sign-in | The pet at play on the two ways in. The magnet closes around it on the way home. The providers' marks keep their own colours, as their brand rules ask |
 | Home | A new conversation, in the pattern people know from chat apps: the field is ready, says who it is written to, and changes it once it is open |
 | Chat | Your message in a bubble, the answer as a page. What the agent did is one quiet line that opens. The top is the one people know from chat apps: the past conversations, the title, share, and a new one. The title has a small arrow and opens what can be done with the conversation. The words fade out before they reach it, once some have gone up there. **It is a place beside home, not a page under it**, so there is no way back in it. Only one asked on the side has one: over its title, small and grey, the name of its conversation behind an arrow up and to the left |
-| Approval | Exactly what will be sent, as rows a person reads (Subject, Content, To recipients), never as code. A long value takes the full width under its name. **Yes takes a press and hold**, so a slip cannot approve. The hold runs its full time with reduced motion too. A screen reader's double tap counts as deliberate |
+| Approval | Exactly what will be sent, as rows a person reads (Subject, Content, To recipients), never as code. A long value takes the full width under its name. Past 24 lines it shows its beginning and how many lines it has, and opens on a page of its own, where a file has its line numbers. **A command is never shortened**. **Yes takes a press and hold**, so a slip cannot approve. The hold runs its full time with reduced motion too. A screen reader's double tap counts as deliberate |
 | Voice | The agent's name in the same place as home, what it is doing, the words, and the pet below |
 | Avatar | The same as voice, with a living character, one of 24 small furry ones. Its name is the title and opens who it is and what it wears. It turns with a finger, and a touch interrupts the answer |
 

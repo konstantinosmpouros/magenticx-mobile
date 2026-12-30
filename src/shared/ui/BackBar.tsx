@@ -3,7 +3,7 @@ import { useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { Pressable, StyleSheet, View } from "react-native";
 
-import { TOUCH } from "@/shared/theme/tokens";
+import { spacing, TOUCH } from "@/shared/theme/tokens";
 import { useTheme } from "@/shared/theme/useTheme";
 
 import { Icon } from "./Icon";
@@ -36,7 +36,7 @@ export function BackBar({ title, onLeft }: BackBarProps) {
         <Icon name="back" color={colors.ink} />
       </Pressable>
       {title ? (
-        <Txt variant="label" accessibilityRole="header">
+        <Txt variant="label" accessibilityRole="header" numberOfLines={1} style={styles.title}>
           {title}
         </Txt>
       ) : null}
@@ -46,5 +46,6 @@ export function BackBar({ title, onLeft }: BackBarProps) {
 
 const styles = StyleSheet.create({
   bar: { flexDirection: "row", alignItems: "center", height: 52, paddingLeft: 8 },
+  title: { flex: 1, marginRight: spacing.gutter },
   button: { width: TOUCH, height: TOUCH, alignItems: "center", justifyContent: "center" },
 });

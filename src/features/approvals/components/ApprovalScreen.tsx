@@ -142,7 +142,17 @@ export function ApprovalScreen({ requestId, fromNotifications = false }: Approva
           {problem}
         </Txt>
       ) : null}
-      {hasApprovalDetail(summary) ? <RequestDetail summary={summary} /> : null}
+      {hasApprovalDetail(summary) ? (
+        <RequestDetail
+          summary={summary}
+          onRead={(field) =>
+            router.push({
+              pathname: "/approvals/text",
+              params: { id: requestId, at: summaries.indexOf(summary), field },
+            })
+          }
+        />
+      ) : null}
     </Screen>
   );
 }

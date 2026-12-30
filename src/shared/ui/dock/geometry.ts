@@ -11,9 +11,20 @@
  * `field` one text field from edge to edge with the pet free above it, `call` two round controls with the pet free,
  * `inside` the same two with the pet gone into something the screen draws. While something is written, `field` and `composer`
  * both become `write`: the text above, the controls below it, the pet as the last of them.
+ * `down` all of it under the edge of the screen, where a page is there only to be read.
  * `mark` the logo itself in the middle of the screen, exactly where the splash screen has it, its ball not yet the pet. */
 export type DockShape =
-  "bar" | "composer" | "open" | "away" | "play" | "field" | "write" | "call" | "inside" | "mark";
+  | "bar"
+  | "composer"
+  | "open"
+  | "away"
+  | "play"
+  | "field"
+  | "write"
+  | "call"
+  | "inside"
+  | "down"
+  | "mark";
 
 /** Where the pet goes in, and how large it is there. */
 export type PetSpot = { x: number; y: number; size: number };
@@ -201,6 +212,11 @@ export function frameFor(
     ball: 0,
   };
   if (shape === "bar") return bar;
+  if (shape === "down") {
+    // The pet stays in its place in the magnet, so they go and come back as one.
+    const drop = DOCK_HEIGHT * 2 + insetBottom;
+    return { ...bar, page: 0, drop, petY: bar.petY + drop };
+  }
   if (shape === "mark") return logoFrame(bar, height);
   if (shape === "composer") {
     // One side alone, as in `field`. Its end and the round share a centre, so the round grows out of it.

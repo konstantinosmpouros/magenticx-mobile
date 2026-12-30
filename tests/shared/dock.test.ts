@@ -34,6 +34,7 @@ const SHAPES: DockShape[] = [
   "write",
   "call",
   "inside",
+  "down",
   "mark",
 ];
 
