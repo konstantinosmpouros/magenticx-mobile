@@ -1,6 +1,7 @@
 /** The screens with the sample work: what a person reads and can do. */
 import type { ReactNode } from "react";
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
+import * as Clipboard from "expo-clipboard";
 import { AccessibilityInfo } from "react-native";
 
 import { ApprovalScreen } from "@/features/approvals/components/ApprovalScreen";
@@ -13,6 +14,7 @@ import { AgentsSheet } from "@/features/home/components/AgentsSheet";
 import { HomeScreen } from "@/features/home/components/HomeScreen";
 import { NotificationsSheet } from "@/features/notifications/components/NotificationsSheet";
 import { VoiceScreen } from "@/features/voice/components/VoiceScreen";
+import { createTimeline } from "@/core";
 import { startI18n } from "@/shared/i18n";
 import { usePreferences } from "@/shared/preferences";
 import { useSession } from "@/shared/session";
@@ -415,4 +417,32 @@ it("edits a held message in the bar, and gives the old draft back", async () => 
   await fireEvent.press(screen.getByRole("button", { name: "Leave it as it was" }));
   await act(async () => jest.advanceTimersByTime(300));
   expect(screen.getByLabelText("Message").props.defaultValue).toBe("A draft");
+});
+
+it("takes an answer that went on after a sub-agent's report as one: given again, copied and turned back whole", async () => {
+  const part = (id: string, text: string) => ({
+    ...{ id, role: "assistant" as const, running: false },
+    timeline: { ...createTimeline(), blocks: [{ id, kind: "content" as const, text }] },
+  });
+  const retry = jest.fn(async () => null);
+  const turn = jest.fn();
+  const messages = [
+    { id: "ask", role: "user" as const, text: "Two guides" },
+    { ...part("begun", "Both are at work."), versions: { ids: ["old", "begun"], at: 1 } },
+    part("rome", "Rome is ready."),
+    { ...part("vienna", "Vienna is ready."), versions: { ids: ["vienna", "late"], at: 0 } },
+  ];
+  useWorkspace.setState(({ conversations }) => ({
+    ...{ retry, turn, waiting: [], open: async () => true },
+    conversations: { ...conversations, brief: { ...conversations.brief, messages } },
+  }));
+  const copied = jest.spyOn(Clipboard, "setStringAsync").mockResolvedValue(true);
+  await render(<ChatScreen conversationId="brief" />);
+
+  await fireEvent.press(screen.getByRole("button", { name: "Copy" }));
+  expect(copied).toHaveBeenCalledWith("Both are at work.\n\nRome is ready.\n\nVienna is ready.");
+  await fireEvent.press(screen.getByRole("button", { name: "Earlier version" }));
+  expect(turn).toHaveBeenCalledWith("brief", "old");
+  await fireEvent.press(screen.getByRole("button", { name: "Try again" }));
+  expect(retry).toHaveBeenCalledWith("brief", "begun");
 });

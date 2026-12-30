@@ -24,7 +24,7 @@ import { ApprovalCard, QuestionCard } from "@/shared/ui/waiting";
 import { useReading } from "@/shared/voice";
 import { useWorkspace, type ChatMessage, type UserMessage } from "@/shared/workspace";
 
-import { jobOf } from "../answer";
+import { beginningOf, jobOf } from "../answer";
 import { useAnswerMood } from "../hooks/useAnswerMood";
 import { useConversation } from "../hooks/useConversation";
 import { ROLL_MS, useDockRoom } from "../hooks/useDockRoom";
@@ -170,6 +170,7 @@ export function ChatScreen({ conversationId: opened }: ChatScreenProps) {
                     message={item}
                     conversationId={conversationId}
                     ends={messages[index + 1]?.role !== "assistant"}
+                    first={messages[beginningOf(messages, index)]}
                     onEdit={setEditing}
                     onLook={look}
                   />

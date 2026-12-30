@@ -24,6 +24,17 @@ export const withoutMarks = (text: string) => replaceCitationMarkers(text, () =>
 export const wordsOf = (message: ChatMessage): string =>
   message.role === "user" ? message.text : withoutMarks(answerText(message));
 
+/**
+ * Where the answer that this message is a part of begins. An agent that is woken by the report of
+ * a sub-agent goes on in a message of its own. To the reader all of them are one answer, with one
+ * row of buttons under the last, as on the platform (`answerGroups`).
+ */
+export function beginningOf(messages: ChatMessage[], at: number): number {
+  let first = at;
+  while (first > 0 && messages[first - 1].role === "assistant") first -= 1;
+  return first;
+}
+
 /** What of a timeline there is to see, in its order. What agents said to each other stands between their steps. */
 export function drawnBlocks(timeline: RunTimeline, running: boolean): TimelineBlock[] {
   const { blocks } = timeline;

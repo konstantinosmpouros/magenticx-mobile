@@ -22,6 +22,8 @@ type RowProps = {
   conversationId: string;
   /** Nothing more of the same answer follows. */
   ends: boolean;
+  /** The first message of the same answer. */
+  first?: ChatMessage;
   onEdit: (message: UserMessage) => void;
   onLook: (look: Look) => void;
 };
@@ -30,6 +32,7 @@ function Answer({
   message,
   conversationId,
   ends,
+  first,
   onLook: look,
 }: Omit<RowProps, "message" | "onEdit"> & { message: AgentMessage }) {
   const { t } = useTranslation();
@@ -45,7 +48,11 @@ function Answer({
           </Txt>
         ) : null}
         {running ? null : ends ? (
-          <AnswerActions message={message} conversationId={conversationId} />
+          <AnswerActions
+            message={message}
+            first={first?.role === "assistant" ? first : message}
+            conversationId={conversationId}
+          />
         ) : (
           <SourcesLine message={message} />
         )}

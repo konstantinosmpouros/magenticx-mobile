@@ -1,4 +1,8 @@
-/** What can be done with an answer, in one quiet row under it. As on the platform, the rarer things are behind the dots. */
+/**
+ * What can be done with an answer, in one quiet row under it. As on the platform, the rarer things
+ * are behind the dots. An answer can be several messages (`beginningOf`): asked again it is made
+ * whole, from its first one, and so are its versions; the copy has the words of them all.
+ */
 import * as Clipboard from "expo-clipboard";
 import { useRouter } from "expo-router";
 import { useEffect, useRef, useState } from "react";
@@ -11,19 +15,25 @@ import { toast } from "@/shared/ui/toast";
 import { useReading } from "@/shared/voice";
 import { fork, rate, useWorkspace, type AgentMessage, type SendProblem } from "@/shared/workspace";
 
-import { wordsOf } from "../answer";
+import { beginningOf, wordsOf } from "../answer";
 import { ActionButton } from "./ActionButton";
 import { SourcesLine } from "./SourcesLine";
 import { VersionSwitch } from "./VersionSwitch";
 
 const COPIED_MS = 1500;
 
-type ActionsProps = { message: AgentMessage; conversationId: string };
+type ActionsProps = {
+  /** The last message of the answer. */
+  message: AgentMessage;
+  first: AgentMessage;
+  conversationId: string;
+};
 
-export function AnswerActions({ message, conversationId }: ActionsProps) {
+export function AnswerActions({ message, first, conversationId }: ActionsProps) {
   const { t } = useTranslation();
   const router = useRouter();
-  const { id, liked, versions } = message;
+  const { id, liked } = message;
+  const { versions } = first;
   const retry = useWorkspace((work) => work.retry);
   /** Of a private conversation nothing goes out. */
   const secret = useWorkspace((work) => work.conversations[conversationId]?.private === true);
@@ -47,6 +57,14 @@ export function AnswerActions({ message, conversationId }: ActionsProps) {
     if (!problem) return;
     // A message that did not leave has its own words; the rest is about an answer.
     toast(t(problem === "failed" ? "manage.problem.failed" : `chat.problem.${problem}`));
+  };
+  const copy = async () => {
+    const messages = useWorkspace.getState().conversations[conversationId]?.messages ?? [];
+    const at = messages.findIndex((one) => one.id === id);
+    const parts = at < 0 ? [message] : messages.slice(beginningOf(messages, at), at + 1);
+    const all = parts.map((part) => wordsOf(part).trim());
+    await Clipboard.setStringAsync(all.filter(Boolean).join("\n\n"));
+    setCopied(true);
   };
   const read = () => {
     const { start, stop } = useReading.getState();
@@ -104,9 +122,7 @@ export function AnswerActions({ message, conversationId }: ActionsProps) {
           <ActionButton
             icon={copied ? "check" : "copy"}
             label={t(copied ? "actions.copied" : "actions.copy")}
-            onPress={() => {
-              void Clipboard.setStringAsync(words).then(() => setCopied(true));
-            }}
+            onPress={() => void copy()}
           />
           <ActionButton
             ref={thumbs}
@@ -132,7 +148,7 @@ export function AnswerActions({ message, conversationId }: ActionsProps) {
       <ActionButton
         icon="again"
         label={t("actions.retry")}
-        onPress={() => void retry(conversationId, id).then(say)}
+        onPress={() => void retry(conversationId, first.id).then(say)}
       />
       {words && !secret ? (
         <ActionButton ref={more} icon="dots" label={t("actions.more")} onPress={open} />
